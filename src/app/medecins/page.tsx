@@ -1,7 +1,7 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { MapPin, Search, Star, Stethoscope, Video } from 'lucide-react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { MapPin, Search, SlidersHorizontal, Star, Stethoscope, Video } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
@@ -27,11 +27,9 @@ interface Doctor {
   specialtySlug: string;
   city: string;
   facilityName: string;
+  yearsExperience?: number | null;
   supportsVideo: boolean;
   supportsPhysical: boolean;
-  consultationFeeFcfa: number;
-  studentConsultationFeeFcfa?: number;
-  applicableFeeFcfa?: number;
   averageRating: number | null;
   reviewsCount: number;
   languages: string[];
@@ -57,58 +55,65 @@ function getDoctorCover(slug: string, idx: number): string {
 function DirectoryContent() {
   const searchParams = useSearchParams();
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [allDoctors, setAllDoctors] = useState<Doctor[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState(searchParams.get('specialty') || '');
+  const [selectedCity, setSelectedCity] = useState('');
   const [mode, setMode] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    getCachedSession()
-      .then((sess) => {
-        if (!active || !sess.authenticated) return;
-        return apiFetch<{ specialties: Specialty[] }>('/api/public/specialties').then((res) => {
-          if (active) setSpecialties(res.specialties || []);
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const loadDoctors = useCallback(async () => {
+  const loadDirectory = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const sess = await getCachedSession();
-      if (!sess.authenticated) {
-        return;
-      }
-      const params = new URLSearchParams();
-      if (selectedSpecialty) params.set('specialty', selectedSpecialty);
-      if (mode) params.set('mode', mode);
-      if (q.trim()) params.set('q', q.trim());
-
-      const res = await apiFetch<{ doctors: Doctor[] }>(
-        `/api/public/doctors?${params.toString()}`
-      );
-      setDoctors(res.doctors || []);
+      if (!sess.authenticated) return;
+      const [specRes, docRes] = await Promise.all([
+        apiFetch<{ specialties: Specialty[] }>('/api/public/specialties'),
+        apiFetch<{ doctors: Doctor[] }>('/api/public/doctors'),
+      ]);
+      setSpecialties(specRes.specialties || []);
+      setAllDoctors(docRes.doctors || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de charger la liste des médecins.');
     } finally {
       setLoading(false);
     }
-  }, [selectedSpecialty, mode, q]);
+  }, []);
 
   useEffect(() => {
-    loadDoctors();
-  }, [loadDoctors]);
+    loadDirectory();
+  }, [loadDirectory]);
+
+  const cities = useMemo(() => {
+    const unique = new Set<string>();
+    for (const d of allDoctors) {
+      if (d.city?.trim()) unique.add(d.city.trim());
+    }
+    return Array.from(unique).sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [allDoctors]);
+
+  const filteredDoctors = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return allDoctors.filter((doc) => {
+      if (selectedSpecialty && doc.specialtySlug !== selectedSpecialty) return false;
+      if (selectedCity && doc.city.toLowerCase() !== selectedCity.toLowerCase()) return false;
+      if (mode === 'video' && !doc.supportsVideo) return false;
+      if (mode === 'physical' && !doc.supportsPhysical) return false;
+      if (term) {
+        const hay = `${doc.publicName} ${doc.specialtyName} ${doc.city} ${doc.facilityName}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [allDoctors, selectedSpecialty, selectedCity, mode, q]);
+
+  const hasActiveFilters = Boolean(selectedSpecialty || selectedCity || mode || q.trim());
 
   function resetFilters() {
     setSelectedSpecialty('');
+    setSelectedCity('');
     setMode('');
     setQ('');
   }
@@ -118,70 +123,99 @@ function DirectoryContent() {
       <PageHeader
         eyebrow="Explorer · Annuaire ONMSN"
         title="Choisir un médecin du sport"
-        subtitle="Consultez le profil complet d’un praticien vérifié à l’Ordre pour voir ses modalités et disponibilités."
+        subtitle="Ouvrez le profil d’un praticien vérifié pour découvrir son parcours, son tarif et réserver votre consultation."
         backHref="/sportif"
       />
 
-      <GlassCard padding="md" className="space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1 flex items-center tp-glass-subtle px-4 gap-2.5 min-h-[46px]">
+      <GlassCard padding="md" className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          <div className="sm:col-span-2 lg:col-span-5 flex items-center tp-glass-subtle px-3.5 gap-2.5 min-h-[44px]">
             <Search className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
             <input
               type="search"
+              aria-label="Rechercher un médecin"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Nom, spécialité ou ville (Dakar, Thiès, Saint-Louis)..."
+              placeholder="Nom, spécialité, établissement..."
               className="w-full text-sm bg-transparent border-none focus:shadow-none text-[var(--tp-text-primary)] py-2"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Mode de consultation">
-            {['', 'video', 'physical'].map((m) => (
-              <button
-                key={m || 'all'}
-                type="button"
-                onClick={() => setMode(m)}
-                className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  mode === m
-                    ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] font-bold'
-                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-                }`}
-              >
-                {m === '' ? 'Tous modes' : m === 'video' ? 'Visio' : 'Cabinet'}
-              </button>
-            ))}
+
+          <div className="lg:col-span-3">
+            <label htmlFor="filter-specialty" className="sr-only">
+              Spécialité
+            </label>
+            <select
+              id="filter-specialty"
+              value={selectedSpecialty}
+              onChange={(e) => setSelectedSpecialty(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm"
+            >
+              <option value="">Toutes spécialités</option>
+              {specialties.map((sp) => (
+                <option key={sp.id} value={sp.slug}>
+                  {sp.name} ({sp.doctorsCount})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="filter-mode" className="sr-only">
+              Mode de consultation
+            </label>
+            <select
+              id="filter-mode"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm"
+            >
+              <option value="">Tous modes</option>
+              <option value="video">Visio</option>
+              <option value="physical">Cabinet</option>
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <label htmlFor="filter-city" className="sr-only">
+              Ville
+            </label>
+            <select
+              id="filter-city"
+              value={selectedCity}
+              onChange={(e) => setSelectedCity(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm"
+            >
+              <option value="">Toutes villes</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedSpecialty('')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-              selectedSpecialty === ''
-                ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
-                : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-            }`}
-          >
-            Toutes spécialités
-          </button>
-          {specialties.map((sp) => (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--tp-text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+            {loading
+              ? 'Chargement des praticiens...'
+              : `${filteredDoctors.length} médecin${filteredDoctors.length > 1 ? 's' : ''} disponible${filteredDoctors.length > 1 ? 's' : ''}`}
+          </span>
+          {hasActiveFilters && (
             <button
-              key={sp.id}
               type="button"
-              onClick={() => setSelectedSpecialty(sp.slug === selectedSpecialty ? '' : sp.slug)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                selectedSpecialty === sp.slug
-                  ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
-                  : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-              }`}
+              onClick={resetFilters}
+              className="font-semibold text-[var(--tp-accent-cyan)] hover:underline cursor-pointer min-h-[32px] px-1"
             >
-              {sp.name} ({sp.doctorsCount})
+              Réinitialiser les filtres
             </button>
-          ))}
+          )}
         </div>
       </GlassCard>
 
-      {error && <ErrorBanner message={error} onRetry={loadDoctors} />}
+      {error && <ErrorBanner message={error} onRetry={loadDirectory} />}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -190,17 +224,17 @@ function DirectoryContent() {
           <SkeletonCard rows={4} />
           <SkeletonCard rows={4} />
         </div>
-      ) : doctors.length === 0 ? (
+      ) : filteredDoctors.length === 0 ? (
         <EmptyState
           icon={<Stethoscope className="h-5 w-5" strokeWidth={1.75} />}
           title="Aucun médecin trouvé avec ces critères"
-          description="Élargissez la ville, la spécialité ou le mode de consultation pour afficher tous les praticiens disponibles."
+          description="Modifiez la spécialité, la ville ou le mode de consultation pour afficher tous les praticiens disponibles."
           actionLabel="Réinitialiser les filtres"
           onAction={resetFilters}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {doctors.map((doc, idx) => (
+          {filteredDoctors.map((doc, idx) => (
             <MediaShowcaseCard
               key={doc.id}
               imageUrl={getDoctorCover(doc.specialtySlug || '', idx)}
@@ -212,7 +246,11 @@ function DirectoryContent() {
                 </div>
               }
               title={doc.publicName}
-              subtitle={doc.facilityName}
+              subtitle={
+                doc.yearsExperience
+                  ? `${doc.facilityName} · ${doc.yearsExperience} ans d’expérience`
+                  : doc.facilityName
+              }
               aspectClass="min-h-[270px] sm:min-h-[290px]"
               metaItems={[
                 {

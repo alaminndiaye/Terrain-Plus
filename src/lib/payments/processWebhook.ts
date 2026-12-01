@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import { sendNeutralNotification } from '@/lib/adapters/notifications';
 import { verifyWebhookSignature } from '@/lib/adapters/payment';
 import { recordAudit } from '@/lib/audit/auditService';
 import { getAppConfig } from '@/lib/config';
 import { AppError } from '@/lib/http/errors';
+import { decryptText, encryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export async function processVerifiedPaymentWebhook(
@@ -43,6 +45,36 @@ export async function processVerifiedPaymentWebhook(
   const { data: payment } = await admin.from('payments').select('*').eq('id', paymentId).single();
   const result = rpcRes as { idempotent_replay?: boolean; status?: string };
 
+  let chatAccessCode: string | null = null;
+
+  if (outcome === 'succeeded' && payment) {
+    const { data: caseRow } = await admin
+      .from('cases')
+      .select('id, chat_access_code_enc')
+      .eq('id', payment.case_id)
+      .maybeSingle();
+
+    if (caseRow?.chat_access_code_enc) {
+      try {
+        chatAccessCode = decryptText(String(caseRow.chat_access_code_enc));
+      } catch {
+        chatAccessCode = null;
+      }
+    }
+
+    if (!chatAccessCode) {
+      chatAccessCode = String(crypto.randomInt(100000, 1000000));
+      await admin
+        .from('cases')
+        .update({
+          chat_access_code_enc: encryptText(chatAccessCode),
+          chat_code_verified: false,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', payment.case_id);
+    }
+  }
+
   if (!result.idempotent_replay && payment) {
     if (outcome === 'succeeded') {
       await Promise.all([
@@ -80,5 +112,6 @@ export async function processVerifiedPaymentWebhook(
   return {
     idempotentReplay: Boolean(result.idempotent_replay),
     payment,
+    ...(chatAccessCode ? { chatAccessCode } : {}),
   };
 }

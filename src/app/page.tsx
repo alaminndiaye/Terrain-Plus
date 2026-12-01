@@ -18,18 +18,21 @@ export default function SplashLoaderPage() {
     let active = true;
     router.prefetch('/presentation');
     router.prefetch('/auth');
+    router.prefetch('/sportif');
+    router.prefetch('/medecin');
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    let targetRoute = '/presentation';
+    const fallbackTimer = window.setTimeout(() => {
+      if (!active) return;
+      router.replace('/presentation');
+    }, 900);
 
     getCachedSession()
       .then((res) => {
         if (!active) return;
+        window.clearTimeout(fallbackTimer);
         setProgress(100);
         setStatusLabel('Prêt');
+        let targetRoute = '/presentation';
         if (res.authenticated && res.user?.phoneVerified) {
           if (res.user.role === 'athlete') {
             targetRoute = res.user.onboardingCompleted ? '/sportif' : '/sportif/onboarding';
@@ -39,20 +42,18 @@ export default function SplashLoaderPage() {
             targetRoute = '/admin';
           }
         }
+        router.replace(targetRoute);
       })
       .catch(() => {
         if (!active) return;
+        window.clearTimeout(fallbackTimer);
         setProgress(100);
+        router.replace('/presentation');
       });
-
-    const redirectTimer = window.setTimeout(() => {
-      if (!active) return;
-      router.replace(targetRoute);
-    }, prefersReduced ? 180 : 550);
 
     return () => {
       active = false;
-      window.clearTimeout(redirectTimer);
+      window.clearTimeout(fallbackTimer);
     };
   }, [router]);
 

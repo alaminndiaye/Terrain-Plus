@@ -15,6 +15,7 @@ const commitSchema = z.object({
   storagePath: z.string().trim().min(5).max(300),
   originalName: z.string().trim().min(1).max(120),
   caption: z.string().trim().max(1000).optional().default(''),
+  docCategory: z.enum(['ordonnance', 'examen', 'media']).optional().default('media'),
 });
 
 export async function POST(
@@ -28,6 +29,9 @@ export async function POST(
 
     if (!caseRow.payment_unlocked) {
       throw new AppError(403, 'PAYMENT_REQUIRED', 'Paiement requis.');
+    }
+    if (auth.user.role === 'athlete' && caseRow.chat_access_code_enc && !caseRow.chat_code_verified) {
+      throw new AppError(403, 'CHAT_CODE_REQUIRED', 'Code d’accès à 6 chiffres requis.');
     }
     if (['completed', 'transferred', 'cancelled'].includes(String(caseRow.status))) {
       throw new AppError(403, 'CASE_READ_ONLY', 'Consultation clôturée.');
@@ -63,7 +67,13 @@ export async function POST(
 
     const admin = getSupabaseAdmin();
     const nowIso = new Date().toISOString();
-    const msgBody = parsed.data.caption || `Fichier partagé : ${validated.safeName}`;
+    const categoryLabel =
+      parsed.data.docCategory === 'ordonnance'
+        ? 'Ordonnance médicale'
+        : parsed.data.docCategory === 'examen'
+        ? 'Compte-rendu / Examen'
+        : 'Fichier partagé';
+    const msgBody = parsed.data.caption || `${categoryLabel} : ${validated.safeName}`;
 
     const { data: msg } = await admin
       .from('case_messages')
@@ -73,7 +83,7 @@ export async function POST(
         sender_role: auth.user.role,
         message_type: 'media',
         body_enc: encryptText(msgBody),
-        metadata_json: { mediaKind: validated.mediaKind },
+        metadata_json: { mediaKind: validated.mediaKind, docCategory: parsed.data.docCategory },
       })
       .select('*')
       .single();

@@ -394,6 +394,10 @@ function makeStore() {
           const c = tables.cases.find((x) => x.id === pay.case_id);
           if (c) {
             c.payment_unlocked = true;
+            if (!c.chat_access_code_enc) {
+              c.chat_access_code_enc = encryptText(String(crypto.randomInt(100000, 1000000)));
+              c.chat_code_verified = false;
+            }
             if (c.status === 'awaiting_payment') c.status = 'open';
             c.updated_at = nowIso;
           }
@@ -433,6 +437,8 @@ function makeStore() {
           head_trauma_flagged: src.head_trauma_flagged,
           share_training_trends: src.share_training_trends,
           payment_unlocked: isHandoff,
+          chat_access_code_enc: isHandoff ? src.chat_access_code_enc || null : null,
+          chat_code_verified: isHandoff ? Boolean(src.chat_code_verified) : false,
           medical_record_updated: false,
           created_at: nowIso,
           updated_at: nowIso,
@@ -567,8 +573,11 @@ import { POST as onboardingPost } from '@/app/api/athlete/onboarding/route';
 import { GET as publicDoctorsGet } from '@/app/api/public/doctors/route';
 import { GET as publicDoctorDetailGet } from '@/app/api/public/doctors/[id]/route';
 import { POST as trainingLogPost } from '@/app/api/athlete/training-logs/route';
+import { GET as doctorDashboardGet, PUT as doctorDashboardPut } from '@/app/api/doctor/dashboard/route';
 import { POST as createCasePost } from '@/app/api/athlete/cases/route';
 import { GET as caseDetailGet, PATCH as caseConsentPatch } from '@/app/api/cases/[id]/route';
+import { POST as unlockChatPost } from '@/app/api/cases/[id]/unlock-chat/route';
+import { POST as updateMedicalRecordPost } from '@/app/api/cases/[id]/medical-record/route';
 import { POST as caseMessagePost } from '@/app/api/cases/[id]/messages/route';
 import { POST as attachPreparePost } from '@/app/api/cases/[id]/attachments/prepare/route';
 import { POST as attachCommitPost } from '@/app/api/cases/[id]/attachments/commit/route';
@@ -583,6 +592,7 @@ import { GET as forumGet, POST as forumPost } from '@/app/api/doctor/community/f
 import { POST as dmStartPost } from '@/app/api/doctor/community/messages/route';
 import { POST as adminVerifyDecisionPost } from '@/app/api/admin/verifications/[doctorId]/decision/route';
 import { POST as adminAuditPost } from '@/app/api/admin/audit-logs/route';
+import { encryptText } from '@/lib/security/crypto';
 
 function jsonReq(url: string, method: string, body?: unknown) {
   return new Request(url, {
@@ -818,6 +828,41 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     const verifiedDir = await (await publicDoctorsGet(new Request('http://localhost/api/public/doctors'))).json();
     expect(verifiedDir.doctors).toHaveLength(2);
 
+    // Doctor 1 updates career & personal coordinates in profile page -> athlete sees career before payment, coordinates stay hidden
+    ctx.setAuthUser(doc1Id);
+    const docProfileUpdate = await doctorDashboardPut(
+      jsonReq('http://localhost/api/doctor/dashboard', 'PUT', {
+        publicName: 'Dr. Awa Fall',
+        specialtyId: ctx.specSportId,
+        orderNumber: 'ORD-SN-101',
+        yearsExperience: 11,
+        careerSummary: 'Médecin fédéral basketball, 11 ans au Centre Mermoz Dakar.',
+        otherSpecialties: ['Échographie sportive', 'Commotion'],
+        city: 'Dakar',
+        facilityName: 'Centre Mermoz',
+        facilityAddress: 'Villa 14 Mermoz Pyrotechnie',
+        personalAddress: 'Résidence Mermoz Bat B',
+        phone: '773334455',
+        email: 'awa.fall@terrainplus.sn',
+        bio: 'Suivi traumatologique et reprise de compétition.',
+      })
+    );
+    expect(docProfileUpdate.status).toBe(200);
+    const docDashAfter = await (await doctorDashboardGet()).json();
+    expect(docDashAfter.profile.yearsExperience).toBe(11);
+    expect(docDashAfter.profile.careerSummary).toContain('Centre Mermoz Dakar');
+
+    ctx.setAuthUser(athleteId);
+    const prePayDocView = await (
+      await publicDoctorDetailGet(new Request(`http://localhost/api/public/doctors/${doc1Id}`), {
+        params: Promise.resolve({ id: doc1Id }),
+      })
+    ).json();
+    expect(prePayDocView.doctor.yearsExperience).toBe(11);
+    expect(prePayDocView.doctor.careerSummary).toContain('Centre Mermoz Dakar');
+    expect(prePayDocView.doctor.contactUnlocked).toBe(false);
+    expect(prePayDocView.doctor.unlockedContact).toBeNull();
+
     // Verified Doctor 1 can post to medical forum & start DM with verified Doctor 2; athlete gets 403
     ctx.setAuthUser(doc1Id);
     const topicRes = await forumPost(
@@ -970,7 +1015,55 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     );
     expect((await replayWebhookRes.json()).idempotentReplay).toBe(true);
 
-    // 7. Attachment upload rejects spoofed EXE (.png extension) and accepts real JPEG
+    // 6b. Athlete receives random 6-digit access code on receipt and must verify it before chat/file exchange
+    const caseBeforeCodeJson = await (
+      await caseDetailGet(new Request(`http://localhost/api/cases/${case1Id}`), {
+        params: Promise.resolve({ id: case1Id }),
+      })
+    ).json();
+    expect(caseBeforeCodeJson.case.chatCodeRequired).toBe(true);
+    expect(caseBeforeCodeJson.case.doctor.phone).toBe('+221773334455');
+    expect(caseBeforeCodeJson.case.doctor.personalAddress).toBe('Résidence Mermoz Bat B');
+
+    const blockedMsgBeforeCode = await caseMessagePost(
+      jsonReq(`http://localhost/api/cases/${case1Id}/messages`, 'POST', { body: 'Bonjour docteur' }),
+      { params: Promise.resolve({ id: case1Id }) }
+    );
+    expect(blockedMsgBeforeCode.status).toBe(403);
+    expect((await blockedMsgBeforeCode.json()).error.code).toBe('CHAT_CODE_REQUIRED');
+
+    const receiptCase1 = await (
+      await receiptGet(new Request(`http://localhost/api/payments/${paymentId}/receipt`), {
+        params: Promise.resolve({ id: paymentId }),
+      })
+    ).json();
+    expect(receiptCase1.receipt.chatAccessCode).toMatch(/^\d{6}$/);
+
+    const wrongUnlock = await unlockChatPost(
+      jsonReq(`http://localhost/api/cases/${case1Id}/unlock-chat`, 'POST', {
+        code: receiptCase1.receipt.chatAccessCode === '000000' ? '111111' : '000000',
+      }),
+      { params: Promise.resolve({ id: case1Id }) }
+    );
+    expect(wrongUnlock.status).toBe(400);
+
+    const goodUnlock = await unlockChatPost(
+      jsonReq(`http://localhost/api/cases/${case1Id}/unlock-chat`, 'POST', {
+        code: receiptCase1.receipt.chatAccessCode,
+      }),
+      { params: Promise.resolve({ id: case1Id }) }
+    );
+    expect(goodUnlock.status).toBe(200);
+
+    const unlockedMsg = await caseMessagePost(
+      jsonReq(`http://localhost/api/cases/${case1Id}/messages`, 'POST', {
+        body: 'Bonjour Dr. Fall, voici mon bilan.',
+      }),
+      { params: Promise.resolve({ id: case1Id }) }
+    );
+    expect(unlockedMsg.status).toBe(201);
+
+    // 7. Attachment upload rejects spoofed EXE (.png extension) and accepts real JPEG & ordonnance PDF
     const badPrep = await (
       await attachPreparePost(
         jsonReq(`http://localhost/api/cases/${case1Id}/attachments/prepare`, 'POST', {
@@ -1014,6 +1107,29 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
       { params: Promise.resolve({ id: case1Id }) }
     );
     expect(goodCommit.status).toBe(201);
+
+    // Doctor sends an ordonnance PDF to athlete
+    ctx.setAuthUser(doc1Id);
+    const ordPrep = await (
+      await attachPreparePost(
+        jsonReq(`http://localhost/api/cases/${case1Id}/attachments/prepare`, 'POST', {
+          filename: 'ordonnance-genou.pdf',
+          mediaKind: 'document',
+          byteSize: 120,
+        }),
+        { params: Promise.resolve({ id: case1Id }) }
+      )
+    ).json();
+    ctx.storage.set(`case-media:${ordPrep.storagePath}`, Buffer.from('%PDF-1.4\n%ordonnance test'));
+    const ordCommit = await attachCommitPost(
+      jsonReq(`http://localhost/api/cases/${case1Id}/attachments/commit`, 'POST', {
+        storagePath: ordPrep.storagePath,
+        originalName: 'ordonnance-genou.pdf',
+        docCategory: 'ordonnance',
+      }),
+      { params: Promise.resolve({ id: case1Id }) }
+    );
+    expect(ordCommit.status).toBe(201);
 
     // 8. Selective training sharing: hidden until athlete enables consent
     ctx.setAuthUser(doc1Id);
@@ -1157,6 +1273,30 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     ).json();
     expect(case3DocView.longitudinalRecord.clinicalSummary).toContain('Tendinopathie rotulienne');
     expect(case3DocView.medicalEntries).toHaveLength(1);
+
+    // Doctor 1 saves an incremental medical update without closing Case 3 -> athlete sees it immediately
+    const liveUpdateRes = await updateMedicalRecordPost(
+      jsonReq(`http://localhost/api/cases/${case3Id}/medical-record`, 'POST', {
+        entrySummary: 'Contrôle clinique favorable : disparition de la douleur au saut vertical.',
+        recommendations: 'Poursuivre le renforcement excentrique et reprise footing 20 min.',
+        clinicalSummary: 'Tendinopathie rotulienne en voie de résolution ; reprise footing léger validée.',
+        contraindications: 'Pas de match officiel cette semaine.',
+        fitnessGuidance: 'Footing 20 min en terrain souple.',
+        fitnessStatus: 'reprise_progressive',
+      }),
+      { params: Promise.resolve({ id: case3Id }) }
+    );
+    expect(liveUpdateRes.status).toBe(200);
+
+    ctx.setAuthUser(athleteId);
+    const case3AthleteView = await (
+      await caseDetailGet(new Request(`http://localhost/api/cases/${case3Id}`), {
+        params: Promise.resolve({ id: case3Id }),
+      })
+    ).json();
+    expect(case3AthleteView.case.status).toBe('in_discussion');
+    expect(case3AthleteView.longitudinalRecord.clinicalSummary).toContain('reprise footing léger validée');
+    expect(case3AthleteView.medicalEntries).toHaveLength(2);
 
     // 11. Admin default isolation & 15-min exceptional grant audit
     ctx.setAuthUser(adminId);
@@ -1338,6 +1478,7 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     const receiptJson = await receiptRes.json();
     expect(receiptJson.receipt.pricingTier).toBe('student');
     expect(receiptJson.receipt.grossAmountFcfa).toBe(5000);
+    expect(receiptJson.receipt.chatAccessCode).toMatch(/^\d{6}$/);
     expect(receiptJson.receipt.demoLabel).toContain('5 000 FCFA');
   });
 });

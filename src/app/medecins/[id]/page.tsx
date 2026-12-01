@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { GraduationCap, Lock, MapPin, Star, Video } from 'lucide-react';
+import { Briefcase, GraduationCap, Lock, Mail, MapPin, Phone, ShieldCheck, Star, Video } from 'lucide-react';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { AppShell } from '@/components/AppShell';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
@@ -19,6 +19,10 @@ interface DoctorDetail {
   id: string;
   publicName: string;
   specialtyName: string;
+  otherSpecialties?: string[];
+  orderNumber?: string;
+  yearsExperience?: number | null;
+  careerSummary?: string;
   city: string;
   facilityName: string;
   languages: string[];
@@ -33,7 +37,12 @@ interface DoctorDetail {
   averageRating: number | null;
   reviews: Array<{ id: string; rating: number; comment: string; created_at: string }>;
   contactUnlocked: boolean;
-  unlockedContact: { phone: string; facilityAddress: string } | null;
+  unlockedContact: {
+    phone: string;
+    email?: string;
+    facilityAddress: string;
+    personalAddress?: string;
+  } | null;
 }
 
 export default function DoctorDetailPage() {
@@ -140,7 +149,6 @@ export default function DoctorDetailPage() {
             }
           />
 
-          {/* Screen 7 Media Showcase Header Card */}
           <MediaShowcaseCard
             imageUrl={sportsDoctorImg.src}
             imageAlt={`${doctor.publicName} · ${doctor.specialtyName}`}
@@ -151,7 +159,9 @@ export default function DoctorDetailPage() {
               </div>
             }
             title={doctor.facilityName}
-            subtitle={`Langues : ${doctor.languages.join(', ')}`}
+            subtitle={`Langues : ${doctor.languages.join(', ')}${
+              doctor.yearsExperience ? ` · ${doctor.yearsExperience} ans d’expérience` : ''
+            }`}
             aspectClass="min-h-[230px] sm:min-h-[260px]"
             metaItems={[
               {
@@ -180,21 +190,74 @@ export default function DoctorDetailPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-4">
-              <GlassCard as="section" className="space-y-3">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Description</h2>
+              <GlassCard as="section" className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+                    <Briefcase className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                    <span>Parcours et carrière médicale</span>
+                  </h2>
+                  {doctor.orderNumber && (
+                    <span className="text-xs font-mono text-[var(--tp-text-secondary)] inline-flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[var(--tp-status-success-text)]" strokeWidth={1.75} />
+                      <span>{doctor.orderNumber}</span>
+                    </span>
+                  )}
+                </div>
+
                 <p className="text-sm text-[var(--tp-text-secondary)] leading-relaxed">
                   {doctor.bio || 'Médecin du sport vérifié.'}
                 </p>
+
+                {doctor.careerSummary && (
+                  <div className="p-3.5 tp-glass-subtle space-y-1">
+                    <p className="text-xs font-semibold text-[var(--tp-accent-cyan)] uppercase tracking-wider">
+                      Expérience et structures suivies
+                    </p>
+                    <p className="text-sm text-[var(--tp-text-primary)] whitespace-pre-wrap leading-relaxed">
+                      {doctor.careerSummary}
+                    </p>
+                  </div>
+                )}
+
+                {doctor.otherSpecialties && doctor.otherSpecialties.length > 0 && (
+                  <p className="text-xs text-[var(--tp-text-secondary)]">
+                    <strong className="text-[var(--tp-text-primary)]">Domaines complémentaires :</strong>{' '}
+                    {doctor.otherSpecialties.join(' · ')}
+                  </p>
+                )}
+
                 {doctor.contactUnlocked && doctor.unlockedContact ? (
-                  <div className="tp-badge-success p-3.5 text-sm">
-                    <strong>Coordonnées débloquées :</strong> {doctor.unlockedContact.phone} ·{' '}
-                    {doctor.unlockedContact.facilityAddress}
+                  <div className="tp-badge-success p-4 text-xs sm:text-sm space-y-1.5">
+                    <p className="font-bold text-[var(--tp-status-success-text)]">
+                      Coordonnées personnelles et cabinet débloquées
+                    </p>
+                    {doctor.unlockedContact.phone && (
+                      <p className="flex items-center gap-2 font-mono">
+                        <Phone className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                        <span>{doctor.unlockedContact.phone}</span>
+                      </p>
+                    )}
+                    {doctor.unlockedContact.email && (
+                      <p className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                        <span>{doctor.unlockedContact.email}</span>
+                      </p>
+                    )}
+                    <p className="flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                      <span>
+                        Cabinet : {doctor.unlockedContact.facilityAddress}
+                        {doctor.unlockedContact.personalAddress
+                          ? ` · Adresse personnelle : ${doctor.unlockedContact.personalAddress}`
+                          : ''}
+                      </span>
+                    </p>
                   </div>
                 ) : (
                   <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex items-center gap-2.5">
                     <Lock className="w-4 h-4 shrink-0 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
                     <span>
-                      Les coordonnées directes sont révélées après règlement de la consultation ({formatFcfa(applicableFee)}).
+                      Les coordonnées personnelles (téléphone, e-mail et adresse exacte) sont révélées uniquement après règlement de la consultation ({formatFcfa(applicableFee)}).
                     </span>
                   </GlassCard>
                 )}

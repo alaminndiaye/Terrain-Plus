@@ -30,7 +30,7 @@ export async function GET(
     ] = await Promise.all([
       admin
         .from('doctor_profiles')
-        .select('user_id, public_name, city, facility_name, facility_address, specialties(name), profiles!doctor_profiles_user_id_fkey(phone)')
+        .select('user_id, public_name, city, facility_name, facility_address, years_experience, career_summary, bio, specialties(name), profiles!doctor_profiles_user_id_fkey(phone, email, address)')
         .eq('user_id', String(caseRow.doctor_id))
         .single(),
       admin.from('profiles').select('id, full_name, city, birth_date').eq('id', String(caseRow.athlete_id)).single(),
@@ -50,10 +50,15 @@ export async function GET(
     ]);
 
     const unlocked = Boolean(caseRow.payment_unlocked);
+    const hasChatCode = Boolean(caseRow.chat_access_code_enc);
+    const chatCodeVerified = !hasChatCode || Boolean(caseRow.chat_code_verified);
+    const chatCodeRequired =
+      auth.user.role === 'athlete' && unlocked && hasChatCode && !chatCodeVerified;
+
     let messages: Array<Record<string, unknown>> = [];
     let attachments: Array<Record<string, unknown>> = [];
 
-    if (unlocked) {
+    if (unlocked && !chatCodeRequired) {
       const [{ data: msgRows }, { data: attRows }] = await Promise.all([
         admin.from('case_messages').select('*').eq('case_id', caseId).order('created_at', { ascending: true }),
         admin.from('case_attachments').select('*').eq('case_id', caseId).order('created_at', { ascending: true }),
@@ -155,8 +160,9 @@ export async function GET(
     }
 
     const docSpec = doctor?.specialties as { name?: string } | null;
-    const docProf = doctor?.profiles as { phone?: string } | null;
+    const docProf = doctor?.profiles as { phone?: string; email?: string | null; address?: string } | null;
     const isClosed = ['completed', 'transferred', 'cancelled'].includes(String(caseRow.status));
+    const latestPaid = (payments || []).find((p) => p.status === 'succeeded');
 
     const referralDoctors = (referrals || []).length
       ? await admin
@@ -188,8 +194,11 @@ export async function GET(
         headTraumaFlagged: Boolean(caseRow.head_trauma_flagged),
         shareTrainingTrends: Boolean(caseRow.share_training_trends),
         paymentUnlocked: unlocked,
+        chatCodeRequired,
+        chatCodeVerified,
+        latestPaymentId: latestPaid?.id || null,
         medicalRecordUpdated: Boolean(caseRow.medical_record_updated),
-        canMessage: unlocked && !isClosed,
+        canMessage: unlocked && !isClosed && (auth.user.role !== 'athlete' || chatCodeVerified),
         canReview:
           auth.user.role === 'athlete' &&
           caseRow.status === 'completed' &&
@@ -215,9 +224,14 @@ export async function GET(
           specialtyName: docSpec?.name || 'Médecine du sport',
           city: doctor?.city || '',
           facilityName: doctor?.facility_name || '',
+          yearsExperience: doctor?.years_experience ?? null,
+          careerSummary: doctor?.career_summary || '',
+          bio: doctor?.bio || '',
           ...(unlocked
             ? {
                 phone: docProf?.phone || '',
+                email: docProf?.email || '',
+                personalAddress: docProf?.address || '',
                 facilityAddress: doctor?.facility_address || doctor?.facility_name || '',
               }
             : {

@@ -3,15 +3,30 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowRight, Calendar, Lock, Send, Star, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  FileHeart,
+  KeyRound,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  ShieldCheck,
+  Star,
+  Video,
+} from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MediaUploader } from '@/components/MediaUploader';
 import { VideoCallRoom } from '@/components/VideoCallRoom';
+import { TouchlineMarker } from '@/components/ui/BrandSignatures';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
-import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
+import { apiFetch, formatDateFr, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 interface AttachmentItem {
@@ -49,6 +64,15 @@ interface ReferralItem {
   status: string;
 }
 
+interface RtsStep {
+  id: string;
+  step_order: number;
+  label: string;
+  criteria: string;
+  athlete_done_at: string | null;
+  doctor_validated_at: string | null;
+}
+
 interface CasePayload {
   case: {
     id: string;
@@ -57,22 +81,70 @@ interface CasePayload {
     initialReason: string;
     shareTrainingTrends: boolean;
     paymentUnlocked: boolean;
+    chatCodeRequired?: boolean;
+    chatCodeVerified?: boolean;
+    latestPaymentId?: string | null;
+    medicalRecordUpdated?: boolean;
     canMessage: boolean;
     canReview: boolean;
     athlete: { id: string; fullName: string };
-    doctor: { id: string; publicName: string; specialtyName: string; phone?: string; facilityAddress?: string };
+    doctor: {
+      id: string;
+      publicName: string;
+      specialtyName: string;
+      city?: string;
+      facilityName?: string;
+      yearsExperience?: number | null;
+      careerSummary?: string;
+      phone?: string;
+      email?: string;
+      personalAddress?: string;
+      facilityAddress?: string;
+    };
   };
   messages: MessageItem[];
   appointments: AppointmentItem[];
   referrals: ReferralItem[];
+  longitudinalRecord: {
+    clinicalSummary: string;
+    contraindications: string;
+    fitnessGuidance: string;
+    nextFollowupAt: string | null;
+    lastUpdatedByDoctorName: string | null;
+    updatedAt: string;
+  } | null;
+  medicalEntries: Array<{
+    id: string;
+    caseId: string;
+    doctorName: string;
+    summary: string;
+    recommendations: string;
+    fitnessStatus: string;
+    createdAt: string;
+  }>;
+  returnToSportPlan: {
+    id: string;
+    title: string;
+    status: string;
+    steps: RtsStep[];
+  } | null;
   review: { rating: number; comment: string } | null;
 }
+
+const FITNESS_STATUS_LABELS: Record<string, string> = {
+  apte_sans_restriction: 'Apte sans restriction',
+  reprise_progressive: 'Reprise progressive',
+  repos_sportif: 'Repos sportif temporaire',
+  suivi_en_cours: 'Suivi en cours',
+};
 
 export default function AthleteCaseDetailPage() {
   const { id: caseId } = useParams<{ id: string }>();
   const router = useRouter();
   const [data, setData] = useState<CasePayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [chatCodeInput, setChatCodeInput] = useState('');
+  const [unlockingChat, setUnlockingChat] = useState(false);
   const [msgText, setMsgText] = useState('');
   const [showVideo, setShowVideo] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, { url: string; kind: string }>>({});
@@ -104,6 +176,16 @@ export default function AthleteCaseDetailPage() {
         { event: '*', schema: 'public', table: 'case_messages', filter: `case_id=eq.${caseId}` },
         () => loadCase()
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'cases', filter: `id=eq.${caseId}` },
+        () => loadCase()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'athlete_medical_entries', filter: `case_id=eq.${caseId}` },
+        () => loadCase()
+      )
       .subscribe();
 
     const poll = setInterval(() => {
@@ -115,6 +197,25 @@ export default function AthleteCaseDetailPage() {
       channel?.unsubscribe();
     };
   }, [caseId, loadCase]);
+
+  async function handleUnlockChat(e: React.FormEvent) {
+    e.preventDefault();
+    setUnlockingChat(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/cases/${caseId}/unlock-chat`, {
+        method: 'POST',
+        body: { code: chatCodeInput.trim() },
+      });
+      setChatCodeInput('');
+      setNotice('Discussion et échanges de fichiers débloqués avec votre médecin.');
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Code à 6 chiffres invalide.');
+    } finally {
+      setUnlockingChat(false);
+    }
+  }
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
@@ -209,6 +310,9 @@ export default function AthleteCaseDetailPage() {
 
   const c = data?.case;
   const pendingRef = data?.referrals.find((r) => r.status === 'pending_consent');
+  const rtsSteps = data?.returnToSportPlan?.steps || [];
+  const rtsValidatedCount = rtsSteps.filter((st) => st.doctor_validated_at).length;
+  const rtsPercent = rtsSteps.length > 0 ? Math.round((rtsValidatedCount / rtsSteps.length) * 100) : 0;
 
   return (
     <AppShell requireAuthRole="athlete">
@@ -247,7 +351,7 @@ export default function AthleteCaseDetailPage() {
                   <Lock className="w-4 h-4" strokeWidth={1.75} /> Consultation en attente de règlement
                 </p>
                 <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
-                  Réglez la consultation pour ouvrir la messagerie, partager des médias et fixer votre rendez-vous.
+                  Réglez la consultation pour recevoir votre code à 6 chiffres, accéder aux coordonnées du médecin et ouvrir la messagerie.
                 </p>
               </div>
               <GlassLinkButton href={`/sportif/paiement/${c.id}`} variant="primary" size="sm">
@@ -256,7 +360,35 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
-          {showVideo && c.paymentUnlocked && (
+          {c.paymentUnlocked && (c.doctor.phone || c.doctor.email || c.doctor.facilityAddress || c.doctor.personalAddress) && (
+            <GlassCard variant="subtle" padding="sm" className="space-y-1.5 text-xs">
+              <p className="font-bold text-[var(--tp-status-success-text)]">
+                Coordonnées du médecin débloquées ({c.doctor.facilityName || c.doctor.city})
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-[var(--tp-text-primary)]">
+                {c.doctor.phone && (
+                  <span className="inline-flex items-center gap-1.5 font-mono">
+                    <Phone className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                    {c.doctor.phone}
+                  </span>
+                )}
+                {c.doctor.email && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                    {c.doctor.email}
+                  </span>
+                )}
+                {(c.doctor.facilityAddress || c.doctor.personalAddress) && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                    {c.doctor.facilityAddress || c.doctor.personalAddress}
+                  </span>
+                )}
+              </div>
+            </GlassCard>
+          )}
+
+          {showVideo && c.paymentUnlocked && !c.chatCodeRequired && (
             <VideoCallRoom
               caseId={c.id}
               userId={c.athlete.id}
@@ -276,6 +408,111 @@ export default function AthleteCaseDetailPage() {
               {c.shareTrainingTrends ? 'Révoquer l’accès' : 'Autoriser le partage'}
             </GlassButton>
           </GlassCard>
+
+          {/* Dossier médical mis à jour par le médecin */}
+          <GlassCard as="section" variant="elevated" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)] flex items-center gap-2">
+                <FileHeart className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                <span>Dossier médical mis à jour par le médecin</span>
+              </h2>
+              {data.longitudinalRecord && (
+                <span className="tp-badge-success px-2.5 py-0.5 text-xs font-semibold">
+                  Mis à jour le {formatDateFr(data.longitudinalRecord.updatedAt)}
+                </span>
+              )}
+            </div>
+
+            {data.longitudinalRecord ? (
+              <div className="p-4 rounded-[var(--tp-radius-inner)] bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border-active)] space-y-2 text-sm">
+                <p className="text-xs font-semibold text-[var(--tp-accent-cyan)]">
+                  Synthèse actuelle · {data.longitudinalRecord.lastUpdatedByDoctorName || c.doctor.publicName}
+                </p>
+                <p className="text-[var(--tp-text-primary)] whitespace-pre-wrap leading-relaxed">
+                  {data.longitudinalRecord.clinicalSummary}
+                </p>
+                {data.longitudinalRecord.contraindications && (
+                  <p className="text-xs text-[var(--tp-status-danger-text)]">
+                    <strong>Contre-indications :</strong> {data.longitudinalRecord.contraindications}
+                  </p>
+                )}
+                {data.longitudinalRecord.fitnessGuidance && (
+                  <p className="text-xs text-[var(--tp-text-secondary)]">
+                    <strong>Consignes de reprise :</strong> {data.longitudinalRecord.fitnessGuidance}
+                  </p>
+                )}
+                {data.longitudinalRecord.nextFollowupAt && (
+                  <p className="text-xs text-[var(--tp-text-muted)]">
+                    Prochain suivi conseillé : {formatDateFr(data.longitudinalRecord.nextFollowupAt)}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--tp-text-muted)]">
+                Aucune mise à jour médicale enregistrée pour le moment. Dès que votre médecin mettra à jour votre dossier, ses notes et recommandations apparaîtront ici.
+              </p>
+            )}
+
+            {data.medicalEntries && data.medicalEntries.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-semibold text-[var(--tp-text-secondary)]">
+                  Notes de suivi et recommandations ({data.medicalEntries.length})
+                </p>
+                {data.medicalEntries.map((entry) => (
+                  <div key={entry.id} className="p-3.5 tp-glass-subtle text-xs space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--tp-text-primary)]">{entry.doctorName}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="tp-badge-cyan px-2 py-0.5 text-[11px] font-semibold">
+                          {FITNESS_STATUS_LABELS[entry.fitnessStatus] || entry.fitnessStatus}
+                        </span>
+                        <span className="text-[var(--tp-text-muted)]">{formatDateFr(entry.createdAt)}</span>
+                      </div>
+                    </div>
+                    <p className="text-[var(--tp-text-secondary)] leading-relaxed">{entry.summary}</p>
+                    <p className="text-[var(--tp-accent-cyan)] font-medium">
+                      Recommandations : {entry.recommendations}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassCard>
+
+          {data.returnToSportPlan && (
+            <GlassCard as="section" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                  <span>{data.returnToSportPlan.title}</span>
+                </h2>
+                <span className="text-xs font-semibold text-[var(--tp-accent-cyan)] tabular-nums">
+                  {rtsValidatedCount}/{rtsSteps.length} validées
+                </span>
+              </div>
+              <TouchlineMarker
+                percent={rtsPercent}
+                label="Progression de reprise validée par le médecin"
+                valueLabel={`${rtsPercent} %`}
+              />
+              <div className="space-y-2">
+                {rtsSteps.map((st) => (
+                  <div key={st.id} className="p-3 tp-glass-subtle flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-[var(--tp-text-primary)]">
+                      Étape {st.step_order} : {st.label}
+                    </span>
+                    {st.doctor_validated_at ? (
+                      <span className="inline-flex items-center gap-1 text-[var(--tp-status-success-text)] font-semibold shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} /> Validée
+                      </span>
+                    ) : (
+                      <span className="text-[var(--tp-text-muted)] shrink-0">En cours</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          )}
 
           {pendingRef && (
             <GlassCard as="section" className="space-y-3 border-[var(--tp-status-warning-border)]">
@@ -340,95 +577,154 @@ export default function AthleteCaseDetailPage() {
           )}
 
           <GlassCard as="section" className="space-y-4">
-            <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
-              Messagerie privée
-            </h2>
-            <div className="space-y-3 max-h-[420px] overflow-y-auto tp-glass-subtle p-4">
-              {data.messages.length === 0 ? (
-                <p className="text-xs text-[var(--tp-text-muted)]">
-                  Aucun message pour l’instant. Décrivez votre situation pour démarrer l’échange.
-                </p>
-              ) : (
-                data.messages.map((m) => {
-                  const mine = m.senderId === c.athlete.id;
-                  return (
-                    <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                      <div
-                        className={`max-w-[85%] rounded-[var(--tp-radius-inner)] px-4 py-3 text-sm space-y-2 ${
-                          mine
-                            ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)]'
-                            : 'tp-glass text-[var(--tp-text-primary)]'
-                        }`}
-                      >
-                        <div className="text-[11px] text-[var(--tp-text-secondary)]">
-                          {mine ? 'Vous' : c.doctor.publicName} · {formatDateTimeFr(m.createdAt)}
-                        </div>
-                        <p className="whitespace-pre-wrap">{m.body}</p>
-                        {m.attachments?.map((att) => {
-                          const loaded = mediaUrls[att.id];
-                          return (
-                            <div key={att.id} className="pt-1">
-                              {!loaded ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openAttachment(att)}
-                                  className="text-xs font-bold underline text-[var(--tp-accent-cyan)] cursor-pointer"
-                                >
-                                  Afficher {att.originalName} ({att.mediaKind})
-                                </button>
-                              ) : loaded.kind === 'image' ? (
-                                <img src={loaded.url} alt={att.originalName} className="max-h-64 rounded-lg" />
-                              ) : loaded.kind === 'video' ? (
-                                <video src={loaded.url} controls className="max-h-64 rounded-lg w-full" />
-                              ) : (
-                                <a href={loaded.url} target="_blank" rel="noreferrer" className="underline text-xs font-bold text-[var(--tp-accent-cyan)]">
-                                  Ouvrir le PDF ({att.originalName})
-                                </a>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+                Discussion et échanges de fichiers (ordonnances, examens)
+              </h2>
+              {c.paymentUnlocked && !c.chatCodeRequired && (
+                <span className="tp-badge-success px-2.5 py-0.5 text-xs font-semibold">Accès déverrouillé</span>
               )}
             </div>
 
-            {c.canMessage ? (
-              <form onSubmit={sendMessage} className="flex flex-wrap items-center gap-2">
-                <MediaUploader
-                  caseId={c.id}
-                  onUploaded={(msg) =>
-                    setData((prev) =>
-                      prev ? { ...prev, messages: [...prev.messages, msg as unknown as MessageItem] } : prev
-                    )
-                  }
-                  onError={(m) => setError(m)}
-                />
-                <input
-                  value={msgText}
-                  onChange={(e) => setMsgText(e.target.value)}
-                  placeholder="Écrire au médecin..."
-                  className="min-w-0 w-full sm:w-auto sm:flex-1 px-4 py-2.5 text-sm min-h-[44px]"
-                />
-                <GlassButton type="submit" variant="primary" size="md" aria-label="Envoyer">
-                  <Send className="w-4 h-4" strokeWidth={1.75} />
-                </GlassButton>
-              </form>
+            {c.paymentUnlocked && c.chatCodeRequired ? (
+              <div className="p-5 rounded-[var(--tp-radius-card)] border border-[var(--tp-glass-border-active)] bg-[var(--tp-accent-primary-soft)] space-y-4">
+                <div className="flex items-start gap-3">
+                  <span className="h-10 w-10 rounded-[var(--tp-radius-inner)] bg-[var(--tp-surface-elevated)] border border-[var(--tp-glass-border)] text-[var(--tp-accent-cyan)] inline-flex items-center justify-center shrink-0">
+                    <KeyRound className="w-5 h-5" strokeWidth={1.75} />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+                      Entrez votre code d’accès à 6 chiffres
+                    </h3>
+                    <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
+                      Suite à votre paiement, un code aléatoire à 6 chiffres a été généré sur votre reçu. Saisissez-le ci-dessous pour discuter avec {c.doctor.publicName} et échanger des ordonnances ou examens.
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleUnlockChat} className="flex flex-wrap items-center gap-3">
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={chatCodeInput}
+                    onChange={(e) => setChatCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Ex. 482913"
+                    className="w-44 min-h-[44px] px-4 py-2.5 text-base font-mono font-bold tracking-[0.2em] text-center tabular-nums"
+                  />
+                  <GlassButton
+                    type="submit"
+                    disabled={unlockingChat || chatCodeInput.length !== 6}
+                    variant="primary"
+                    size="md"
+                  >
+                    {unlockingChat ? 'Vérification...' : 'Débloquer la discussion'}
+                  </GlassButton>
+                  <Link
+                    href={`/sportif/paiement/${c.id}`}
+                    className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline min-h-[36px] inline-flex items-center"
+                  >
+                    Retrouver mon code sur le reçu
+                  </Link>
+                </form>
+              </div>
             ) : (
-              <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  Cette consultation est clôturée en lecture seule. Pour un nouveau besoin, démarrez une nouvelle consultation.
-                </span>
-                <Link
-                  href={`/medecins/${c.doctor.id}`}
-                  className="font-bold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Nouvelle consultation</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </Link>
-              </GlassCard>
+              <>
+                <div className="space-y-3 max-h-[420px] overflow-y-auto tp-glass-subtle p-4">
+                  {data.messages.length === 0 ? (
+                    <p className="text-xs text-[var(--tp-text-muted)]">
+                      Aucun message pour l’instant. Écrivez au médecin ou envoyez une ordonnance / photo ci-dessous.
+                    </p>
+                  ) : (
+                    data.messages.map((m) => {
+                      const mine = m.senderId === c.athlete.id;
+                      const isSys = m.messageType === 'system';
+                      return (
+                        <div key={m.id} className={`flex flex-col ${isSys ? 'items-center' : mine ? 'items-end' : 'items-start'}`}>
+                          <div
+                            className={`max-w-[85%] rounded-[var(--tp-radius-inner)] px-4 py-3 text-sm space-y-2 ${
+                              isSys
+                                ? 'tp-glass-subtle text-xs text-[var(--tp-text-secondary)] text-center'
+                                : mine
+                                ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)]'
+                                : 'tp-glass text-[var(--tp-text-primary)]'
+                            }`}
+                          >
+                            {!isSys && (
+                              <div className="text-[11px] text-[var(--tp-text-secondary)]">
+                                {mine ? 'Vous' : c.doctor.publicName} · {formatDateTimeFr(m.createdAt)}
+                              </div>
+                            )}
+                            <p className="whitespace-pre-wrap">{m.body}</p>
+                            {m.attachments?.map((att) => {
+                              const loaded = mediaUrls[att.id];
+                              return (
+                                <div key={att.id} className="pt-1">
+                                  {!loaded ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openAttachment(att)}
+                                      className="text-xs font-bold underline text-[var(--tp-accent-cyan)] cursor-pointer"
+                                    >
+                                      Ouvrir {att.originalName} ({att.mediaKind === 'document' ? 'PDF' : att.mediaKind})
+                                    </button>
+                                  ) : loaded.kind === 'image' ? (
+                                    <img src={loaded.url} alt={att.originalName} className="max-h-64 rounded-lg" />
+                                  ) : loaded.kind === 'video' ? (
+                                    <video src={loaded.url} controls className="max-h-64 rounded-lg w-full" />
+                                  ) : (
+                                    <a href={loaded.url} target="_blank" rel="noreferrer" className="underline text-xs font-bold text-[var(--tp-accent-cyan)]">
+                                      Télécharger le PDF ({att.originalName})
+                                    </a>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {c.canMessage ? (
+                  <form onSubmit={sendMessage} className="flex flex-wrap items-center gap-2">
+                    <MediaUploader
+                      caseId={c.id}
+                      onUploaded={(msg) =>
+                        setData((prev) =>
+                          prev ? { ...prev, messages: [...prev.messages, msg as unknown as MessageItem] } : prev
+                        )
+                      }
+                      onError={(m) => setError(m)}
+                    />
+                    <input
+                      value={msgText}
+                      onChange={(e) => setMsgText(e.target.value)}
+                      placeholder="Écrire au médecin ou commenter une pièce jointe..."
+                      className="min-w-0 w-full sm:w-auto sm:flex-1 px-4 py-2.5 text-sm min-h-[44px]"
+                    />
+                    <GlassButton type="submit" variant="primary" size="md" aria-label="Envoyer">
+                      <Send className="w-4 h-4" strokeWidth={1.75} />
+                    </GlassButton>
+                  </form>
+                ) : !c.paymentUnlocked ? null : (
+                  <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Cette consultation est clôturée en lecture seule. Pour un nouveau besoin, démarrez une nouvelle consultation.
+                    </span>
+                    <Link
+                      href={`/medecins/${c.doctor.id}`}
+                      className="font-bold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>Nouvelle consultation</span>
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </Link>
+                  </GlassCard>
+                )}
+              </>
             )}
           </GlassCard>
 

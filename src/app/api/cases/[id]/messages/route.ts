@@ -20,13 +20,20 @@ export async function POST(
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
 
     if (!caseRow.payment_unlocked) {
-      throw new AppError(403, 'PAYMENT_REQUIRED', 'La messagerie est verrouillée avant confirmation des 10 000 FCFA.');
+      throw new AppError(403, 'PAYMENT_REQUIRED', 'La messagerie est verrouillée avant confirmation du règlement.');
+    }
+    if (auth.user.role === 'athlete' && caseRow.chat_access_code_enc && !caseRow.chat_code_verified) {
+      throw new AppError(
+        403,
+        'CHAT_CODE_REQUIRED',
+        'Saisissez le code à 6 chiffres reçu après paiement pour débloquer la discussion avec le médecin.'
+      );
     }
     if (['completed', 'transferred', 'cancelled'].includes(String(caseRow.status))) {
       throw new AppError(
         403,
         'CASE_READ_ONLY',
-        'Cette consultation est clôturée et passée en lecture seule. Démarrez une nouvelle consultation (10 000 FCFA) pour un nouveau suivi.'
+        'Cette consultation est clôturée et passée en lecture seule. Démarrez une nouvelle consultation pour un nouveau suivi.'
       );
     }
 

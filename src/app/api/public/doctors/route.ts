@@ -34,8 +34,8 @@ export async function GET(req: Request) {
         .from('doctor_profiles')
         .select(`
           user_id, specialty_id, public_name, other_specialties_json, city, facility_name,
-          languages_json, bio, supports_video, supports_physical, consultation_fee_fcfa,
-          verification_status, verified_at, profiles!doctor_profiles_user_id_fkey!inner(status)
+          languages_json, years_experience, career_summary, bio, supports_video, supports_physical,
+          consultation_fee_fcfa, verification_status, verified_at, profiles!doctor_profiles_user_id_fkey!inner(status)
         `)
         .eq('verification_status', 'verified')
         .eq('profiles.status', 'active')
@@ -108,6 +108,8 @@ export async function GET(req: Request) {
         city: row.city,
         facilityName: row.facility_name,
         languages: Array.isArray(row.languages_json) ? row.languages_json : ['Français'],
+        yearsExperience: row.years_experience ?? null,
+        careerSummary: row.career_summary || '',
         bio: row.bio,
         supportsVideo: Boolean(row.supports_video),
         supportsPhysical: Boolean(row.supports_physical),

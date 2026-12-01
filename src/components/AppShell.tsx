@@ -128,6 +128,21 @@ export function AppShell({
 
   const user = session?.user;
 
+  useEffect(() => {
+    if (!user?.phoneVerified) return;
+    const routesToPrefetch =
+      user.role === 'athlete'
+        ? ['/sportif', '/medecins', '/sportif/suivi', '/sportif/dossiers', '/sportif/profil']
+        : user.role === 'doctor'
+        ? ['/medecin', '/medecin/profil', '/medecin/agenda', '/medecin/forum', '/medecin/revenus']
+        : user.role === 'admin'
+        ? ['/admin', '/medecins']
+        : [];
+    routesToPrefetch.forEach((href) => {
+      if (href !== pathname) router.prefetch(href);
+    });
+  }, [user?.phoneVerified, user?.role, pathname, router]);
+
   const isPortalRoute =
     Boolean(requireAuth) ||
     Boolean(requireAuthRole) ||
@@ -148,6 +163,7 @@ export function AppShell({
       : user?.role === 'doctor'
       ? [
           { href: '/medecin', label: 'Dossiers', icon: Stethoscope },
+          { href: '/medecin/profil', label: 'Profil', icon: User },
           { href: '/medecin/agenda', label: 'Agenda', icon: Calendar },
           { href: '/medecin/forum', label: 'Forum', icon: Users },
           { href: '/medecin/confreres', label: 'Confrères', icon: MessageSquare },
@@ -184,8 +200,8 @@ export function AppShell({
       : user?.role === 'doctor'
       ? [
           { href: '/medecin', label: 'Dossiers', icon: Stethoscope, isActive: pathname === '/medecin' || pathname.startsWith('/medecin/dossiers') },
+          { href: '/medecin/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/medecin/profil') },
           { href: '/medecin/agenda', label: 'Agenda', icon: Calendar, isActive: pathname.startsWith('/medecin/agenda') },
-          { href: '/medecin/forum', label: 'Forum', icon: Users, isActive: pathname.startsWith('/medecin/forum') },
           { href: '/medecin/revenus', label: 'Revenus', icon: Wallet, isActive: pathname.startsWith('/medecin/revenus') },
         ]
       : user?.role === 'admin'

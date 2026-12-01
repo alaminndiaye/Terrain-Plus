@@ -18,12 +18,12 @@ export async function GET(
       .select(`
         *,
         specialties(id, slug, name),
-        profiles!doctor_profiles_user_id_fkey(status, phone)
+        profiles!doctor_profiles_user_id_fkey(status, phone, email, address)
       `)
       .eq('user_id', doctorId)
       .single();
 
-    const prof = doc?.profiles as { status?: string; phone?: string } | undefined;
+    const prof = doc?.profiles as { status?: string; phone?: string; email?: string | null; address?: string } | undefined;
     if (error || !doc || doc.verification_status !== 'verified' || prof?.status !== 'active') {
       throw new AppError(404, 'DOCTOR_NOT_FOUND', 'Médecin vérifié introuvable.');
     }
@@ -47,7 +47,12 @@ export async function GET(
     ]);
 
     let contactUnlocked = false;
-    let unlockedContact: { phone: string; facilityAddress: string } | null = null;
+    let unlockedContact: {
+      phone: string;
+      email: string;
+      facilityAddress: string;
+      personalAddress: string;
+    } | null = null;
     let isStudentViewer = false;
 
     if (auth.user.role === 'athlete') {
@@ -74,7 +79,9 @@ export async function GET(
         contactUnlocked = true;
         unlockedContact = {
           phone: prof?.phone || '',
+          email: prof?.email || '',
           facilityAddress: doc.facility_address || doc.facility_name,
+          personalAddress: prof?.address || '',
         };
       }
     }
@@ -97,6 +104,9 @@ export async function GET(
         otherSpecialties: doc.other_specialties_json || [],
         city: doc.city,
         facilityName: doc.facility_name,
+        orderNumber: doc.order_number || '',
+        yearsExperience: doc.years_experience ?? null,
+        careerSummary: doc.career_summary || '',
         languages: doc.languages_json || ['Français'],
         bio: doc.bio,
         supportsVideo: Boolean(doc.supports_video),

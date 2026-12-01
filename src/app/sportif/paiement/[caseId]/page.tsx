@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowRight, CheckCircle2, CreditCard, GraduationCap, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, CreditCard, GraduationCap, KeyRound, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -31,6 +31,8 @@ interface ReceiptRecord {
   platformCommissionFcfa: number;
   doctorNetFcfa: number;
   paidAt: string;
+  chatAccessCode?: string;
+  chatCodeVerified?: boolean;
   demoLabel: string;
 }
 
@@ -48,6 +50,7 @@ export default function AthletePaymentPage() {
   const [channel, setChannel] = useState<'wave_sandbox' | 'orange_money_sandbox' | 'card_sandbox'>('wave_sandbox');
   const [pendingPay, setPendingPay] = useState<PaymentRecord | null>(null);
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null);
+  const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +122,13 @@ export default function AthletePaymentPage() {
     }
   }
 
+  async function handleCopyCode() {
+    if (!receipt?.chatAccessCode || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(receipt.chatAccessCode).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
     <AppShell requireAuthRole="athlete">
       <div className="max-w-xl mx-auto space-y-5">
@@ -143,10 +153,44 @@ export default function AthletePaymentPage() {
                 {receipt.reference}
               </h2>
               <p className="text-sm text-[var(--tp-text-secondary)]">
-                Votre consultation avec {receipt.doctorName} est déverrouillée.
+                Votre consultation avec {receipt.doctorName} est confirmée.
               </p>
             </div>
             <div className="p-6 space-y-4">
+              {receipt.chatAccessCode && (
+                <div className="p-4 rounded-[var(--tp-radius-card)] bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border-active)] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--tp-accent-cyan)] inline-flex items-center gap-1.5">
+                      <KeyRound className="w-4 h-4" strokeWidth={1.75} />
+                      Code d’accès discussion &amp; fichiers
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyCode}
+                      className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[32px] px-2"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Copié</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Copier</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="font-mono text-3xl font-extrabold tracking-[0.22em] text-[var(--tp-text-primary)] tabular-nums">
+                    {receipt.chatAccessCode}
+                  </p>
+                  <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
+                    Saisissez ce code à 6 chiffres dans votre dossier pour ouvrir la messagerie avec le médecin et échanger des ordonnances ou examens.
+                  </p>
+                </div>
+              )}
+
               <GlassCard variant="subtle" padding="sm" className="text-sm space-y-2">
                 <div className="flex justify-between">
                   <span className="text-[var(--tp-text-secondary)]">Dossier</span>
@@ -177,7 +221,7 @@ export default function AthletePaymentPage() {
               </GlassCard>
 
               <GlassLinkButton href={`/sportif/dossiers/${caseId}`} variant="primary" fullWidth size="lg">
-                <span>Ouvrir la discussion et fixer le RDV</span>
+                <span>Ouvrir le dossier et saisir le code</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </GlassLinkButton>
             </div>

@@ -11,8 +11,11 @@ interface MediaUploaderProps {
   onError: (msg: string) => void;
 }
 
+type DocCategory = 'media' | 'ordonnance' | 'examen';
+
 export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const [docCategory, setDocCategory] = useState<DocCategory>('media');
   const [uploading, setUploading] = useState(false);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -24,6 +27,17 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
       : file.type === 'application/pdf'
       ? 'document'
       : 'image';
+
+    const categoryLabel =
+      docCategory === 'ordonnance'
+        ? 'Ordonnance médicale'
+        : docCategory === 'examen'
+        ? 'Examen / bilan médical'
+        : mediaKind === 'video'
+        ? 'Vidéo'
+        : mediaKind === 'document'
+        ? 'Document PDF'
+        : 'Image';
 
     setUploading(true);
     try {
@@ -56,7 +70,8 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
           body: {
             storagePath: prep.storagePath,
             originalName: file.name,
-            caption: `Pièce partagée (${mediaKind === 'video' ? 'vidéo' : mediaKind === 'document' ? 'document PDF' : 'image'})`,
+            docCategory,
+            caption: `${categoryLabel} partagé(e) : ${file.name}`,
           },
         }
       );
@@ -71,7 +86,7 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
   }
 
   return (
-    <>
+    <div className="inline-flex items-center gap-1.5 shrink-0">
       <input
         ref={inputRef}
         type="file"
@@ -79,20 +94,34 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
         className="hidden"
         onChange={handleFileSelect}
       />
+      <label className="sr-only" htmlFor={`doc-cat-${caseId}`}>
+        Type de pièce
+      </label>
+      <select
+        id={`doc-cat-${caseId}`}
+        value={docCategory}
+        disabled={disabled || uploading}
+        onChange={(e) => setDocCategory(e.target.value as DocCategory)}
+        className="min-h-[44px] px-2.5 py-2 text-xs font-medium"
+      >
+        <option value="media">Fichier / Photo</option>
+        <option value="ordonnance">Ordonnance (PDF)</option>
+        <option value="examen">Examen / Bilan</option>
+      </select>
       <button
         type="button"
         disabled={disabled || uploading}
         onClick={() => inputRef.current?.click()}
-        title="Joindre une image, vidéo ou un document PDF"
-        className="tp-btn-ghost px-4 py-2.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
+        title="Joindre une ordonnance PDF, un examen, une image ou une vidéo"
+        className="tp-btn-ghost px-3.5 py-2.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
       >
         {uploading ? (
           <Upload className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
         ) : (
           <Paperclip className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
         )}
-        <span className="hidden sm:inline">{uploading ? 'Envoi...' : 'Joindre un fichier'}</span>
+        <span className="hidden sm:inline">{uploading ? 'Envoi...' : 'Joindre'}</span>
       </button>
-    </>
+    </div>
   );
 }

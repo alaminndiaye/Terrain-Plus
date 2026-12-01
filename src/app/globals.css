@@ -102,11 +102,9 @@
     transform var(--tp-transition);
 }
 
-/* Elevated hero / featured card (restrained blur reserved for 1-2 focal elements per screen) */
+/* Elevated hero / featured card (solid crisp surface without GPU blur overhead) */
 .tp-glass-elevated {
-  background: var(--tp-glass-bg-elevated);
-  -webkit-backdrop-filter: var(--tp-glass-blur);
-  backdrop-filter: var(--tp-glass-blur);
+  background: var(--tp-surface-base);
   border: 1px solid var(--tp-glass-border-active);
   border-radius: var(--tp-radius-card-lg);
   box-shadow: var(--tp-shadow-surface);

@@ -420,6 +420,8 @@ function createSeededDatabase(): MockDatabase {
       facility_name: 'Centre Médico-Sportif du Plateau',
       facility_address: 'Avenue Abdoulaye Fadiga, Dakar Plateau',
       languages_json: ['Français', 'Wolof'],
+      years_experience: 12,
+      career_summary: 'CES de Médecine du Sport (UCAD Dakar). Ancien médecin référent de clubs de Nationale 1 de basketball et suivi des sélections universitaires.',
       bio: 'Médecin du sport spécialisé dans le suivi régulier des pratiquants de basketball, football et athlétisme.',
       supports_video: true,
       supports_physical: true,
@@ -442,6 +444,8 @@ function createSeededDatabase(): MockDatabase {
       facility_name: 'Clinique Sportive Almadies',
       facility_address: 'Route des Almadies, Dakar',
       languages_json: ['Français', 'Anglais'],
+      years_experience: 9,
+      career_summary: 'DES Orthopédie-Traumatologie & DU Pathologie du Genou du Sportif. Praticienne hospitalière et consultante en traumatologie ligamentaire.',
       bio: 'Prise en charge des traumatismes articulaires et plans de retour progressif au sport.',
       supports_video: true,
       supports_physical: true,
@@ -464,6 +468,8 @@ function createSeededDatabase(): MockDatabase {
       facility_name: 'Polyclinique du Rail Thiès',
       facility_address: 'Quartier Escale, Thiès',
       languages_json: ['Français', 'Wolof'],
+      years_experience: 11,
+      career_summary: 'Master en Réadaptation Fonctionnelle du Sportif. Accompagnement des athlètes de ligue régionale et campus universitaires à Thiès.',
       bio: 'Réadaptation fonctionnelle, gestion des tendinopathies et reprise encadrée.',
       supports_video: true,
       supports_physical: true,
@@ -486,6 +492,8 @@ function createSeededDatabase(): MockDatabase {
       facility_name: 'Centre Hospitalier Régional Saint-Louis',
       facility_address: 'Quartier Nord, Saint-Louis',
       languages_json: ['Français'],
+      years_experience: 5,
+      career_summary: 'Spécialisation en cardiologie du sport et épreuves d’effort.',
       bio: 'Cardiologie du sport et bilans d’endurance.',
       supports_video: true,
       supports_physical: true,
@@ -1065,6 +1073,11 @@ export function getMockSupabaseAdmin() {
           const c = db.tables.cases.find((x) => x.id === pay.case_id);
           if (c) {
             c.payment_unlocked = true;
+            if (!c.chat_access_code_enc) {
+              const code = String(crypto.randomInt(100000, 1000000));
+              c.chat_access_code_enc = encryptText(code, getAppConfig().encryptionKeyBuffer);
+              c.chat_code_verified = false;
+            }
             if (c.status === 'awaiting_payment') c.status = 'open';
             c.updated_at = nowIso;
           }
@@ -1108,6 +1121,8 @@ export function getMockSupabaseAdmin() {
           head_trauma_flagged: src.head_trauma_flagged,
           share_training_trends: src.share_training_trends,
           payment_unlocked: isHandoff,
+          chat_access_code_enc: isHandoff ? src.chat_access_code_enc || null : null,
+          chat_code_verified: isHandoff ? Boolean(src.chat_code_verified) : false,
           medical_record_updated: false,
           created_at: nowIso,
           updated_at: nowIso,

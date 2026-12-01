@@ -25,6 +25,13 @@ export async function POST(
     if (!caseRow.payment_unlocked) {
       throw new AppError(403, 'PAYMENT_REQUIRED', 'Paiement requis avant l’envoi de fichiers.');
     }
+    if (auth.user.role === 'athlete' && caseRow.chat_access_code_enc && !caseRow.chat_code_verified) {
+      throw new AppError(
+        403,
+        'CHAT_CODE_REQUIRED',
+        'Saisissez votre code à 6 chiffres pour échanger des ordonnances et fichiers avec le médecin.'
+      );
+    }
     if (['completed', 'transferred', 'cancelled'].includes(String(caseRow.status))) {
       throw new AppError(403, 'CASE_READ_ONLY', 'Consultation clôturée (lecture seule).');
     }

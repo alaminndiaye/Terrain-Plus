@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, CheckCircle2, Clock } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -13,7 +13,7 @@ import { getCachedSession, peekCachedSession } from '@/lib/sessionCache';
 import type { PreventionArticle } from '@/lib/types';
 
 const CATEGORY_LABELS: Record<string, string> = {
-  all: 'Toutes',
+  all: 'Tous les thèmes',
   warmup: 'Échauffement',
   recovery: 'Récupération',
   mobility: 'Mobilité',
@@ -32,7 +32,7 @@ const CATEGORY_IMAGES: Record<string, string> = {
 };
 
 export default function PreventionLibraryPage() {
-  const [articles, setArticles] = useState<PreventionArticle[]>([]);
+  const [allArticles, setAllArticles] = useState<PreventionArticle[]>([]);
   const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -54,18 +54,23 @@ export default function PreventionLibraryPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiFetch<{ articles: PreventionArticle[] }>(`/api/public/prevention?category=${category}`);
-      setArticles(res.articles || []);
+      const res = await apiFetch<{ articles: PreventionArticle[] }>('/api/public/prevention?category=all');
+      setAllArticles(res.articles || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de charger les fiches de prévention.');
     } finally {
       setLoading(false);
     }
-  }, [category]);
+  }, []);
 
   useEffect(() => {
     loadArticles();
   }, [loadArticles]);
+
+  const articles = useMemo(() => {
+    if (category === 'all') return allArticles;
+    return allArticles.filter((a) => a.category === category);
+  }, [allArticles, category]);
 
   const [featured, ...restArticles] = articles;
 
@@ -79,24 +84,29 @@ export default function PreventionLibraryPage() {
           backHref="/presentation"
         />
 
-        <div className="tp-glass p-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrer par thème">
-          {Object.entries(CATEGORY_LABELS).map(([k, lbl]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={category === k}
-              onClick={() => setCategory(k)}
-              className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                category === k
-                  ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] font-bold'
-                  : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-surface-hover)] hover:text-[var(--tp-text-primary)]'
-              }`}
+        <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--tp-text-secondary)]">
+            <SlidersHorizontal className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+            <span>Filtrer par thème ({articles.length} fiche{articles.length > 1 ? 's' : ''})</span>
+          </div>
+          <div className="w-full sm:w-64">
+            <label htmlFor="prevention-category" className="sr-only">
+              Thème de prévention
+            </label>
+            <select
+              id="prevention-category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm"
             >
-              {lbl}
-            </button>
-          ))}
-        </div>
+              {Object.entries(CATEGORY_LABELS).map(([k, lbl]) => (
+                <option key={k} value={k}>
+                  {lbl}
+                </option>
+              ))}
+            </select>
+          </div>
+        </GlassCard>
 
         {error && <ErrorBanner message={error} onRetry={loadArticles} />}
 

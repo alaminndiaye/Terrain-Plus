@@ -11,6 +11,7 @@ import {
   FolderHeart,
   MessageSquare,
   ShieldCheck,
+  User,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -171,6 +172,10 @@ export default function DoctorDashboardPage() {
           }`}
           rightSlot={
             <div className="flex flex-wrap gap-2">
+              <GlassLinkButton href="/medecin/profil" variant="ghost" size="sm">
+                <User className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                <span>Mon profil</span>
+              </GlassLinkButton>
               <GlassLinkButton href="/medecin/agenda" variant="ghost" size="sm">
                 <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
                 <span>Gérer l’agenda</span>
@@ -232,8 +237,13 @@ export default function DoctorDashboardPage() {
                     <p className="text-xs font-medium">Note : {dash.verification.reason}</p>
                   )}
                 </div>
-                <GlassLinkButton href="/medecin/verification" variant="primary" size="sm" className="shrink-0">
-                  {dash.verification.status === 'verified' ? 'Profil & justificatifs' : 'Compléter ma vérification'}
+                <GlassLinkButton
+                  href={dash.verification.status === 'verified' ? '/medecin/profil' : '/medecin/verification'}
+                  variant="primary"
+                  size="sm"
+                  className="shrink-0"
+                >
+                  {dash.verification.status === 'verified' ? 'Modifier mon profil' : 'Compléter ma vérification'}
                 </GlassLinkButton>
               </div>
             )}

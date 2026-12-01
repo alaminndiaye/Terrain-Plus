@@ -26,6 +26,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateFr, formatDateTimeFr } from '@/lib/apiClient';
+import { getCachedSession } from '@/lib/sessionCache';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 interface AttachmentItem {
@@ -243,7 +244,7 @@ export default function DoctorCaseDetailPage() {
       const [, ws, sess] = await Promise.all([
         loadCase(),
         apiFetch<{ colleagues: ColleagueItem[] }>('/api/doctor/workspace'),
-        apiFetch<{ user: { id: string } | null }>('/api/auth/session'),
+        getCachedSession(),
       ]);
       setColleagues(ws.colleagues || []);
       setSessionUserId(sess.user?.id || '');
@@ -333,6 +334,32 @@ export default function DoctorCaseDetailPage() {
       await loadCase();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Mise à jour RDV impossible.');
+    }
+  }
+
+  async function handleUpdateMedicalRecord() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/api/cases/${caseId}/medical-record`, {
+        method: 'POST',
+        body: {
+          entrySummary,
+          recommendations,
+          clinicalSummary,
+          contraindications,
+          fitnessGuidance,
+          fitnessStatus,
+          nextFollowupAt: nextFollowupDate ? new Date(`${nextFollowupDate}T09:00:00Z`).toISOString() : null,
+        },
+      });
+      setNotice('Dossier médical mis à jour : le patient voit immédiatement vos dernières notes.');
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Mise à jour du dossier impossible.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -856,9 +883,20 @@ export default function DoctorCaseDetailPage() {
                           </div>
                         </div>
 
-                        <GlassButton type="submit" disabled={busy} variant="primary" size="md">
-                          {busy ? 'Enregistrement...' : 'Enregistrer le dossier et clôturer'}
-                        </GlassButton>
+                        <div className="flex flex-wrap gap-3">
+                          <GlassButton
+                            type="button"
+                            disabled={busy}
+                            onClick={handleUpdateMedicalRecord}
+                            variant="secondary"
+                            size="md"
+                          >
+                            {busy ? 'Enregistrement...' : 'Enregistrer la mise à jour du dossier'}
+                          </GlassButton>
+                          <GlassButton type="submit" disabled={busy} variant="primary" size="md">
+                            {busy ? 'Enregistrement...' : 'Enregistrer le dossier et clôturer'}
+                          </GlassButton>
+                        </div>
                       </form>
                     </GlassCard>
                   )}

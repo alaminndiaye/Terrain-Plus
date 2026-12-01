@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
+import { normalizePhone } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const applicationSchema = z.object({
@@ -11,10 +12,16 @@ const applicationSchema = z.object({
   city: z.string().trim().min(2).max(60),
   facilityName: z.string().trim().min(3, 'Structure d’exercice requise.').max(120),
   facilityAddress: z.string().trim().max(180).optional().default(''),
-  bio: z.string().trim().max(800).optional().default(''),
+  bio: z.string().trim().max(1200).optional().default(''),
+  yearsExperience: z.number().int().min(0).max(70).nullable().optional(),
+  careerSummary: z.string().trim().max(2000).optional(),
+  otherSpecialties: z.array(z.string().trim()).max(10).optional(),
   languages: z.array(z.string().trim()).min(1).max(6).optional().default(['Français']),
   supportsVideo: z.boolean().optional().default(true),
   supportsPhysical: z.boolean().optional().default(true),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().email('Adresse e-mail professionnelle invalide.').optional().or(z.literal('')),
+  personalAddress: z.string().trim().max(180).optional(),
 });
 
 export async function GET() {
@@ -50,8 +57,6 @@ export async function GET() {
       ['open', 'in_discussion', 'appointment_confirmed', 'referral_proposed'].includes(c.status)
     ).length;
     const completedCases = (cases || []).filter((c) => c.status === 'completed').length;
-    const completedIds = new Set((cases || []).filter((c) => c.status === 'completed').map((c) => c.id));
-    void completedIds;
 
     const myEarnedPayments = (payments || []).filter(
       (p) => p.doctor_id === auth.user.id && p.status === 'succeeded'
@@ -77,7 +82,13 @@ export async function GET() {
         facilityName: profile?.facility_name || '',
         facilityAddress: profile?.facility_address || '',
         languages: profile?.languages_json || ['Français'],
+        otherSpecialties: profile?.other_specialties_json || [],
+        yearsExperience: profile?.years_experience ?? null,
+        careerSummary: profile?.career_summary || '',
         bio: profile?.bio || '',
+        phone: auth.user.phone || '',
+        email: auth.user.email || '',
+        personalAddress: auth.user.address || '',
         supportsVideo: Boolean(profile?.supports_video ?? true),
         supportsPhysical: Boolean(profile?.supports_physical ?? true),
         consultationFeeFcfa: 10000,
@@ -122,6 +133,15 @@ export async function PUT(req: Request) {
       throw new AppError(400, 'NO_MODE_SELECTED', 'Sélectionnez au moins un mode de consultation (Visio ou Cabinet).');
     }
 
+    let normalizedPhone = auth.user.phone;
+    if (d.phone !== undefined && d.phone.trim()) {
+      const p = normalizePhone(d.phone);
+      if (!p) {
+        throw new AppError(400, 'INVALID_PHONE', 'Numéro de téléphone Sénégal invalide (+2217XXXXXXXX).');
+      }
+      normalizedPhone = p;
+    }
+
     const { count: evCount } = await admin
       .from('doctor_evidence')
       .select('id', { count: 'exact', head: true })
@@ -143,26 +163,41 @@ export async function PUT(req: Request) {
       }
     }
 
-    await admin
-      .from('doctor_profiles')
-      .update({
-        public_name: d.publicName,
-        specialty_id: d.specialtyId,
-        order_number: d.orderNumber,
-        city: d.city,
-        facility_name: d.facilityName,
-        facility_address: d.facilityAddress,
-        languages_json: d.languages,
-        bio: d.bio,
-        supports_video: d.supportsVideo,
-        supports_physical: d.supportsPhysical,
-        consultation_fee_fcfa: 10000,
-        verification_status: nextStatus,
-        submitted_at: submittedAt,
-        sla_due_at: slaDueAt,
-        updated_at: nowIso,
-      })
-      .eq('user_id', auth.user.id);
+    await Promise.all([
+      admin
+        .from('doctor_profiles')
+        .update({
+          public_name: d.publicName,
+          specialty_id: d.specialtyId,
+          order_number: d.orderNumber,
+          city: d.city,
+          facility_name: d.facilityName,
+          facility_address: d.facilityAddress,
+          languages_json: d.languages,
+          ...(d.otherSpecialties !== undefined ? { other_specialties_json: d.otherSpecialties } : {}),
+          ...(d.yearsExperience !== undefined ? { years_experience: d.yearsExperience } : {}),
+          ...(d.careerSummary !== undefined ? { career_summary: d.careerSummary } : {}),
+          bio: d.bio,
+          supports_video: d.supportsVideo,
+          supports_physical: d.supportsPhysical,
+          consultation_fee_fcfa: 10000,
+          verification_status: nextStatus,
+          submitted_at: submittedAt,
+          sla_due_at: slaDueAt,
+          updated_at: nowIso,
+        })
+        .eq('user_id', auth.user.id),
+      admin
+        .from('profiles')
+        .update({
+          phone: normalizedPhone,
+          ...(d.email !== undefined && d.email.trim() ? { email: d.email.trim().toLowerCase() } : {}),
+          ...(d.personalAddress !== undefined ? { address: d.personalAddress.trim() } : {}),
+          city: d.city,
+          updated_at: nowIso,
+        })
+        .eq('id', auth.user.id),
+    ]);
 
     await recordAudit({
       actorId: auth.user.id,
