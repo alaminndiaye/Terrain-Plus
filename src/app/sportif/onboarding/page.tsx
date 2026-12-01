@@ -64,6 +64,8 @@ export default function AthleteOnboardingPage() {
   const [medicalGoal, setMedicalGoal] = useState<MedicalGoal>('regular_followup');
   const [followupFrequency, setFollowupFrequency] = useState<'monthly' | 'quarterly' | 'as_needed'>('monthly');
   const [healthConsent, setHealthConsent] = useState(false);
+  const [needsBirthDate, setNeedsBirthDate] = useState(false);
+  const [birthDate, setBirthDate] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +73,9 @@ export default function AthleteOnboardingPage() {
     getCachedSession()
       .then((res) => {
         if (res.user?.email) setStudentEmail(res.user.email);
+        if (res.user && !res.user.birthDate) {
+          setNeedsBirthDate(true);
+        }
         if (res.user?.isStudent) {
           setIsStudent(true);
           setPracticeLevel('scolaire_universitaire');
@@ -98,6 +103,7 @@ export default function AthleteOnboardingPage() {
       await apiFetch('/api/athlete/onboarding', {
         method: 'POST',
         body: {
+          ...(needsBirthDate && birthDate ? { birthDate } : {}),
           sports,
           primarySport,
           practiceLevel,
@@ -188,6 +194,20 @@ export default function AthleteOnboardingPage() {
                     ))}
                   </select>
                 </div>
+                {needsBirthDate && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                      Date de naissance (18 ans et plus obligatoire) *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={birthDate}
+                      onChange={(e) => setBirthDate(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
@@ -435,6 +455,10 @@ export default function AthleteOnboardingPage() {
                   onClick={() => {
                     if (step === 1 && sports.length === 0) {
                       setError('Sélectionnez au moins un sport.');
+                      return;
+                    }
+                    if (step === 1 && needsBirthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+                      setError('Veuillez renseigner votre date de naissance (18 ans et plus requis).');
                       return;
                     }
                     setError(null);

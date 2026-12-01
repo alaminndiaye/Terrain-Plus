@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
+import { signInWithPopup } from 'firebase/auth';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
@@ -26,6 +27,7 @@ import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
+import { auth, googleAuthProvider } from '@/lib/firebase';
 import { invalidateSessionCache } from '@/lib/sessionCache';
 import {
   getUniversityDomainInfo,
@@ -63,6 +65,7 @@ function AuthPageContent() {
   );
   const [specialties, setSpecialties] = useState<SpecialtyOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
   const [otpTargetEmail, setOtpTargetEmail] = useState<string | null>(null);
@@ -160,6 +163,47 @@ function AuthPageContent() {
       setFeedback({ type: 'err', msg: err instanceof Error ? err.message : 'Échec de connexion.' });
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setGoogleLoading(true);
+    setFeedback(null);
+    try {
+      const credential = await signInWithPopup(auth, googleAuthProvider);
+      const idToken = await credential.user.getIdToken();
+      const response = await fetch('/api/auth/firebase', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'include',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.error?.message || 'Impossible de finaliser la connexion Google.');
+      }
+      invalidateSessionCache();
+      const user = data.user as { role: string; onboardingCompleted: boolean };
+      if (user.role === 'athlete') {
+        router.push(user.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
+      } else if (user.role === 'doctor') {
+        router.push('/medecin');
+      } else {
+        router.push('/admin');
+      }
+    } catch (err) {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user') {
+        setFeedback({ type: 'err', msg: 'Fenêtre Google fermée avant la confirmation.' });
+      } else {
+        setFeedback({
+          type: 'err',
+          msg: err instanceof Error ? err.message : 'Échec de la connexion avec Google.',
+        });
+      }
+    } finally {
+      setGoogleLoading(false);
     }
   }
 
@@ -530,10 +574,30 @@ function AuthPageContent() {
                         </div>
                       </div>
 
-                      <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
+                      <GlassButton type="submit" disabled={loading || googleLoading} fullWidth size="lg" variant="primary">
                         {loading ? 'Connexion en cours...' : 'Se connecter'}
                       </GlassButton>
                     </form>
+
+                    <div className="relative flex items-center py-1">
+                      <div className="flex-grow border-t border-[var(--tp-divider)]" />
+                      <span className="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--tp-text-muted)]">
+                        ou
+                      </span>
+                      <div className="flex-grow border-t border-[var(--tp-divider)]" />
+                    </div>
+
+                    <GlassButton
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={loading || googleLoading}
+                      fullWidth
+                      size="md"
+                      variant="ghost"
+                    >
+                      <LogIn className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <span>{googleLoading ? 'Connexion Google en cours...' : 'Continuer avec Google'}</span>
+                    </GlassButton>
 
                     <div className="pt-3 border-t border-[var(--tp-divider)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--tp-text-secondary)]">
                       <span>Pas encore de compte Terrain+ ?</span>
@@ -884,10 +948,30 @@ function AuthPageContent() {
                         </span>
                       </label>
 
-                      <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
+                      <GlassButton type="submit" disabled={loading || googleLoading} fullWidth size="lg" variant="primary">
                         {loading ? 'Création et envoi du code...' : 'Créer mon compte et recevoir le code'}
                       </GlassButton>
                     </form>
+
+                    <div className="relative flex items-center py-1">
+                      <div className="flex-grow border-t border-[var(--tp-divider)]" />
+                      <span className="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--tp-text-muted)]">
+                        ou
+                      </span>
+                      <div className="flex-grow border-t border-[var(--tp-divider)]" />
+                    </div>
+
+                    <GlassButton
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={loading || googleLoading}
+                      fullWidth
+                      size="md"
+                      variant="ghost"
+                    >
+                      <LogIn className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      <span>{googleLoading ? 'Connexion Google en cours...' : 'Continuer avec Google (Sportif)'}</span>
+                    </GlassButton>
 
                     <div className="pt-3 border-t border-[var(--tp-divider)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--tp-text-secondary)]">
                       <span>Vous avez déjà un compte ?</span>

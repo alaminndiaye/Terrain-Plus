@@ -23,7 +23,9 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { signOut } from 'firebase/auth';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
+import { auth } from '@/lib/firebase';
 import { getCachedSession, invalidateSessionCache, peekCachedSession } from '@/lib/sessionCache';
 import type { UserRole, VerificationStatus } from '@/lib/types';
 import { BrandLockup } from '@/components/ui/BrandLockup';
@@ -264,7 +266,10 @@ export function AppShell({
   }
 
   async function handleLogout() {
-    await apiFetch('/api/auth/session', { method: 'POST', body: {} });
+    await Promise.all([
+      apiFetch('/api/auth/session', { method: 'POST', body: {} }).catch(() => {}),
+      signOut(auth).catch(() => {}),
+    ]);
     invalidateSessionCache();
     setSession({
       authenticated: false,

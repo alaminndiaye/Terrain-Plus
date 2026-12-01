@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { isCloudSqlConfigured } from '@/db/index.ts';
+import { readCloudStorageObject, writeCloudStorageObject } from '@/lib/db/pgAdminAdapter';
 import { readMockStorageObject, writeMockStorageObject } from '@/lib/supabase/mockStore';
 
 export async function PUT(
@@ -15,7 +17,11 @@ export async function PUT(
   }
   const buf = Buffer.from(await req.arrayBuffer());
   const contentType = req.headers.get('content-type') || 'application/octet-stream';
-  writeMockStorageObject(bucket, storagePath, buf, contentType);
+  if (isCloudSqlConfigured()) {
+    await writeCloudStorageObject(bucket, storagePath, buf, contentType);
+  } else {
+    writeMockStorageObject(bucket, storagePath, buf, contentType);
+  }
   return NextResponse.json({ ok: true, key: `${bucket}:${storagePath}` });
 }
 
@@ -28,7 +34,9 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid bucket' }, { status: 400 });
   }
   const storagePath = (path || []).join('/');
-  const entry = readMockStorageObject(bucket, storagePath);
+  const entry = isCloudSqlConfigured()
+    ? await readCloudStorageObject(bucket, storagePath)
+    : readMockStorageObject(bucket, storagePath);
   if (!entry) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }

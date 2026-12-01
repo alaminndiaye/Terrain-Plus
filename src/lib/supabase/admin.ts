@@ -1,28 +1,34 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { isCloudSqlConfigured } from '@/db/index.ts';
 import { getAppConfig } from '../config';
+import { getPgAdminClient } from '../db/pgAdminAdapter';
 import { AppError } from '../http/errors';
 import { getMockSupabaseAdmin } from './mockStore';
 
 let cachedAdmin: SupabaseClient | null = null;
 
 /**
- * Privileged server-only Supabase client (uses SUPABASE_SERVICE_ROLE_KEY).
- * Falls back to in-memory mock store when external Supabase env vars are not configured.
- * Never expose this client or key to the browser.
+ * Privileged server-only data client.
+ * Uses external Supabase if configured, otherwise Cloud SQL (PostgreSQL via Drizzle),
+ * falling back to in-memory store only when neither is configured.
  */
 export function getSupabaseAdmin(): SupabaseClient {
   if (cachedAdmin) return cachedAdmin;
   const { supabaseUrl, supabaseServiceRoleKey } = getAppConfig();
-  if (!supabaseUrl || !supabaseServiceRoleKey) {
-    cachedAdmin = getMockSupabaseAdmin() as unknown as SupabaseClient;
+  if (supabaseUrl && supabaseServiceRoleKey) {
+    cachedAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
     return cachedAdmin;
   }
-  cachedAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+  if (isCloudSqlConfigured()) {
+    cachedAdmin = getPgAdminClient() as unknown as SupabaseClient;
+    return cachedAdmin;
+  }
+  cachedAdmin = getMockSupabaseAdmin() as unknown as SupabaseClient;
   return cachedAdmin;
 }
 

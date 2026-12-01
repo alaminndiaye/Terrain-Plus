@@ -1,6 +1,8 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies, headers } from 'next/headers';
+import { isCloudSqlConfigured } from '@/db/index.ts';
 import { getAppConfig } from '../config';
+import { verifyCloudSqlCredentials } from '../db/pgAdminAdapter';
 import { signHmacHex, verifyHmacHex } from '../security/crypto';
 import { verifyMockCredentials } from './mockStore';
 
@@ -37,6 +39,23 @@ async function isHttpsRequest(): Promise<boolean> {
   }
 }
 
+export async function setSignedSessionCookie(userId: string): Promise<void> {
+  const { sessionSecret } = getAppConfig();
+  const cookieStore = await cookies();
+  const secureCtx = await isHttpsRequest();
+  try {
+    cookieStore.set(DEMO_COOKIE_NAME, encodeSignedUserId(userId, sessionSecret), {
+      httpOnly: true,
+      sameSite: secureCtx ? 'none' : 'lax',
+      secure: secureCtx,
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  } catch {
+    // No-op in Server Components
+  }
+}
+
 export async function createSupabaseServerClient() {
   const { supabaseUrl, supabaseAnonKey, supabaseServiceRoleKey, sessionSecret } = getAppConfig();
   const cookieStore = await cookies();
@@ -53,24 +72,15 @@ export async function createSupabaseServerClient() {
           return { data: { user: { id: uid } }, error: null };
         },
         async signInWithPassword({ email, password }: { email: string; password: string }) {
-          const profile = verifyMockCredentials(email, password);
+          const profile = isCloudSqlConfigured()
+            ? await verifyCloudSqlCredentials(email, password)
+            : verifyMockCredentials(email, password);
           if (!profile) {
             return { data: { user: null, session: null }, error: { message: 'Invalid credentials' } };
           }
           const uid = String(profile.id);
-          const secureCtx = await isHttpsRequest();
-          try {
-            cookieStore.set(DEMO_COOKIE_NAME, encodeSignedUserId(uid, sessionSecret), {
-              httpOnly: true,
-              sameSite: secureCtx ? 'none' : 'lax',
-              secure: secureCtx,
-              path: '/',
-              maxAge: 60 * 60 * 24 * 7,
-            });
-          } catch {
-            // No-op in Server Components
-          }
-          return { data: { user: { id: uid }, session: { access_token: 'mock' } }, error: null };
+          await setSignedSessionCookie(uid);
+          return { data: { user: { id: uid }, session: { access_token: 'session' } }, error: null };
         },
         async signOut() {
           const secureCtx = await isHttpsRequest();
