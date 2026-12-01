@@ -8,7 +8,11 @@ import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const onboardingSchema = z.object({
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  sports: z.array(z.string().trim().min(1)).min(1, 'Sélectionnez au moins un sport pratiqué.').max(10),
+  sports: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Sélectionnez un sport pratiqué.')
+    .max(1, 'Sélectionnez un seul sport.')
+    .optional(),
   primarySport: z.string().trim().min(2),
   practiceLevel: z.enum(['loisir', 'scolaire_universitaire', 'club', 'competition']),
   weeklyFrequency: z.string().trim().min(1, 'Précisez votre fréquence hebdomadaire.').max(80),
@@ -103,7 +107,7 @@ export async function POST(req: Request) {
 
     await admin.from('athlete_profiles').upsert({
       user_id: auth.user.id,
-      sports_json: input.sports,
+      sports_json: [input.primarySport],
       primary_sport: input.primarySport,
       practice_level: input.practiceLevel,
       weekly_frequency: input.weeklyFrequency,

@@ -64,6 +64,7 @@ export async function GET() {
     hasSupabaseUrl,
     hasAnonKey,
     hasServiceKey,
+    emailAdapter: config.emailAdapter,
     smsAdapter: config.smsAdapter,
     paymentAdapter: config.paymentAdapter,
     demoMode: config.demoMode,

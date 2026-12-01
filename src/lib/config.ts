@@ -214,6 +214,13 @@ export function getAppConfig() {
     (process.env.PAYMENT_WEBHOOK_SECRET || '').trim() ||
     'dev-webhook-secret-change-in-production';
 
+  const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+  const emailAdapter = (process.env.EMAIL_ADAPTER || (resendApiKey ? 'resend' : 'sandbox')).trim();
+  const emailFrom = (
+    process.env.EMAIL_FROM ||
+    (emailAdapter === 'resend' ? 'Terrain+ <onboarding@resend.dev>' : 'Terrain+ <no-reply@terrainplus.sn>')
+  ).trim();
+
   return {
     isProduction: isProd,
     demoMode,
@@ -224,11 +231,11 @@ export function getAppConfig() {
     sessionSecret,
     webhookSecret,
     paymentAdapter: (process.env.PAYMENT_ADAPTER || 'sandbox').trim(),
-    emailAdapter: (process.env.EMAIL_ADAPTER || 'sandbox').trim(),
-    emailFrom: (process.env.EMAIL_FROM || 'Terrain+ <no-reply@terrainplus.sn>').trim(),
+    emailAdapter,
+    emailFrom,
     emailWebhookUrl: (process.env.EMAIL_WEBHOOK_URL || '').trim(),
     emailWebhookToken: (process.env.EMAIL_WEBHOOK_TOKEN || '').trim(),
-    resendApiKey: (process.env.RESEND_API_KEY || '').trim(),
+    resendApiKey,
     smsAdapter: (process.env.SMS_ADAPTER || 'sandbox').trim(),
     smsWebhookUrl: (process.env.SMS_WEBHOOK_URL || '').trim(),
     smsWebhookToken: (process.env.SMS_WEBHOOK_TOKEN || '').trim(),

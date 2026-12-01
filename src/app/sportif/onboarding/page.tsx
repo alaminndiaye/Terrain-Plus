@@ -49,7 +49,6 @@ const GOAL_OPTIONS: Array<{
 export default function AthleteOnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [sports, setSports] = useState<string[]>(['football']);
   const [primarySport, setPrimarySport] = useState('football');
   const [practiceLevel, setPracticeLevel] = useState<'loisir' | 'scolaire_universitaire' | 'club' | 'competition'>('club');
   const [isStudent, setIsStudent] = useState(false);
@@ -85,14 +84,8 @@ export default function AthleteOnboardingPage() {
       .catch(() => {});
   }, []);
 
-  function toggleSport(code: string) {
-    setSports((prev) => {
-      const next = prev.includes(code) ? prev.filter((s) => s !== code) : [...prev, code];
-      if (next.length > 0 && !next.includes(primarySport)) {
-        setPrimarySport(next[0]);
-      }
-      return next;
-    });
+  function selectSport(code: string) {
+    setPrimarySport(code);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -104,7 +97,7 @@ export default function AthleteOnboardingPage() {
         method: 'POST',
         body: {
           ...(needsBirthDate && birthDate ? { birthDate } : {}),
-          sports,
+          sports: [primarySport],
           primarySport,
           practiceLevel,
           weeklyFrequency,
@@ -155,18 +148,28 @@ export default function AthleteOnboardingPage() {
 
             {step === 1 && (
               <div className="space-y-4">
-                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] text-center">
-                  1. Quel(s) sport(s) pratiquez-vous ?
-                </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="text-center space-y-1">
+                  <h2 id="onboarding-sport-label" className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)]">
+                    1. Quel sport pratiquez-vous ?
+                  </h2>
+                  <p className="text-xs text-[var(--tp-text-secondary)]">
+                    Sélectionnez votre discipline principale (réponse unique).
+                  </p>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="onboarding-sport-label"
+                  className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+                >
                   {SUPPORTED_SPORTS.map((sp) => {
-                    const active = sports.includes(sp.code);
+                    const active = primarySport === sp.code;
                     return (
                       <button
                         key={sp.code}
                         type="button"
-                        onClick={() => toggleSport(sp.code)}
-                        aria-pressed={active}
+                        role="radio"
+                        onClick={() => selectSport(sp.code)}
+                        aria-checked={active}
                         className={`min-h-[48px] px-4 py-3 rounded-full text-xs font-bold text-center transition-colors cursor-pointer ${
                           active
                             ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] shadow-[var(--tp-shadow-cta)]'
@@ -177,22 +180,6 @@ export default function AthleteOnboardingPage() {
                       </button>
                     );
                   })}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
-                    Sport principal
-                  </label>
-                  <select
-                    value={primarySport}
-                    onChange={(e) => setPrimarySport(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                  >
-                    {SUPPORTED_SPORTS.filter((s) => sports.includes(s.code)).map((s) => (
-                      <option key={s.code} value={s.code}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 {needsBirthDate && (
                   <div>
@@ -453,8 +440,8 @@ export default function AthleteOnboardingPage() {
                   size="lg"
                   fullWidth
                   onClick={() => {
-                    if (step === 1 && sports.length === 0) {
-                      setError('Sélectionnez au moins un sport.');
+                    if (step === 1 && !primarySport) {
+                      setError('Sélectionnez un sport.');
                       return;
                     }
                     if (step === 1 && needsBirthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
