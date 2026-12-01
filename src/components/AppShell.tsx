@@ -199,13 +199,15 @@ export function AppShell({
           { href: '/medecins', label: 'Médecins', icon: Compass, isActive: pathname.startsWith('/medecins') },
           { href: '/sportif/suivi', label: 'Suivi', icon: BarChart3, isActive: pathname.startsWith('/sportif/suivi') },
           { href: '/sportif/dossiers', label: 'Dossiers', icon: FolderHeart, isActive: pathname.startsWith('/sportif/dossiers') },
+          { href: '/sportif/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/sportif/profil') },
         ]
       : user?.role === 'doctor'
       ? [
           { href: '/medecin', label: 'Dossiers', icon: Stethoscope, isActive: pathname === '/medecin' || pathname.startsWith('/medecin/dossiers') },
-          { href: '/medecin/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/medecin/profil') },
           { href: '/medecin/agenda', label: 'Agenda', icon: Calendar, isActive: pathname.startsWith('/medecin/agenda') },
+          { href: '/medecin/forum', label: 'Forum', icon: Users, isActive: pathname.startsWith('/medecin/forum') },
           { href: '/medecin/revenus', label: 'Revenus', icon: Wallet, isActive: pathname.startsWith('/medecin/revenus') },
+          { href: '/medecin/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/medecin/profil') },
         ]
       : user?.role === 'admin'
       ? [
@@ -220,6 +222,8 @@ export function AppShell({
           { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
           { href: '/auth', label: 'Connexion', icon: User, isActive: pathname.startsWith('/auth') },
         ];
+
+  const showMobileOverflowMenu = navItems.length > mobilePillItems.length;
 
   const portalSubtitle =
     user?.role === 'athlete'
@@ -386,18 +390,20 @@ export function AppShell({
           <header className="md:hidden sticky top-0 z-30 border-b border-[var(--tp-divider)] bg-[var(--tp-surface-base)]/95 backdrop-blur-md">
             <div className="flex items-center justify-between gap-2 px-3 sm:px-4 h-14">
               <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen((prev) => !prev)}
-                  aria-label="Menu"
-                  className="h-10 w-10 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)] shrink-0 cursor-pointer"
-                >
-                  {mobileMenuOpen ? (
-                    <X className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Menu className="h-4 w-4" strokeWidth={1.75} />
-                  )}
-                </button>
+                {showMobileOverflowMenu && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen((prev) => !prev)}
+                    aria-label="Menu"
+                    className="h-10 w-10 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)] shrink-0 cursor-pointer"
+                  >
+                    {mobileMenuOpen ? (
+                      <X className="h-4 w-4" strokeWidth={1.75} />
+                    ) : (
+                      <Menu className="h-4 w-4" strokeWidth={1.75} />
+                    )}
+                  </button>
+                )}
                 <Link href="/presentation" className="shrink-0">
                   <BrandLockup size="sm" />
                 </Link>
@@ -425,7 +431,7 @@ export function AppShell({
               </div>
             </div>
 
-            {mobileMenuOpen && (
+            {showMobileOverflowMenu && mobileMenuOpen && (
               <nav className="border-t border-[var(--tp-divider)] bg-[var(--tp-surface-base)] px-4 py-3 space-y-1.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
