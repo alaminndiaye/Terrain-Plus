@@ -592,6 +592,7 @@ import { GET as forumGet, POST as forumPost } from '@/app/api/doctor/community/f
 import { POST as dmStartPost } from '@/app/api/doctor/community/messages/route';
 import { POST as adminVerifyDecisionPost } from '@/app/api/admin/verifications/[doctorId]/decision/route';
 import { POST as adminAuditPost } from '@/app/api/admin/audit-logs/route';
+import { GET as adminOverviewGet } from '@/app/api/admin/overview/route';
 import { encryptText } from '@/lib/security/crypto';
 
 function jsonReq(url: string, method: string, body?: unknown) {
@@ -1320,6 +1321,27 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     );
     expect(adminAllowedCase.status).toBe(200);
     expect((await adminAllowedCase.json()).accessType).toBe('admin_exceptional_grant');
+
+    // 12. Admin overview exposes monthly/yearly revenue, per-doctor patient counts, and key non-technical traffic
+    const overviewRes = await adminOverviewGet();
+    expect(overviewRes.status).toBe(200);
+    const overviewJson = await overviewRes.json();
+    expect(overviewJson.metrics.currentMonthGrossFcfa).toBe(20000);
+    expect(overviewJson.metrics.currentMonthCommissionFcfa).toBe(2000);
+    expect(overviewJson.metrics.currentYearCommissionFcfa).toBe(2000);
+    expect(overviewJson.revenue.monthly).toHaveLength(6);
+    expect(overviewJson.revenue.yearly[0].commissionFcfa).toBe(2000);
+    expect(overviewJson.doctorActivity).toHaveLength(2);
+    const doc1Stat = overviewJson.doctorActivity.find((d: { doctorId: string }) => d.doctorId === doc1Id);
+    const doc2Stat = overviewJson.doctorActivity.find((d: { doctorId: string }) => d.doctorId === doc2Id);
+    expect(doc1Stat.patientsCount).toBe(1);
+    expect(doc1Stat.paidConsultationsCount).toBe(1);
+    expect(doc2Stat.patientsCount).toBe(1);
+    expect(doc2Stat.completedCasesCount).toBe(1);
+    expect(overviewJson.traffic.athletesTotal).toBe(1);
+    expect(overviewJson.traffic.verifiedDoctorsTotal).toBe(2);
+    expect(overviewJson.traffic.trainingLogsTotal).toBe(2);
+    expect(overviewJson.traffic.byMode.video).toBe(3);
   });
 
   it('applies 5 000 FCFA student pricing (50% discount) end-to-end for registered Senegalese student athletes', async () => {

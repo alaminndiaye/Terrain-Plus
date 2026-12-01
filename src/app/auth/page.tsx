@@ -19,6 +19,7 @@ import { BrandLockup } from '@/components/ui/BrandLockup';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { LegalFooter } from '@/components/ui/LegalFooter';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
 import { invalidateSessionCache } from '@/lib/sessionCache';
@@ -937,6 +938,8 @@ function AuthPageContent() {
             </GlassCard>
           </div>
         </div>
+
+        <LegalFooter compact />
       </div>
     </main>
   );

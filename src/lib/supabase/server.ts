@@ -38,10 +38,10 @@ async function isHttpsRequest(): Promise<boolean> {
 }
 
 export async function createSupabaseServerClient() {
-  const { supabaseUrl, supabaseAnonKey, sessionSecret } = getAppConfig();
+  const { supabaseUrl, supabaseAnonKey, supabaseServiceRoleKey, sessionSecret } = getAppConfig();
   const cookieStore = await cookies();
 
-  if (!supabaseUrl || !supabaseAnonKey) {
+  if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
     return {
       auth: {
         async getUser() {

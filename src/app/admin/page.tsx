@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   BookOpen,
   FileCheck2,
   Flag,
@@ -14,6 +15,12 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import {
+  AdminAnalyticsPanel,
+  type AdminRevenueData,
+  type DoctorActivityItem,
+  type PlatformTrafficData,
+} from '@/components/admin/AdminAnalyticsPanel';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -29,6 +36,12 @@ interface OverviewMetrics {
   succeededPaymentsCount: number;
   grossVolumeFcfa: number;
   commissionVolumeFcfa: number;
+  currentMonthGrossFcfa: number;
+  currentMonthCommissionFcfa: number;
+  currentMonthPaymentsCount: number;
+  currentYearGrossFcfa: number;
+  currentYearCommissionFcfa: number;
+  currentYearPaymentsCount: number;
 }
 
 interface VerificationItem {
@@ -130,11 +143,14 @@ interface AuditLogRow {
   created_at: string;
 }
 
-type TabKey = 'verifications' | 'catalog' | 'payments' | 'moderation' | 'users' | 'audit';
+type TabKey = 'overview' | 'verifications' | 'catalog' | 'payments' | 'moderation' | 'users' | 'audit';
 
 export default function AdminPortalPage() {
-  const [tab, setTab] = useState<TabKey>('verifications');
+  const [tab, setTab] = useState<TabKey>('overview');
   const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
+  const [revenue, setRevenue] = useState<AdminRevenueData | null>(null);
+  const [doctorActivity, setDoctorActivity] = useState<DoctorActivityItem[]>([]);
+  const [traffic, setTraffic] = useState<PlatformTrafficData | null>(null);
   const [queue, setQueue] = useState<VerificationItem[]>([]);
   const [specialties, setSpecialties] = useState<SpecialtyRow[]>([]);
   const [articles, setArticles] = useState<ArticleRow[]>([]);
@@ -175,7 +191,12 @@ export default function AdminPortalPage() {
     setError(null);
     try {
       const [ov, ver, sp, prev, pay, mod, usr, aud] = await Promise.all([
-        apiFetch<{ metrics: OverviewMetrics }>('/api/admin/overview'),
+        apiFetch<{
+          metrics: OverviewMetrics;
+          revenue: AdminRevenueData;
+          doctorActivity: DoctorActivityItem[];
+          traffic: PlatformTrafficData;
+        }>('/api/admin/overview'),
         apiFetch<{ queue: VerificationItem[] }>('/api/admin/verifications'),
         apiFetch<{ specialties: SpecialtyRow[] }>('/api/admin/specialties'),
         apiFetch<{ articles: ArticleRow[] }>('/api/admin/prevention'),
@@ -187,6 +208,9 @@ export default function AdminPortalPage() {
         apiFetch<{ logs: AuditLogRow[] }>('/api/admin/audit-logs'),
       ]);
       setMetrics(ov.metrics);
+      setRevenue(ov.revenue);
+      setDoctorActivity(ov.doctorActivity || []);
+      setTraffic(ov.traffic);
       setQueue(ver.queue || []);
       setSpecialties(sp.specialties || []);
       setArticles(prev.articles || []);
@@ -421,6 +445,33 @@ export default function AdminPortalPage() {
             {/* KPIs */}
             {metrics && (
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <GlassCard variant="elevated" padding="sm">
+                  <p className="text-xs text-[var(--tp-text-secondary)]">Revenu plateforme (mois)</p>
+                  <p className="font-display text-xl font-extrabold text-[var(--tp-accent-cyan)] font-mono tabular-nums mt-1">
+                    {formatFcfa(metrics.currentMonthCommissionFcfa)}
+                  </p>
+                  <p className="text-xs text-[var(--tp-text-muted)] font-mono tabular-nums mt-0.5">
+                    Brut : {formatFcfa(metrics.currentMonthGrossFcfa)} · {metrics.currentMonthPaymentsCount} consult.
+                  </p>
+                </GlassCard>
+                <GlassCard padding="sm">
+                  <p className="text-xs text-[var(--tp-text-muted)]">Revenu plateforme (année)</p>
+                  <p className="font-display text-xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
+                    {formatFcfa(metrics.currentYearCommissionFcfa)}
+                  </p>
+                  <p className="text-xs text-[var(--tp-text-secondary)] font-mono tabular-nums mt-0.5">
+                    Brut : {formatFcfa(metrics.currentYearGrossFcfa)} · {metrics.currentYearPaymentsCount} consult.
+                  </p>
+                </GlassCard>
+                <GlassCard padding="sm">
+                  <p className="text-xs text-[var(--tp-text-muted)]">Activité utilisateurs</p>
+                  <p className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
+                    {traffic?.athletesTotal ?? 0}
+                  </p>
+                  <p className="text-xs text-[var(--tp-text-secondary)] font-mono tabular-nums mt-0.5">
+                    sportifs · {traffic?.verifiedDoctorsTotal ?? 0} médecins vérifiés
+                  </p>
+                </GlassCard>
                 <GlassCard padding="sm">
                   <p className="text-xs text-[var(--tp-text-muted)]">Médecins à vérifier</p>
                   <p className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
@@ -433,52 +484,37 @@ export default function AdminPortalPage() {
                   )}
                 </GlassCard>
                 <GlassCard padding="sm">
-                  <p className="text-xs text-[var(--tp-text-muted)]">Signalements ouverts</p>
-                  <p className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
-                    {metrics.openReviewReports + metrics.openForumReports}
-                  </p>
-                  <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
-                    {metrics.openReviewReports} avis · {metrics.openForumReports} forum
-                  </p>
-                </GlassCard>
-                <GlassCard padding="sm">
-                  <p className="text-xs text-[var(--tp-text-muted)]">Dossiers sans réponse &gt; 48h</p>
+                  <p className="text-xs text-[var(--tp-text-muted)]">Signalements &amp; retards</p>
                   <p className="font-display text-2xl font-extrabold text-[var(--tp-status-warning-text)] font-mono tabular-nums mt-1">
-                    {metrics.staleCases48h}
+                    {metrics.openReviewReports + metrics.openForumReports + metrics.staleCases48h}
                   </p>
-                </GlassCard>
-                <GlassCard padding="sm">
-                  <p className="text-xs text-[var(--tp-text-muted)]">Volume brut encaissé</p>
-                  <p className="font-display text-xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
-                    {formatFcfa(metrics.grossVolumeFcfa)}
-                  </p>
-                </GlassCard>
-                <GlassCard variant="elevated" padding="sm">
-                  <p className="text-xs text-[var(--tp-text-secondary)]">Commission plateforme (10%)</p>
-                  <p className="font-display text-xl font-extrabold text-[var(--tp-accent-cyan)] font-mono tabular-nums mt-1">
-                    {formatFcfa(metrics.commissionVolumeFcfa)}
+                  <p className="text-xs text-[var(--tp-text-secondary)] font-mono tabular-nums mt-0.5">
+                    {metrics.openReviewReports} avis · {metrics.openForumReports} forum · {metrics.staleCases48h} &gt; 48h
                   </p>
                 </GlassCard>
               </div>
             )}
 
             {/* Shared optional reason bar for quick admin decisions */}
-            <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <label className="text-xs font-semibold text-[var(--tp-text-primary)] shrink-0">
-                Motif / Note administrative (décisions et audits) :
-              </label>
-              <input
-                value={reasonInput}
-                onChange={(e) => setReasonInput(e.target.value)}
-                placeholder="Ex : Carte professionnelle expirée, propos contraires à l'anonymisation..."
-                className="flex-1 min-h-[44px] px-3.5 py-2 text-xs"
-              />
-            </GlassCard>
+            {tab !== 'overview' && (
+              <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <label className="text-xs font-semibold text-[var(--tp-text-primary)] shrink-0">
+                  Motif / Note administrative (décisions et audits) :
+                </label>
+                <input
+                  value={reasonInput}
+                  onChange={(e) => setReasonInput(e.target.value)}
+                  placeholder="Ex : Carte professionnelle expirée, propos contraires à l'anonymisation..."
+                  className="flex-1 min-h-[44px] px-3.5 py-2 text-xs"
+                />
+              </GlassCard>
+            )}
 
             {/* Tabs */}
             <div className="flex flex-wrap gap-2">
               {(
                 [
+                  ['overview', 'Activité, Revenus & Trafic', BarChart3],
                   ['verifications', 'Vérifications (72h)', FileCheck2],
                   ['catalog', 'Spécialités & Prévention', BookOpen],
                   ['payments', 'Paiements & Litiges', Wallet],
@@ -491,7 +527,7 @@ export default function AdminPortalPage() {
                   key={key}
                   type="button"
                   onClick={() => setTab(key)}
-                  className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                  className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer ${
                     tab === key
                       ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] font-bold'
                       : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] hover:bg-[var(--tp-glass-bg-hover)]'
@@ -502,6 +538,15 @@ export default function AdminPortalPage() {
                 </button>
               ))}
             </div>
+
+            {/* Tab 0: Overview (Patients per doctor, monthly/yearly revenue, key traffic) */}
+            {tab === 'overview' && revenue && traffic && (
+              <AdminAnalyticsPanel
+                revenue={revenue}
+                doctorActivity={doctorActivity}
+                traffic={traffic}
+              />
+            )}
 
             {/* Tab 1: Verifications */}
             {tab === 'verifications' && (

@@ -28,6 +28,7 @@ import { getCachedSession, invalidateSessionCache, peekCachedSession } from '@/l
 import type { UserRole, VerificationStatus } from '@/lib/types';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { FloatingPillNav, type PillNavItem } from '@/components/ui/FloatingPillNav';
+import { LegalFooter } from '@/components/ui/LegalFooter';
 import { ErrorBanner, SkeletonBlock, SkeletonCard } from '@/components/ui/StateFeedback';
 
 export interface SessionUser {
@@ -455,19 +456,7 @@ export function AppShell({
             )}
           </main>
 
-          <footer className="hidden md:flex border-t border-[var(--tp-divider)] bg-[var(--tp-surface-base)] px-6 py-4 flex-wrap items-center justify-between gap-3 text-xs text-[var(--tp-text-secondary)]">
-            <span>
-              <strong className="text-[var(--tp-text-primary)]">terrainplus.sn</strong> · Médecine du sport &amp; suivi universitaire (18+)
-            </span>
-            <div className="flex items-center gap-5 font-medium">
-              <Link href="/prevention" className="hover:text-[var(--tp-accent-cyan)] transition-colors">
-                Prévention
-              </Link>
-              <Link href="/urgence" className="text-[var(--tp-status-danger-text)] hover:underline font-semibold">
-                Urgences 1515 / 18
-              </Link>
-            </div>
-          </footer>
+          <LegalFooter showNavLinks isAuthenticated={Boolean(user)} />
         </div>
 
         <FloatingPillNav items={mobilePillItems} />
@@ -574,36 +563,7 @@ export function AppShell({
         {children}
       </main>
 
-      <footer className="border-t border-[var(--tp-divider)] bg-[var(--tp-surface-subtle)] py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--tp-text-secondary)]">
-            <div className="flex flex-wrap items-center gap-3">
-              <BrandLockup size="sm" />
-              <span>Consultations sportives (18+) · Praticiens vérifiés ONMSN</span>
-            </div>
-            <span className="font-mono text-[var(--tp-accent-cyan)] font-semibold">terrainplus.sn</span>
-          </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[var(--tp-divider)] pt-4 text-xs">
-            <div className="flex flex-wrap gap-5">
-              <Link href="/presentation" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
-                Accueil
-              </Link>
-              {user && (
-                <Link href="/medecins" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
-                  Médecins vérifiés
-                </Link>
-              )}
-              <Link href="/prevention" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
-                Prévention
-              </Link>
-              <Link href="/urgence" className="text-[var(--tp-status-danger-text)] hover:underline font-semibold">
-                Urgences 1515 / 18
-              </Link>
-            </div>
-            <span className="text-[var(--tp-text-muted)]">Sans diagnostic automatisé ni avis d’aptitude en ligne.</span>
-          </div>
-        </div>
-      </footer>
+      <LegalFooter showNavLinks isAuthenticated={Boolean(user)} />
 
       <FloatingPillNav items={mobilePillItems} />
     </div>

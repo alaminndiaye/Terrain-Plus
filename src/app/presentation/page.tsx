@@ -19,6 +19,7 @@ import heroTrackImg from '@/assets/images/senegal_athletisme_1796087662063.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton } from '@/components/ui/GlassButton';
+import { LegalFooter } from '@/components/ui/LegalFooter';
 
 interface IntroSlide {
   id: string;
@@ -258,7 +259,7 @@ export default function PresentationPage() {
           </div>
         </section>
 
-        <div aria-hidden="true" className="h-2" />
+        <LegalFooter compact />
       </div>
     </main>
   );

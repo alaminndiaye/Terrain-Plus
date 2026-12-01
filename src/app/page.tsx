@@ -7,6 +7,7 @@ import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { TouchlineMarker } from '@/components/ui/BrandSignatures';
+import { LegalFooter } from '@/components/ui/LegalFooter';
 import { getCachedSession } from '@/lib/sessionCache';
 
 export default function SplashLoaderPage() {
@@ -93,6 +94,8 @@ export default function SplashLoaderPage() {
           </Link>
         </div>
       </div>
+
+      <LegalFooter compact className="max-w-4xl mx-auto" />
     </main>
   );
 }
