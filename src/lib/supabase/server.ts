@@ -1,5 +1,5 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getAppConfig } from '../config';
 import { signHmacHex, verifyHmacHex } from '../security/crypto';
 import { verifyMockCredentials } from './mockStore';
@@ -19,6 +19,22 @@ function decodeSignedUserId(token: string | undefined, secret: string): string |
   if (!userId || !sig) return null;
   if (!verifyHmacHex(userId, sig, secret)) return null;
   return userId;
+}
+
+async function isHttpsRequest(): Promise<boolean> {
+  try {
+    const hdrs = await headers();
+    const proto = hdrs.get('x-forwarded-proto') || '';
+    const origin = hdrs.get('origin') || '';
+    const referer = hdrs.get('referer') || '';
+    return (
+      proto.split(',')[0].trim() === 'https' ||
+      origin.startsWith('https://') ||
+      referer.startsWith('https://')
+    );
+  } catch {
+    return (process.env.NEXT_PUBLIC_APP_URL || '').startsWith('https://');
+  }
 }
 
 export async function createSupabaseServerClient() {
@@ -42,10 +58,12 @@ export async function createSupabaseServerClient() {
             return { data: { user: null, session: null }, error: { message: 'Invalid credentials' } };
           }
           const uid = String(profile.id);
+          const secureCtx = await isHttpsRequest();
           try {
             cookieStore.set(DEMO_COOKIE_NAME, encodeSignedUserId(uid, sessionSecret), {
               httpOnly: true,
-              sameSite: 'lax',
+              sameSite: secureCtx ? 'none' : 'lax',
+              secure: secureCtx,
               path: '/',
               maxAge: 60 * 60 * 24 * 7,
             });
@@ -55,8 +73,15 @@ export async function createSupabaseServerClient() {
           return { data: { user: { id: uid }, session: { access_token: 'mock' } }, error: null };
         },
         async signOut() {
+          const secureCtx = await isHttpsRequest();
           try {
-            cookieStore.delete(DEMO_COOKIE_NAME);
+            cookieStore.set(DEMO_COOKIE_NAME, '', {
+              httpOnly: true,
+              sameSite: secureCtx ? 'none' : 'lax',
+              secure: secureCtx,
+              path: '/',
+              maxAge: 0,
+            });
           } catch {
             // No-op in Server Components
           }

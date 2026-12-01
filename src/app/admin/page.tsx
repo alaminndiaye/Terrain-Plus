@@ -158,6 +158,11 @@ export default function AdminPortalPage() {
 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [evidencePreview, setEvidencePreview] = useState<{
+    signedUrl: string;
+    mimeType: string;
+    originalName: string;
+  } | null>(null);
 
   const loadAll = useCallback(async () => {
     const [ov, ver, sp, prev, pay, mod, usr, aud] = await Promise.all([
@@ -190,8 +195,10 @@ export default function AdminPortalPage() {
   async function viewEvidence(evidenceId: string) {
     setError(null);
     try {
-      const res = await apiFetch<{ signedUrl: string }>(`/api/admin/evidence/${evidenceId}`);
-      window.open(res.signedUrl, '_blank', 'noopener,noreferrer');
+      const res = await apiFetch<{ signedUrl: string; mimeType: string; originalName: string }>(
+        `/api/admin/evidence/${evidenceId}`
+      );
+      setEvidencePreview(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ouverture justificatif impossible.');
     }
@@ -535,6 +542,46 @@ export default function AdminPortalPage() {
                 </div>
               </GlassCard>
             ))}
+
+            {evidencePreview && (
+              <GlassCard variant="elevated" className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-[var(--tp-text-primary)]">
+                    Justificatif : {evidencePreview.originalName}
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={evidencePreview.signedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline"
+                    >
+                      Télécharger / Ouvrir
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setEvidencePreview(null)}
+                      className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]"
+                    >
+                      Fermer
+                    </button>
+                  </div>
+                </div>
+                {evidencePreview.mimeType.startsWith('image/') ? (
+                  <img
+                    src={evidencePreview.signedUrl}
+                    alt={evidencePreview.originalName}
+                    className="max-h-96 rounded-[var(--tp-radius-inner)] border border-[var(--tp-glass-border)] object-contain"
+                  />
+                ) : (
+                  <iframe
+                    src={evidencePreview.signedUrl}
+                    title={evidencePreview.originalName}
+                    className="w-full h-80 rounded-[var(--tp-radius-inner)] border border-[var(--tp-glass-border)] bg-white"
+                  />
+                )}
+              </GlassCard>
+            )}
           </div>
         )}
 
