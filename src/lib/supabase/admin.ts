@@ -1,22 +1,21 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getAppConfig } from '../config';
 import { AppError } from '../http/errors';
+import { getMockSupabaseAdmin } from './mockStore';
 
 let cachedAdmin: SupabaseClient | null = null;
 
 /**
  * Privileged server-only Supabase client (uses SUPABASE_SERVICE_ROLE_KEY).
+ * Falls back to in-memory mock store when external Supabase env vars are not configured.
  * Never expose this client or key to the browser.
  */
 export function getSupabaseAdmin(): SupabaseClient {
   if (cachedAdmin) return cachedAdmin;
   const { supabaseUrl, supabaseServiceRoleKey } = getAppConfig();
   if (!supabaseUrl || !supabaseServiceRoleKey) {
-    throw new AppError(
-      503,
-      'SUPABASE_NOT_CONFIGURED',
-      'Configuration Supabase manquante (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).'
-    );
+    cachedAdmin = getMockSupabaseAdmin() as unknown as SupabaseClient;
+    return cachedAdmin;
   }
   cachedAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: {

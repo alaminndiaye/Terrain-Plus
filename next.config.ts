@@ -12,13 +12,13 @@ const cspDirectives = [
   "font-src 'self' data:",
   "worker-src 'self'",
   "manifest-src 'self'",
-  "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join('; ');
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   images: {
     unoptimized: true,
   },
@@ -29,13 +29,11 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'Content-Security-Policy', value: cspDirectives },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(self), geolocation=()',
           },
-          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         ],
       },
       {

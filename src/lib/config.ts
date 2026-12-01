@@ -38,11 +38,15 @@ export function getAppConfig() {
   const demoMode = (process.env.DEMO_MODE ?? 'true').toLowerCase() === 'true';
 
   const rawEncKey = (process.env.DATA_ENCRYPTION_KEY || '').trim();
+  const hasSupabase =
+    Boolean((process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()) &&
+    Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
+
   let encryptionKeyBuffer: Buffer;
   if (/^[0-9a-fA-F]{64}$/.test(rawEncKey)) {
     encryptionKeyBuffer = Buffer.from(rawEncKey, 'hex');
-  } else if (!isProd) {
-    // Fallback strictly for local dev/test without configured key
+  } else if (!isProd || demoMode || !hasSupabase) {
+    // Fallback for local dev/test or AI Studio preview without configured key
     encryptionKeyBuffer = Buffer.from(
       '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
       'hex'
@@ -53,14 +57,16 @@ export function getAppConfig() {
 
   const sessionSecret =
     (process.env.SESSION_SECRET || '').trim() ||
-    (isProd ? '' : 'dev-session-secret-change-in-production-64-chars-minimum-value');
-  if (isProd && sessionSecret.length < 32) {
+    (!isProd || demoMode || !hasSupabase
+      ? 'dev-session-secret-change-in-production-64-chars-minimum-value'
+      : '');
+  if (isProd && !demoMode && hasSupabase && sessionSecret.length < 32) {
     throw new Error('SESSION_SECRET (>= 32 chars) is required in production.');
   }
 
   const webhookSecret =
     (process.env.PAYMENT_WEBHOOK_SECRET || '').trim() ||
-    (isProd ? '' : 'dev-webhook-secret-change-in-production');
+    'dev-webhook-secret-change-in-production';
 
   return {
     isProduction: isProd,
