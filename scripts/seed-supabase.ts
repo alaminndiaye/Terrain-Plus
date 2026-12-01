@@ -118,6 +118,19 @@ async function runSeed() {
     onboardingCompleted: true,
   });
 
+  const student1Id = await ensureAuthUser({
+    email: deriveAuthEmail('+221772222222', 'etudiant@terrainplus.sn'),
+    password: 'Demo1234!',
+    phone: '+221772222222',
+    role: 'athlete',
+    firstName: 'Amina',
+    lastName: 'Ndiaye',
+    address: 'Campus UIDT Thiès',
+    city: 'Thiès',
+    birthDate: '2003-04-18',
+    onboardingCompleted: true,
+  });
+
   const doc1Id = await ensureAuthUser({
     email: 'medecin@terrainplus.sn',
     password: 'Demo1234!',
@@ -270,23 +283,44 @@ async function runSeed() {
     if (topicErr) throw new Error(`Erreur insert doctor_forum_topics: ${topicErr.message}`);
   }
 
-  // 5. Profil sportif (nécessite le schéma Terrain+ de athlete_profiles)
-  const { error: athProfErr } = await admin.from('athlete_profiles').upsert({
-    user_id: athlete1Id,
-    sports_json: ['basketball', 'football'],
-    primary_sport: 'basketball',
-    practice_level: 'club',
-    weekly_frequency: '4 séances / semaine',
-    height_cm: 186,
-    weight_kg: 81.5,
-    dominant_side: 'droite',
-    medical_goal: 'regular_followup',
-    followup_frequency: 'monthly',
-    prior_injuries_enc: encryptText('Entorse cheville droite en 2024 (résolue).', config.encryptionKeyBuffer),
-  });
+  // 5. Profils sportifs (nécessite les migrations Terrain+ 0001 à 0003)
+  const { error: athProfErr } = await admin.from('athlete_profiles').upsert([
+    {
+      user_id: athlete1Id,
+      sports_json: ['basketball', 'football'],
+      primary_sport: 'basketball',
+      practice_level: 'club',
+      weekly_frequency: '4 séances / semaine',
+      height_cm: 186,
+      weight_kg: 81.5,
+      dominant_side: 'droite',
+      medical_goal: 'regular_followup',
+      followup_frequency: 'monthly',
+      is_student: false,
+      student_institution: '',
+      student_card_number: '',
+      prior_injuries_enc: encryptText('Entorse cheville droite en 2024 (résolue).', config.encryptionKeyBuffer),
+    },
+    {
+      user_id: student1Id,
+      sports_json: ['football', 'athletisme'],
+      primary_sport: 'football',
+      practice_level: 'scolaire_universitaire',
+      weekly_frequency: '3 séances / semaine',
+      height_cm: 171,
+      weight_kg: 62,
+      dominant_side: 'droite',
+      medical_goal: 'prevention',
+      followup_frequency: 'monthly',
+      is_student: true,
+      student_institution: 'UIDT · Université Iba Der Thiam de Thiès',
+      student_card_number: 'etudiant@terrainplus.sn',
+      prior_injuries_enc: encryptText('Aucune blessure majeure.', config.encryptionKeyBuffer),
+    },
+  ]);
   if (athProfErr) {
     throw new Error(
-      `Erreur upsert athlete_profiles (${athProfErr.message}). Exécutez supabase/migrations/0002_fix_legacy_collisions.sql dans Supabase Dashboard -> SQL Editor puis relancez npm run seed.`
+      `Erreur upsert athlete_profiles (${athProfErr.message}). Exécutez supabase/migrations/0002_fix_legacy_collisions.sql et 0003_student_plan_and_senegal.sql dans Supabase Dashboard -> SQL Editor puis relancez npm run seed.`
     );
   }
 

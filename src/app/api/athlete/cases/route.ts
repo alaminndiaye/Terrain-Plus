@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
@@ -109,17 +110,21 @@ export async function POST(req: Request) {
     }
 
     const admin = getSupabaseAdmin();
-    const { data: doc } = await admin
-      .from('doctor_profiles')
-      .select('user_id, specialty_id, supports_video, supports_physical, verification_status, profiles!doctor_profiles_user_id_fkey(status)')
-      .eq('user_id', d.doctorId)
-      .single();
+    const [{ data: doc }, { data: athleteProf }] = await Promise.all([
+      admin
+        .from('doctor_profiles')
+        .select('user_id, specialty_id, supports_video, supports_physical, verification_status, profiles!doctor_profiles_user_id_fkey(status)')
+        .eq('user_id', d.doctorId)
+        .single(),
+      admin.from('athlete_profiles').select('is_student').eq('user_id', auth.user.id).maybeSingle(),
+    ]);
 
     const docAcc = doc?.profiles as { status?: string } | undefined;
     if (!doc || doc.verification_status !== 'verified' || docAcc?.status !== 'active') {
       throw new AppError(400, 'DOCTOR_NOT_VERIFIED', 'Le médecin sélectionné n’est pas vérifié ou n’est pas disponible.');
     }
 
+    const breakdown = getConsultationBreakdown(Boolean(athleteProf?.is_student));
     const headFlagged = d.bodyPart === 'tete' || detectHeadTraumaKeywords(d.initialReason);
     const reference = `TP-${Date.now().toString(36).toUpperCase()}-${randomId(2).toUpperCase()}`;
 
@@ -132,6 +137,7 @@ export async function POST(req: Request) {
         specialty_id: doc.specialty_id,
         mode: d.mode,
         status: 'awaiting_payment',
+        pricing_tier: breakdown.pricingTier,
         body_part: d.bodyPart,
         sport_context: d.sportContext,
         initial_reason_enc: encryptText(d.initialReason),
@@ -171,7 +177,7 @@ export async function POST(req: Request) {
       action: 'CASE_CREATED_AWAITING_PAYMENT',
       targetType: 'case',
       targetId: created.id,
-      metadata: { doctorId: d.doctorId, mode: d.mode },
+      metadata: { doctorId: d.doctorId, mode: d.mode, pricingTier: breakdown.pricingTier },
     });
 
     return jsonOk(
@@ -180,7 +186,8 @@ export async function POST(req: Request) {
           id: created.id,
           reference: created.reference,
           status: created.status,
-          amountFcfa: 10000,
+          pricingTier: breakdown.pricingTier,
+          amountFcfa: breakdown.grossAmountFcfa,
           paymentUnlocked: false,
           headTraumaFlagged: headFlagged,
         },

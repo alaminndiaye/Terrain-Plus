@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ShieldAlert } from 'lucide-react';
+import { PhoneCall, ShieldAlert } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch } from '@/lib/apiClient';
 
 interface EmergencyData {
@@ -23,32 +25,48 @@ export default function EmergencySafetyPage() {
 
   return (
     <AppShell>
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <PageHeader
+          eyebrow="Sécurité terrain & urgences Sénégal"
+          title={data?.title || 'Consignes d’urgence'}
+          backHref="/presentation"
+        />
+
         {data && (
-          <section className="bg-red-50 border border-red-300 border-l-4 border-l-red-700 rounded-xl p-6 space-y-5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-red-700 text-white px-3 py-1 rounded-full">
+          <GlassCard variant="elevated" className="space-y-5 border-[var(--tp-status-danger-border)]">
+            <span className="tp-badge-danger inline-flex items-center gap-2 text-xs font-extrabold px-3.5 py-1.5">
               <ShieldAlert className="w-4 h-4" />
               {data.banner}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-red-950">{data.title}</h1>
-            <ul className="space-y-3 list-disc pl-5 text-sm text-red-950 leading-relaxed">
+
+            <ul className="space-y-3 list-disc pl-5 text-sm text-[var(--tp-text-primary)] leading-relaxed">
               {data.guidance.map((g, i) => (
                 <li key={i}>{g}</li>
               ))}
             </ul>
-            <div className="bg-white rounded-2xl p-5 border border-red-200 space-y-2">
-              <h2 className="font-bold text-base text-red-950">Contacts d’urgence</h2>
-              {data.emergencyContacts.map((c) => (
-                <p key={c.label} className="text-sm">
-                  <strong>{c.label} :</strong> {c.value}
-                </p>
-              ))}
-              <p className="text-xs text-[#475E52] pt-2">{data.disclaimer}</p>
-            </div>
-            <Link href="/" className="inline-block px-5 py-2.5 rounded-full bg-white border border-[#D5E2DA] hover:bg-[#F1F6F3] text-[#063725] text-sm font-semibold transition">
-              Retour à l’accueil
-            </Link>
-          </section>
+
+            <GlassCard variant="subtle" padding="md" className="space-y-3">
+              <h2 className="font-display font-bold text-base text-[var(--tp-accent-cyan)] flex items-center gap-2">
+                <PhoneCall className="w-4 h-4" />
+                Contacts d’urgence
+              </h2>
+              <div className="space-y-2">
+                {data.emergencyContacts.map((c) => (
+                  <p key={c.label} className="text-sm text-[var(--tp-text-primary)]">
+                    <strong className="text-[var(--tp-accent-cyan)]">{c.label} :</strong>{' '}
+                    <span className="font-mono tabular-nums">{c.value}</span>
+                  </p>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--tp-text-secondary)] pt-2 border-t border-[var(--tp-divider)]">
+                {data.disclaimer}
+              </p>
+            </GlassCard>
+
+            <GlassLinkButton href="/presentation" variant="primary" size="md">
+              Retour à la présentation
+            </GlassLinkButton>
+          </GlassCard>
         )}
       </div>
     </AppShell>

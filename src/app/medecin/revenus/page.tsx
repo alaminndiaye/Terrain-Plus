@@ -2,8 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRightLeft, Wallet } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, Clock, Wallet } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { MetricBubble } from '@/components/ui/MetricBubble';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
 
 interface DoctorPayment {
@@ -40,42 +43,49 @@ export default function DoctorRevenuesPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#063725]">Revenus &amp; Reversements</h1>
-          <p className="text-sm text-[#475E52]">
-            Tarif fixe <span className="font-mono tabular-nums font-semibold text-[#063725]">10 000 FCFA TTC</span> par consultation · Commission plateforme 10 % (1 000 FCFA) · Part nette médecin 9 000 FCFA.
-          </p>
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow="Finances praticien"
+          title="Revenus & Reversements"
+          subtitle="Standard 10 000 FCFA (9 000 F net) · Forfait Étudiant 5 000 FCFA (4 500 F net) · Commission plateforme 10 %."
+        />
 
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl obsidian-card">
-            <p className="text-xs text-[#5B7064]">Total net acquis</p>
-            <p className="font-display text-2xl font-bold text-[#0D6E46] mt-1 font-mono tabular-nums">{formatFcfa(totalNet)}</p>
-          </div>
-          <div className="p-5 rounded-2xl obsidian-card">
-            <p className="text-xs text-[#5B7064]">En attente de reversement (après clôture)</p>
-            <p className="font-display text-2xl font-bold text-[#063725] mt-1 font-mono tabular-nums">{formatFcfa(pendingPayoutNet)}</p>
-          </div>
-          <div className="p-5 rounded-2xl obsidian-card">
-            <p className="text-xs text-[#5B7064]">Consultations créditées</p>
-            <p className="font-display text-2xl font-bold text-[#063725] mt-1 font-mono tabular-nums">{validPayments.length}</p>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+          <MetricBubble
+            icon={<Clock className="w-5 h-5" />}
+            value={formatFcfa(pendingPayoutNet)}
+            label="En attente de reversement (après clôture)"
+          />
+          <MetricBubble
+            highlighted
+            icon={<Wallet className="w-5 h-5" />}
+            value={formatFcfa(totalNet)}
+            label="Total net acquis"
+          />
+          <MetricBubble
+            icon={<CheckCircle2 className="w-5 h-5" />}
+            value={validPayments.length}
+            unit="actes"
+            label="Consultations créditées"
+          />
         </div>
 
-        <div className="rounded-2xl obsidian-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E2EBE5] flex items-center gap-2 font-display font-bold text-[#063725]">
-            <Wallet className="w-4 h-4 text-[#0D6E46]" /> Historique détaillé des actes
+        <GlassCard padding="none" className="overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--tp-divider)] flex items-center gap-2 font-display font-bold text-[var(--tp-text-primary)]">
+            <Wallet className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Historique détaillé des actes
           </div>
           {payments.length === 0 ? (
-            <p className="p-6 text-sm text-[#5B7064]">Aucune transaction enregistrée pour le moment.</p>
+            <p className="p-6 text-sm text-[var(--tp-text-muted)]">Aucune transaction enregistrée pour le moment.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F1F6F3] text-xs text-[#475E52] uppercase">
+                <thead className="bg-[var(--tp-glass-bg-subtle)] text-xs text-[var(--tp-text-secondary)] uppercase">
                   <tr>
                     <th className="px-4 py-3">Référence</th>
                     <th className="px-4 py-3">Date paiement</th>
@@ -86,31 +96,37 @@ export default function DoctorRevenuesPage() {
                     <th className="px-4 py-3">Dossier</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2EBE5]">
+                <tbody className="divide-y divide-[var(--tp-divider)]">
                   {payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F6F8F5]">
-                      <td className="px-4 py-3 font-mono text-xs text-[#063725] tabular-nums">{p.reference}</td>
-                      <td className="px-4 py-3 text-xs text-[#475E52]">{formatDateTimeFr(p.paid_at)}</td>
-                      <td className="px-4 py-3 font-mono tabular-nums">{formatFcfa(p.gross_amount_fcfa)}</td>
-                      <td className="px-4 py-3 text-[#5B7064] font-mono tabular-nums">{formatFcfa(p.platform_commission_fcfa)}</td>
-                      <td className="px-4 py-3 font-semibold text-[#0D6E46] font-mono tabular-nums">
+                    <tr key={p.id} className="hover:bg-[var(--tp-glass-bg-subtle)] transition-colors">
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--tp-text-primary)] tabular-nums">
+                        {p.reference}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--tp-text-secondary)]">{formatDateTimeFr(p.paid_at)}</td>
+                      <td className="px-4 py-3 font-mono tabular-nums text-[var(--tp-text-primary)]">
+                        {formatFcfa(p.gross_amount_fcfa)}
+                      </td>
+                      <td className="px-4 py-3 text-[var(--tp-text-muted)] font-mono tabular-nums">
+                        {formatFcfa(p.platform_commission_fcfa)}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-[var(--tp-accent-cyan)] font-mono tabular-nums">
                         {p.isTransferredAway ? '0 FCFA' : formatFcfa(p.doctor_net_fcfa)}
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {p.isTransferredAway ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-semibold">
+                          <span className="tp-badge-cyan inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold">
                             <ArrowRightLeft className="w-3 h-3" /> Transféré à un confrère
                           </span>
                         ) : p.isTransferredIn ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] font-semibold">
+                          <span className="tp-badge-success inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold">
                             <ArrowRightLeft className="w-3 h-3" /> Reçu par transfert ({p.payout_id ? 'Reversé' : 'Acquis'})
                           </span>
                         ) : p.status === 'refunded' ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-900 font-semibold">Remboursé</span>
+                          <span className="tp-badge-danger px-2.5 py-0.5 font-semibold">Remboursé</span>
                         ) : p.payout_id ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] font-semibold">Reversé</span>
+                          <span className="tp-badge-success px-2.5 py-0.5 font-semibold">Reversé</span>
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
+                          <span className="tp-badge-warning px-2.5 py-0.5 font-semibold">
                             {p.status === 'succeeded' ? 'À reverser après clôture' : p.status}
                           </span>
                         )}
@@ -118,7 +134,7 @@ export default function DoctorRevenuesPage() {
                       <td className="px-4 py-3">
                         <Link
                           href={`/medecin/dossiers/${p.case_id}`}
-                          className="text-xs font-semibold text-[#0D6E46] hover:underline"
+                          className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline min-h-[44px] inline-flex items-center"
                         >
                           Ouvrir →
                         </Link>
@@ -129,7 +145,7 @@ export default function DoctorRevenuesPage() {
               </table>
             </div>
           )}
-        </div>
+        </GlassCard>
       </div>
     </AppShell>
   );

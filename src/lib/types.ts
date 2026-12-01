@@ -2,6 +2,8 @@ export type UserRole = 'athlete' | 'doctor' | 'admin';
 
 export type AccountStatus = 'active' | 'suspended';
 
+export type PricingTier = 'standard' | 'student';
+
 export type VerificationStatus =
   | 'to_complete'
   | 'pending'
@@ -83,6 +85,9 @@ export interface AthleteProfile {
   primary_sport: string;
   practice_level: string;
   weekly_frequency: string;
+  is_student?: boolean;
+  student_institution?: string | null;
+  student_card_number?: string | null;
   height_cm: number | null;
   weight_kg: number | null;
   dominant_side: string | null;
@@ -173,6 +178,7 @@ export interface DoctorPublicCard {
   supports_video: boolean;
   supports_physical: boolean;
   consultation_fee_fcfa: number;
+  student_consultation_fee_fcfa?: number;
   verification_status: VerificationStatus;
   available_slots_count: number;
   next_slot_at: string | null;

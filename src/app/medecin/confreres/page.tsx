@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Lock, MessageCircle, Send } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -118,109 +120,120 @@ export default function DoctorColleaguesChatPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46] flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5" /> Messagerie privée chiffrée entre confrères vérifiés
-          </p>
-          <h1 className="font-display text-2xl font-bold text-[#063725]">Discussions directes confrères</h1>
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow="Messagerie privée chiffrée entre confrères vérifiés"
+          title="Discussions directes confrères"
+          rightSlot={
+            <span className="tp-badge-cyan px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" /> Canal confidentiel
+            </span>
+          }
+        />
 
         {notVerified ? (
-          <div className="p-6 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 space-y-3">
-            <p className="font-display font-bold">Vérification professionnelle requise</p>
-            <p className="text-sm">
+          <GlassCard className="border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] space-y-3">
+            <p className="font-display font-bold text-lg text-[var(--tp-status-warning-text)]">
+              Vérification professionnelle requise
+            </p>
+            <p className="text-sm text-[var(--tp-text-primary)]">
               Seuls les médecins vérifiés peuvent échanger directement entre confrères sur Terrain+.
             </p>
-            <Link
-              href="/medecin/verification"
-              className="inline-block px-5 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition"
-            >
+            <GlassLinkButton href="/medecin/verification" variant="primary" size="md">
               Compléter ma vérification
-            </Link>
-          </div>
+            </GlassLinkButton>
+          </GlassCard>
         ) : (
           <>
             {error && (
-              <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+              <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+                {error}
+              </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="space-y-4">
-                <div className="p-4 rounded-2xl obsidian-card space-y-2.5">
-                  <h2 className="font-display font-bold text-sm text-[#063725]">Discussions actives ({threads.length})</h2>
+                <GlassCard padding="sm" className="space-y-2.5">
+                  <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
+                    Discussions actives ({threads.length})
+                  </h2>
                   {threads.length === 0 ? (
-                    <p className="text-xs text-[#5B7064]">Sélectionnez un confrère ci-dessous pour démarrer.</p>
+                    <p className="text-xs text-[var(--tp-text-muted)]">Sélectionnez un confrère ci-dessous pour démarrer.</p>
                   ) : (
                     threads.map((t) => (
                       <button
                         key={t.id}
                         type="button"
                         onClick={() => setActiveThreadId(t.id)}
-                        className={`w-full text-left p-3 rounded-xl border text-xs transition ${
+                        className={`w-full min-h-[44px] text-left p-3 rounded-[var(--tp-radius-inner)] border text-xs transition ${
                           activeThreadId === t.id
-                            ? 'border-[#0D6E46] bg-[#ECF7F1]'
-                            : 'border-[#D5E2DA] bg-white hover:bg-[#F6F8F5]'
+                            ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)] shadow-[var(--tp-shadow-halo-cyan)]'
+                            : 'border-[var(--tp-glass-border-subtle)] bg-[var(--tp-glass-bg-subtle)] hover:bg-[var(--tp-glass-bg-hover)]'
                         }`}
                       >
-                        <p className="font-semibold text-[#063725]">{t.peer.publicName}</p>
-                        <p className="text-[#5B7064]">{t.peer.specialtyName}</p>
+                        <p className="font-semibold text-[var(--tp-text-primary)]">{t.peer.publicName}</p>
+                        <p className="text-[var(--tp-text-secondary)]">{t.peer.specialtyName}</p>
                       </button>
                     ))
                   )}
-                </div>
+                </GlassCard>
 
-                <div className="p-4 rounded-2xl obsidian-card space-y-2.5">
-                  <h2 className="font-display font-bold text-sm text-[#063725]">Confrères vérifiés ({colleagues.length})</h2>
-                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                <GlassCard padding="sm" className="space-y-2.5">
+                  <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
+                    Confrères vérifiés ({colleagues.length})
+                  </h2>
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                     {colleagues.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => startConversation(c.id)}
-                        className="w-full text-left p-2.5 rounded-xl border border-[#D5E2DA] hover:border-[#0D6E46] hover:bg-[#F6F8F5] text-xs flex items-center justify-between gap-2 transition"
+                        className="w-full min-h-[44px] text-left p-3 tp-glass-subtle tp-glass-interactive text-xs flex items-center justify-between gap-2"
                       >
                         <div>
-                          <p className="font-semibold text-[#063725]">{c.publicName}</p>
-                          <p className="text-[#5B7064]">
+                          <p className="font-semibold text-[var(--tp-text-primary)]">{c.publicName}</p>
+                          <p className="text-[var(--tp-text-secondary)]">
                             {c.specialtyName} · {c.city}
                           </p>
                         </div>
-                        <MessageCircle className="w-4 h-4 text-[#0D6E46] shrink-0" />
+                        <MessageCircle className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" />
                       </button>
                     ))}
                   </div>
-                </div>
+                </GlassCard>
               </div>
 
-              <div className="lg:col-span-2 p-5 rounded-2xl obsidian-card flex flex-col min-h-[460px]">
+              <GlassCard className="lg:col-span-2 flex flex-col min-h-[460px]">
                 {!activeThread ? (
-                  <p className="text-sm text-[#5B7064] m-auto">
+                  <p className="text-sm text-[var(--tp-text-muted)] m-auto text-center max-w-md">
                     Choisissez un confrère pour échanger de manière confidentielle (orientation, protocole, avis).
                   </p>
                 ) : (
                   <>
-                    <div className="pb-3 border-b border-[#E2EBE5]">
-                      <h2 className="font-display font-bold text-[#063725]">{activeThread.peer.publicName}</h2>
-                      <p className="text-xs text-[#5B7064]">{activeThread.peer.specialtyName}</p>
+                    <div className="pb-3 border-b border-[var(--tp-divider)]">
+                      <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                        {activeThread.peer.publicName}
+                      </h2>
+                      <p className="text-xs text-[var(--tp-accent-cyan)]">{activeThread.peer.specialtyName}</p>
                     </div>
 
-                    <div className="flex-1 py-4 space-y-3 overflow-y-auto max-h-[380px]">
+                    <div className="flex-1 py-4 space-y-3 overflow-y-auto max-h-[380px] pr-1">
                       {messages.length === 0 ? (
-                        <p className="text-xs text-[#5B7064] text-center py-8">Aucun message pour l’instant.</p>
+                        <p className="text-xs text-[var(--tp-text-muted)] text-center py-8">Aucun message pour l’instant.</p>
                       ) : (
                         messages.map((m) => {
                           const mine = m.senderId === myId;
                           return (
                             <div
                               key={m.id}
-                              className={`p-3 rounded-2xl text-sm max-w-[85%] ${
+                              className={`p-3.5 rounded-[var(--tp-radius-inner)] text-sm max-w-[85%] ${
                                 mine
-                                  ? 'ml-auto bg-[#063725] text-white'
-                                  : 'mr-auto obsidian-inset text-[#063725]'
+                                  ? 'ml-auto bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
+                                  : 'mr-auto tp-glass-subtle text-[var(--tp-text-primary)]'
                               }`}
                             >
                               <p className="whitespace-pre-wrap">{m.body}</p>
-                              <p className={`text-[10px] mt-1 ${mine ? 'text-white/75' : 'text-[#5B7064]'}`}>
+                              <p className="text-[10px] mt-1.5 text-[var(--tp-text-secondary)]">
                                 {formatDateTimeFr(m.createdAt)}
                               </p>
                             </div>
@@ -229,23 +242,21 @@ export default function DoctorColleaguesChatPage() {
                       )}
                     </div>
 
-                    <form onSubmit={sendDm} className="pt-3 border-t border-[#E2EBE5] flex gap-2">
+                    <form onSubmit={sendDm} className="pt-3 border-t border-[var(--tp-divider)] flex flex-wrap sm:flex-nowrap gap-2">
                       <input
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         placeholder="Écrire au confrère (ne mentionnez jamais l'identité complète d'un patient sans nécessité de transfert)..."
-                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D5E2DA] text-sm"
+                        className="flex-1 min-h-[44px] px-3.5 py-2.5 text-sm"
                       />
-                      <button
-                        type="submit"
-                        className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold flex items-center gap-1.5 transition"
-                      >
-                        <Send className="w-4 h-4" /> Envoyer
-                      </button>
+                      <GlassButton type="submit" variant="primary" size="md">
+                        <Send className="w-4 h-4" />
+                        <span>Envoyer</span>
+                      </GlassButton>
                     </form>
                   </>
                 )}
-              </div>
+              </GlassCard>
             </div>
           </>
         )}

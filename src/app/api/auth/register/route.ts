@@ -3,7 +3,7 @@ import { getAppConfig } from '@/lib/config';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { consumeRateLimit } from '@/lib/auth/session';
-import { sendOtpSms } from '@/lib/adapters/sms';
+import { sendOtpEmail } from '@/lib/adapters/email';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, getClientIp, jsonError, jsonOk } from '@/lib/http/errors';
 import {
@@ -28,7 +28,13 @@ const registerSchema = z.object({
   specialtyId: z.string().uuid().optional().or(z.literal('')),
   orderNumber: z.string().trim().max(60).optional(),
   facilityName: z.string().trim().max(120).optional(),
+  isStudent: z.boolean().optional().default(false),
+  studentInstitution: z.string().trim().max(160).optional().default(''),
+  studentEmail: z.string().trim().email('Adresse e-mail étudiante invalide.').optional().or(z.literal('')),
+  studentCardNumber: z.string().trim().max(160).optional().default(''),
 });
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
   try {
@@ -56,6 +62,32 @@ export async function POST(req: Request) {
       throw new AppError(400, 'INVALID_ROLE', 'Veuillez choisir le profil Sportif ou Médecin.');
     }
 
+    if (input.role === 'athlete' && input.isStudent && input.studentInstitution.trim().length < 2) {
+      throw new AppError(
+        400,
+        'STUDENT_INSTITUTION_REQUIRED',
+        'Veuillez préciser votre université ou établissement supérieur pour activer le forfait étudiant (5 000 FCFA).'
+      );
+    }
+
+    const rawStudentEmail = (input.studentEmail || input.email || (EMAIL_REGEX.test(input.studentCardNumber) ? input.studentCardNumber : '')).trim().toLowerCase();
+    if (input.role === 'athlete' && input.isStudent && !EMAIL_REGEX.test(rawStudentEmail)) {
+      throw new AppError(
+        400,
+        'STUDENT_EMAIL_REQUIRED',
+        'Une adresse e-mail étudiante valide est obligatoire pour recevoir votre code OTP et activer le forfait étudiant.'
+      );
+    }
+
+    const cleanEmail = (input.email || (input.isStudent ? rawStudentEmail : '')).trim().toLowerCase();
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      throw new AppError(
+        400,
+        'EMAIL_REQUIRED',
+        'Une adresse e-mail valide est obligatoire pour recevoir le code de vérification OTP.'
+      );
+    }
+
     const phone = normalizePhone(input.phone);
     if (!phone) {
       throw new AppError(400, 'INVALID_PHONE', 'Numéro de téléphone Sénégal invalide (ex. +221 77 000 00 00).');
@@ -69,10 +101,6 @@ export async function POST(req: Request) {
       );
     }
 
-    if (input.role === 'doctor' && !input.email) {
-      throw new AppError(400, 'DOCTOR_EMAIL_REQUIRED', 'Une adresse e-mail professionnelle est requise pour les médecins.');
-    }
-
     const admin = getSupabaseAdmin();
     const { data: existingPhone } = await admin
       .from('profiles')
@@ -84,16 +112,13 @@ export async function POST(req: Request) {
       throw new AppError(409, 'PHONE_EXISTS', 'Un compte existe déjà avec ce numéro de téléphone.');
     }
 
-    const cleanEmail = input.email ? input.email.toLowerCase() : null;
-    if (cleanEmail) {
-      const { data: existingEmail } = await admin
-        .from('profiles')
-        .select('id')
-        .eq('email', cleanEmail)
-        .maybeSingle();
-      if (existingEmail) {
-        throw new AppError(409, 'EMAIL_EXISTS', 'Un compte existe déjà avec cette adresse e-mail.');
-      }
+    const { data: existingEmail } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('email', cleanEmail)
+      .maybeSingle();
+    if (existingEmail) {
+      throw new AppError(409, 'EMAIL_EXISTS', 'Un compte existe déjà avec cette adresse e-mail.');
     }
 
     const authEmail = deriveAuthEmail(phone, cleanEmail);
@@ -101,7 +126,7 @@ export async function POST(req: Request) {
       email: authEmail,
       password: input.password,
       email_confirm: true,
-      user_metadata: { role: input.role, phone },
+      user_metadata: { role: input.role, phone, email: cleanEmail },
     });
 
     if (authErr || !createdAuth.user) {
@@ -139,6 +164,10 @@ export async function POST(req: Request) {
         user_id: userId,
         sports_json: [],
         primary_sport: 'football',
+        practice_level: input.isStudent ? 'scolaire_universitaire' : 'loisir',
+        is_student: Boolean(input.isStudent),
+        student_institution: input.isStudent ? input.studentInstitution.trim() : '',
+        student_card_number: input.isStudent ? rawStudentEmail : '',
       });
     } else {
       await admin.from('doctor_profiles').insert({
@@ -166,7 +195,7 @@ export async function POST(req: Request) {
       expires_at: expiresAt,
     });
 
-    const smsResult = await sendOtpSms({ phone, code: otpCode, purpose: 'signup_otp' });
+    const emailResult = await sendOtpEmail({ email: cleanEmail, code: otpCode, purpose: 'signup_otp' });
 
     // Create SSR session cookie so the user can submit OTP verification immediately,
     // while phone_verified=false blocks all protected workspace routes until verified.
@@ -191,11 +220,14 @@ export async function POST(req: Request) {
           lastName: input.lastName,
           fullName,
           phone,
+          email: cleanEmail,
           phoneVerified: false,
           onboardingCompleted: input.role !== 'athlete',
         },
         otpRequired: true,
-        ...(config.demoMode && smsResult.sandboxCode ? { sandboxOtpCode: smsResult.sandboxCode } : {}),
+        otpChannel: 'email',
+        otpTargetEmail: cleanEmail,
+        ...(config.demoMode && emailResult.sandboxCode ? { sandboxOtpCode: emailResult.sandboxCode } : {}),
       },
       201
     );

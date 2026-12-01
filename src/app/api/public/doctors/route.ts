@@ -1,4 +1,5 @@
-import { getFixedConsultationBreakdown } from '@/lib/adapters/payment';
+import { getAuthContext } from '@/lib/auth/session';
+import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -13,6 +14,23 @@ export async function GET(req: Request) {
 
     const admin = getSupabaseAdmin();
     const nowIso = new Date().toISOString();
+
+    let isStudentViewer = false;
+    try {
+      const auth = await getAuthContext();
+      if (auth?.user.role === 'athlete') {
+        const { data: ap } = await admin
+          .from('athlete_profiles')
+          .select('is_student')
+          .eq('user_id', auth.user.id)
+          .maybeSingle();
+        isStudentViewer = Boolean(ap?.is_student);
+      }
+    } catch {
+      isStudentViewer = false;
+    }
+
+    const viewerPricing = getConsultationBreakdown(isStudentViewer);
 
     const [{ data: docs }, { data: specialties }, { data: slots }, { data: reviews }] = await Promise.all([
       admin
@@ -97,6 +115,8 @@ export async function GET(req: Request) {
         supportsVideo: Boolean(row.supports_video),
         supportsPhysical: Boolean(row.supports_physical),
         consultationFeeFcfa: 10000,
+        studentConsultationFeeFcfa: 5000,
+        applicableFeeFcfa: viewerPricing.grossAmountFcfa,
         verifiedBadge: 'Médecin vérifié',
         availableSlotsCount: docSlots.length,
         nextSlotAt: (docSlots[0]?.starts_at as string) || null,
@@ -106,9 +126,10 @@ export async function GET(req: Request) {
     }
 
     return jsonOk({
-      pricing: getFixedConsultationBreakdown(),
+      pricing: viewerPricing,
+      isStudentViewer,
       disclaimer:
-        'Les profils présentés sont des médecins vérifiés. La plateforme facilite la mise en relation et le suivi sans poser de diagnostic automatique.',
+        'Les profils présentés sont des médecins vérifiés ONMSN. Forfait étudiant à 5 000 FCFA TTC (-50 %) et tarif standard à 10 000 FCFA TTC.',
       doctors,
     });
   } catch (err) {

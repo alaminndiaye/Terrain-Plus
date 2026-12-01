@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Activity,
+  BarChart3,
   Bell,
   Calendar,
+  Compass,
   FolderHeart,
   Home,
   LogOut,
@@ -23,6 +25,8 @@ import {
 } from 'lucide-react';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import type { UserRole, VerificationStatus } from '@/lib/types';
+import { BrandLockup } from '@/components/ui/BrandLockup';
+import { FloatingPillNav, type PillNavItem } from '@/components/ui/FloatingPillNav';
 
 export interface SessionUser {
   id: string;
@@ -37,6 +41,8 @@ export interface SessionUser {
   birthDate: string | null;
   phoneVerified: boolean;
   onboardingCompleted: boolean;
+  isStudent?: boolean;
+  studentInstitution?: string;
 }
 
 interface SessionData {
@@ -91,7 +97,7 @@ export function AppShell({
             return;
           }
           if (requireAuthRole && res.user.role !== requireAuthRole) {
-            router.replace('/');
+            router.replace('/presentation');
           }
         } else if (requireAuthRole) {
           router.replace('/auth');
@@ -114,10 +120,10 @@ export function AppShell({
   const navItems =
     user?.role === 'athlete'
       ? [
-          { href: '/sportif', label: 'Tableau', icon: Home },
-          { href: '/medecins', label: 'Médecins', icon: Search },
+          { href: '/sportif', label: 'Accueil', icon: Home },
+          { href: '/medecins', label: 'Explorer', icon: Compass },
+          { href: '/sportif/suivi', label: 'Statistiques', icon: BarChart3 },
           { href: '/sportif/dossiers', label: 'Consultations', icon: FolderHeart },
-          { href: '/sportif/suivi', label: 'Suivi & Prévention', icon: Activity },
           { href: '/sportif/profil', label: 'Profil', icon: User },
         ]
       : user?.role === 'doctor'
@@ -131,26 +137,65 @@ export function AppShell({
         ]
       : user?.role === 'admin'
       ? [
-          { href: '/admin', label: 'Administration', icon: BarChartIconFallback },
+          { href: '/admin', label: 'Administration', icon: Shield },
           { href: '/medecins', label: 'Annuaire public', icon: Search },
         ]
       : [
-          { href: '/', label: 'Accueil', icon: Home },
-          { href: '/medecins', label: 'Spécialités & Médecins', icon: Search },
+          { href: '/presentation', label: 'Présentation', icon: Home },
+          { href: '/medecins', label: 'Explorer', icon: Compass },
           { href: '/prevention', label: 'Prévention', icon: Activity },
           { href: '/urgence', label: 'Urgences', icon: Shield },
         ];
 
+  const isRouteActive = (href: string) =>
+    pathname === href ||
+    (href !== '/' &&
+      href !== '/presentation' &&
+      href !== '/sportif' &&
+      href !== '/medecin' &&
+      pathname.startsWith(href + '/'));
+
+  const mobilePillItems: PillNavItem[] =
+    user?.role === 'athlete'
+      ? [
+          { href: '/sportif', label: 'Accueil', icon: Home, isActive: pathname === '/sportif' },
+          { href: '/medecins', label: 'Explorer', icon: Compass, isActive: pathname.startsWith('/medecins') },
+          { href: '/sportif/suivi', label: 'Statistiques', icon: BarChart3, isActive: pathname.startsWith('/sportif/suivi') },
+          { href: '/sportif/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/sportif/profil') },
+        ]
+      : user?.role === 'doctor'
+      ? [
+          { href: '/medecin', label: 'Dossiers', icon: Stethoscope, isActive: pathname === '/medecin' || pathname.startsWith('/medecin/dossiers') },
+          { href: '/medecin/agenda', label: 'Agenda', icon: Calendar, isActive: pathname.startsWith('/medecin/agenda') },
+          { href: '/medecin/forum', label: 'Forum', icon: Users, isActive: pathname.startsWith('/medecin/forum') },
+          { href: '/medecin/revenus', label: 'Revenus', icon: Wallet, isActive: pathname.startsWith('/medecin/revenus') },
+        ]
+      : user?.role === 'admin'
+      ? [
+          { href: '/admin', label: 'Accueil', icon: Shield, isActive: pathname.startsWith('/admin') },
+          { href: '/medecins', label: 'Explorer', icon: Compass, isActive: pathname.startsWith('/medecins') },
+          { href: '/prevention', label: 'Prévention', icon: Activity, isActive: pathname.startsWith('/prevention') },
+          { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
+        ]
+      : [
+          { href: '/presentation', label: 'Accueil', icon: Home, isActive: pathname === '/presentation' || pathname === '/' },
+          { href: '/medecins', label: 'Explorer', icon: Compass, isActive: pathname.startsWith('/medecins') },
+          { href: '/prevention', label: 'Prévention', icon: BarChart3, isActive: pathname.startsWith('/prevention') },
+          { href: '/auth', label: 'Connexion', icon: User, isActive: pathname.startsWith('/auth') },
+        ];
+
   const portalSubtitle =
     user?.role === 'athlete'
-      ? 'Espace Sportif · 18+'
+      ? user.isStudent
+        ? 'Sportif Étudiant · 5 000 FCFA'
+        : 'Espace Sportif · 18+'
       : user?.role === 'doctor'
       ? session?.doctorVerificationStatus === 'verified'
-        ? 'Espace Médecin · Vérifié'
+        ? 'Espace Médecin · Vérifié ONMSN'
         : 'Espace Médecin · Vérification'
       : user?.role === 'admin'
       ? 'Administration & Gouvernance'
-      : 'Terrain+ Santé Sportive';
+      : 'Santé Sportive Sénégal';
 
   const portalHomeHref =
     user?.role === 'athlete'
@@ -159,7 +204,7 @@ export function AppShell({
       ? '/medecin'
       : user?.role === 'admin'
       ? '/admin'
-      : '/';
+      : '/presentation';
 
   async function openNotifications() {
     setNotifOpen((prev) => !prev);
@@ -181,31 +226,33 @@ export function AppShell({
       doctorVerificationStatus: null,
       demoMode: Boolean(session?.demoMode),
     });
-    router.push('/');
+    router.push('/presentation');
     router.refresh();
   }
 
   const notifPopover = notifOpen ? (
-    <div className="w-80 bg-white text-[#063725] rounded-2xl shadow-lg border border-[#D5E2DA] p-3.5 z-50">
-      <div className="flex items-center justify-between mb-2 pb-2 border-b border-[#E2EBE5]">
-        <span className="font-bold text-xs uppercase tracking-wider text-[#063725]">Notifications (neutres)</span>
+    <div className="w-80 tp-glass-strong rounded-[var(--tp-radius-card)] p-4 z-50 text-[var(--tp-text-primary)]">
+      <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-[var(--tp-divider)]">
+        <span className="font-bold text-xs uppercase tracking-wider text-[var(--tp-accent-cyan)]">
+          Notifications (neutres)
+        </span>
         <button
           type="button"
           onClick={() => setNotifOpen(false)}
-          className="text-xs text-[#5B7064] hover:text-[#063725]"
+          className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] min-h-[32px] px-2"
         >
           Fermer
         </button>
       </div>
       {notifications.length === 0 ? (
-        <p className="text-xs text-[#5B7064] py-2">Aucune notification récente.</p>
+        <p className="text-xs text-[var(--tp-text-secondary)] py-2">Aucune notification récente.</p>
       ) : (
-        <ul className="space-y-2 max-h-64 overflow-y-auto">
+        <ul className="space-y-2.5 max-h-64 overflow-y-auto">
           {notifications.map((n) => (
-            <li key={n.id} className="text-xs border-b border-[#E2EBE5] pb-2 last:border-b-0">
-              <p className="font-semibold text-[#063725]">{n.title}</p>
-              <p className="text-[#475E52]">{n.body}</p>
-              <span className="text-[11px] text-[#5B7064]">{formatDateTimeFr(n.created_at)}</span>
+            <li key={n.id} className="text-xs border-b border-[var(--tp-divider)] pb-2 last:border-b-0">
+              <p className="font-semibold text-[var(--tp-text-primary)]">{n.title}</p>
+              <p className="text-[var(--tp-text-secondary)] mt-0.5">{n.body}</p>
+              <span className="text-[11px] text-[var(--tp-text-muted)]">{formatDateTimeFr(n.created_at)}</span>
             </li>
           ))}
         </ul>
@@ -213,75 +260,64 @@ export function AppShell({
     </div>
   ) : null;
 
-  // Detached Left Sidebar Layout for Authenticated Workspaces (Athlete / Doctor / Admin) matching 9e714be
   if (isPortalRoute) {
     return (
-      <div className="min-h-screen obsidian-ambient text-[#063725] flex flex-col md:flex-row pb-16 md:pb-0">
-        {/* Desktop & Tablet Detached Sidebar */}
-        <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-screen md:overflow-y-auto border-r border-[#D5E2DA] bg-white">
-          <div className="p-5 border-b border-[#E2EBE5]">
-            <Link href="/" className="inline-flex items-center">
-              <img
-                src="/brand/terrain-logo.png"
-                alt="Terrain+"
-                className="h-9 w-auto max-w-[165px] object-contain shrink-0"
-              />
+      <div className="min-h-screen tp-ambient flex flex-col md:flex-row pb-24 md:pb-0">
+        <aside className="hidden md:flex md:w-64 lg:w-72 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-screen md:overflow-y-auto border-r border-[var(--tp-glass-border)] bg-[var(--tp-glass-bg-strong)] backdrop-blur-xl">
+          <div className="p-5 border-b border-[var(--tp-divider)]">
+            <Link href="/presentation" className="inline-flex items-center">
+              <BrandLockup size="md" subtitle={portalSubtitle} />
             </Link>
-            <div className="mt-2.5 text-xs font-semibold text-[#0D6E46]">{portalSubtitle}</div>
             {user && (
-              <div className="mt-0.5 font-mono text-[11px] font-medium text-[#5B7064] truncate">
+              <div className="mt-3 tp-glass-subtle px-3 py-2 font-mono text-[11px] font-medium text-[var(--tp-text-secondary)] truncate">
                 {user.fullName} · {user.city || 'Sénégal'}
+                {user.isStudent ? ' · Étudiant' : ''}
               </div>
             )}
           </div>
 
-          <nav className="flex-1 p-3 space-y-1">
+          <nav className="flex-1 p-3.5 space-y-1.5" aria-label="Menu espace personnel">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active =
-                pathname === item.href ||
-                (item.href !== '/' &&
-                  item.href !== '/sportif' &&
-                  item.href !== '/medecin' &&
-                  pathname.startsWith(item.href + '/'));
+              const active = isRouteActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm min-h-[44px] transition-colors ${
+                  className={`w-full flex items-center gap-3 rounded-[var(--tp-radius-pill)] px-4 py-2.5 text-sm min-h-[44px] transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#0D6E46] text-white font-bold shadow-[0_6px_18px_rgba(13,110,70,0.20)]'
-                      : 'font-medium text-[#3D5246] hover:bg-[#ECF7F1] hover:text-[#063725]'
+                      ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] font-bold shadow-[var(--tp-shadow-halo)]'
+                      : 'font-medium text-[var(--tp-text-secondary)] hover:bg-[var(--tp-glass-bg-hover)] hover:text-[var(--tp-text-primary)]'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[var(--tp-accent-cyan)]' : ''}`} />
                   <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
           </nav>
 
-          <div className="p-4 border-t border-[#E2EBE5] space-y-2.5">
+          <div className="p-4 border-t border-[var(--tp-divider)] space-y-2.5">
             {user && (
               <div className="relative">
                 <button
                   type="button"
                   onClick={openNotifications}
-                  className="w-full inline-flex items-center justify-between gap-2 rounded-xl border border-[#D5E2DA] bg-[#F1F6F3] px-3 py-2 text-xs font-semibold text-[#063725] hover:bg-[#E7F1EC] min-h-[40px]"
+                  className="w-full inline-flex items-center justify-between gap-2 tp-btn-ghost px-4 py-2.5 text-xs min-h-[44px] cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Bell className="h-4 w-4 text-[#0D6E46]" />
+                    <Bell className="h-4 w-4 text-[var(--tp-accent-cyan)]" />
                     <span>Notifications</span>
                   </span>
                 </button>
-                {notifPopover && <div className="fixed left-64 bottom-16 ml-2 z-50">{notifPopover}</div>}
+                {notifPopover && <div className="fixed left-64 lg:left-72 bottom-20 ml-2 z-50">{notifPopover}</div>}
               </div>
             )}
 
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#C3D6CA] bg-white px-3 py-2 text-xs font-semibold text-[#3D5246] hover:bg-[#F1F6F3] hover:text-[#063725] min-h-[40px] transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 tp-btn-ghost px-4 py-2.5 text-xs min-h-[44px] cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
               <span>Déconnexion</span>
@@ -289,31 +325,30 @@ export function AppShell({
           </div>
         </aside>
 
-        {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col">
           {session?.demoMode && (
-            <div className="bg-[#063725] text-[#FBBF24] text-xs px-4 py-1.5 flex items-center justify-between">
-              <span>Terrain+ · Mode démonstration (OTP SMS &amp; paiement 10 000 FCFA sandbox) · 18+</span>
-              <span className="hidden sm:inline font-semibold text-white">Sénégal</span>
+            <div className="border-b border-[var(--tp-divider)] bg-[var(--tp-glass-bg-strong)] text-[var(--tp-accent-cyan)] text-xs px-4 py-1.5 flex items-center justify-between">
+              <span className="truncate">
+                Terrain+ Sénégal · Standard 10 000 FCFA · Forfait Étudiant 5 000 FCFA · Wave &amp; Orange Money sandbox
+              </span>
+              <span className="hidden sm:inline font-semibold text-[var(--tp-text-primary)] shrink-0">Sénégal · 18+</span>
             </div>
           )}
 
-          {/* Mobile Header + Hamburger Drawer */}
-          <header className="md:hidden sticky top-0 z-30 border-b border-[#D5E2DA] bg-white">
-            <div className="flex items-center justify-between gap-3 px-4 h-[56px]">
+          <header className="md:hidden sticky top-0 z-30 border-b border-[var(--tp-glass-border)] bg-[var(--tp-glass-bg-strong)] backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2 px-4 h-14">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen((prev) => !prev)}
                   aria-label="Menu"
-                  className="p-2 rounded-xl border border-[#C3D6CA] bg-white text-[#063725] hover:bg-[#F1F6F3] min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+                  className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)] shrink-0"
                 >
                   {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
-                <Link href="/" className="shrink-0">
-                  <img src="/brand/terrain-logo.png" alt="Terrain+" className="h-7 w-auto object-contain" />
+                <Link href="/presentation" className="shrink-0">
+                  <BrandLockup size="sm" />
                 </Link>
-                <span className="text-xs font-semibold text-[#0D6E46] truncate">· {user?.firstName || 'Espace'}</span>
               </div>
               <div className="flex items-center gap-1.5 relative">
                 {user && (
@@ -321,9 +356,9 @@ export function AppShell({
                     type="button"
                     onClick={openNotifications}
                     aria-label="Notifications"
-                    className="p-2 rounded-xl border border-[#D5E2DA] bg-[#F1F6F3] text-[#063725]"
+                    className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)]"
                   >
-                    <Bell className="h-4 w-4" />
+                    <Bell className="w-4 h-4" />
                   </button>
                 )}
                 {notifPopover && <div className="absolute right-0 top-12 z-50">{notifPopover}</div>}
@@ -331,25 +366,27 @@ export function AppShell({
                   type="button"
                   onClick={handleLogout}
                   aria-label="Déconnexion"
-                  className="p-2 text-[#3D5246] hover:text-[#063725]"
+                  className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             {mobileMenuOpen && (
-              <nav className="border-t border-[#E2EBE5] bg-white px-4 py-3 space-y-1">
+              <nav className="border-t border-[var(--tp-divider)] bg-[var(--tp-glass-bg-strong)] px-4 py-3 space-y-1.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const active = pathname === item.href;
+                  const active = isRouteActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
-                        active ? 'bg-[#0D6E46] text-white font-bold' : 'text-[#3D5246] hover:bg-[#ECF7F1]'
+                      className={`flex items-center gap-3 rounded-[var(--tp-radius-pill)] px-4 py-2.5 text-sm min-h-[44px] ${
+                        active
+                          ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] font-bold'
+                          : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-glass-bg-hover)]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -361,98 +398,81 @@ export function AppShell({
             )}
           </header>
 
-          <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">{children}</main>
+          <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">{children}</main>
 
-          <footer className="hidden md:flex border-t border-[#D5E2DA] bg-white px-6 py-4 flex-wrap items-center justify-between gap-3 text-xs text-[#5B7064]">
+          <footer className="hidden md:flex border-t border-[var(--tp-divider)] bg-[var(--tp-glass-bg-subtle)] px-6 py-4 flex-wrap items-center justify-between gap-3 text-xs text-[var(--tp-text-secondary)]">
             <span>
-              <strong className="text-[#063725]">terrainplus.sn</strong> · Suivi médical sportif régulier (18+ uniquement)
+              <strong className="text-[var(--tp-text-primary)]">terrainplus.sn</strong> · Médecine du sport &amp; suivi universitaire (18+)
             </span>
-            <div className="flex items-center gap-4 font-medium">
-              <Link href="/prevention" className="text-[#3D5246] hover:text-[#0D6E46] underline underline-offset-4">
+            <div className="flex items-center gap-5 font-medium">
+              <Link href="/prevention" className="hover:text-[var(--tp-accent-cyan)] transition-colors">
                 Prévention
               </Link>
-              <Link href="/urgence" className="text-red-700 hover:underline font-semibold">
-                Consignes Urgences
+              <Link href="/urgence" className="text-[var(--tp-status-danger-text)] hover:underline font-semibold">
+                Urgences 1515 / 18
               </Link>
             </div>
           </footer>
         </div>
 
-        {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#D5E2DA] flex justify-around py-1.5">
-          {navItems.slice(0, 5).map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[11px] ${
-                  active ? 'text-[#0D6E46] font-bold' : 'text-[#5B7064] font-medium'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[68px]">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <FloatingPillNav items={mobilePillItems} />
       </div>
     );
   }
 
-  // Public Top Bar Layout matching 9e714be:PublicLanding
   return (
-    <div className="min-h-screen obsidian-ambient text-[#063725] flex flex-col pb-16 md:pb-0">
+    <div className="min-h-screen tp-ambient flex flex-col pb-24 md:pb-0">
       {session?.demoMode && (
-        <div className="bg-[#063725] text-[#FBBF24] text-xs px-4 py-1.5 flex items-center justify-between">
-          <span>Terrain+ · Mode démonstration (paiements 10 000 FCFA et OTP SMS sandbox) · 18+ uniquement</span>
-          <span className="hidden sm:inline font-semibold text-white">Sénégal</span>
+        <div className="border-b border-[var(--tp-divider)] bg-[var(--tp-glass-bg-strong)] text-[var(--tp-accent-cyan)] text-xs px-4 py-1.5 flex items-center justify-between">
+          <span className="truncate">
+            Terrain+ Sénégal · Standard 10 000 FCFA · Forfait Étudiant 5 000 FCFA (-50 %) · Wave &amp; Orange Money sandbox
+          </span>
+          <span className="hidden sm:inline font-semibold text-[var(--tp-text-primary)] shrink-0">Sénégal · 18+</span>
         </div>
       )}
 
-      <header className="sticky top-0 z-30 bg-white text-[#063725] border-b border-[#D5E2DA]">
+      <header className="sticky top-0 z-30 border-b border-[var(--tp-glass-border)] bg-[var(--tp-glass-bg-strong)] backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Terrain+ Accueil">
-            <img src="/brand/terrain-logo.png" alt="Terrain+" className="h-8 sm:h-9 w-auto object-contain" />
+          <Link href="/presentation" className="flex items-center shrink-0" aria-label="Terrain+ Présentation">
+            <BrandLockup size="sm" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#3D5246]">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--tp-text-secondary)]">
             <Link
-              href="/"
-              className={`hover:text-[#063725] transition-colors whitespace-nowrap ${
-                pathname === '/' ? 'text-[#0D6E46] font-bold' : ''
+              href="/presentation"
+              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
+                pathname === '/presentation' ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
               }`}
             >
-              Accueil
+              Présentation
             </Link>
             <Link
               href="/medecins"
-              className={`hover:text-[#063725] transition-colors whitespace-nowrap ${
-                pathname.startsWith('/medecins') ? 'text-[#0D6E46] font-bold' : ''
+              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
+                pathname.startsWith('/medecins') ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
               }`}
             >
               Spécialités &amp; Médecins
             </Link>
             <Link
               href="/prevention"
-              className={`hover:text-[#063725] transition-colors whitespace-nowrap ${
-                pathname.startsWith('/prevention') ? 'text-[#0D6E46] font-bold' : ''
+              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
+                pathname.startsWith('/prevention') ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
               }`}
             >
               Prévention
             </Link>
             <Link
               href="/urgence"
-              className={`hover:text-red-700 transition-colors whitespace-nowrap ${
-                pathname.startsWith('/urgence') ? 'text-red-700 font-bold' : ''
+              className={`hover:text-[var(--tp-status-danger-text)] transition-colors whitespace-nowrap shrink-0 ${
+                pathname.startsWith('/urgence') ? 'text-[var(--tp-status-danger-text)] font-bold' : ''
               }`}
             >
               Urgences
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {user ? (
               <>
                 <div className="relative">
@@ -460,7 +480,7 @@ export function AppShell({
                     type="button"
                     onClick={openNotifications}
                     aria-label="Notifications"
-                    className="p-2 rounded-full bg-[#F1F6F3] hover:bg-[#E2EBE5] border border-[#D5E2DA] text-[#063725] transition"
+                    className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)]"
                   >
                     <Bell className="w-4 h-4" />
                   </button>
@@ -468,7 +488,7 @@ export function AppShell({
                 </div>
                 <Link
                   href={portalHomeHref}
-                  className="rounded-full bg-[#0D6E46] px-4 py-2 text-xs font-bold text-white hover:bg-[#095637] transition whitespace-nowrap"
+                  className="tp-btn-primary px-4 py-2 text-xs font-bold min-h-[44px] inline-flex items-center whitespace-nowrap"
                 >
                   Mon espace ({user.firstName})
                 </Link>
@@ -476,7 +496,7 @@ export function AppShell({
                   type="button"
                   onClick={handleLogout}
                   aria-label="Déconnexion"
-                  className="rounded-full border border-[#C3D6CA] bg-white p-2 text-[#3D5246] hover:bg-[#F1F6F3]"
+                  className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -485,15 +505,15 @@ export function AppShell({
               <>
                 <Link
                   href="/auth?tab=login"
-                  className="rounded-full border border-[#C3D6CA] bg-white px-4 py-2 text-xs font-semibold text-[#063725] hover:bg-[#F1F6F3] transition min-h-[38px] inline-flex items-center"
+                  className="tp-btn-ghost px-4 py-2 text-xs font-semibold min-h-[44px] inline-flex items-center whitespace-nowrap"
                 >
-                  Se connecter
+                  Connexion
                 </Link>
                 <Link
                   href="/auth?tab=register"
-                  className="rounded-full bg-[#0D6E46] px-4 sm:px-5 py-2 text-xs font-bold text-white hover:bg-[#095637] transition min-h-[38px] inline-flex items-center shadow-sm"
+                  className="tp-btn-primary px-4 sm:px-5 py-2 text-xs font-bold min-h-[44px] inline-flex items-center whitespace-nowrap"
                 >
-                  S’inscrire
+                  Rejoindre
                 </Link>
               </>
             )}
@@ -501,39 +521,40 @@ export function AppShell({
         </div>
       </header>
 
-      <main className={fullBleedMain ? 'flex-1 w-full' : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6'}>
+      <main className={fullBleedMain ? 'flex-1 w-full' : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8'}>
         {children}
       </main>
 
-      <footer className="border-t border-[#D5E2DA] bg-white py-7">
+      <footer className="border-t border-[var(--tp-divider)] bg-[var(--tp-glass-bg-subtle)] py-8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#475E52]">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--tp-text-secondary)]">
             <div className="flex flex-wrap items-center gap-3">
-              <img src="/brand/terrain-logo.png" alt="Terrain+" className="h-7 w-auto object-contain shrink-0" />
-              <span>Suivi médical sportif régulier · Adultes 18+ uniquement · Sénégal</span>
+              <BrandLockup size="sm" />
+              <span>Suivi médical sportif &amp; forfait étudiant 5 000 FCFA · Adultes 18+ · Sénégal</span>
             </div>
-            <span className="font-mono text-[#0D6E46] font-semibold">terrainplus.sn</span>
+            <span className="font-mono text-[var(--tp-accent-cyan)] font-semibold">terrainplus.sn</span>
           </div>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[#E2EBE5] pt-4 text-xs">
-            <div className="flex flex-wrap gap-4">
-              <Link href="/medecins" className="text-[#3D5246] hover:text-[#0D6E46] underline underline-offset-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-[var(--tp-divider)] pt-4 text-xs">
+            <div className="flex flex-wrap gap-5">
+              <Link href="/presentation" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+                Présentation plateforme
+              </Link>
+              <Link href="/medecins" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
                 Annuaire des médecins vérifiés
               </Link>
-              <Link href="/prevention" className="text-[#3D5246] hover:text-[#0D6E46] underline underline-offset-4">
+              <Link href="/prevention" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
                 Bibliothèque Prévention
               </Link>
-              <Link href="/urgence" className="text-red-700 hover:underline font-semibold">
-                Consignes Urgences
+              <Link href="/urgence" className="text-[var(--tp-status-danger-text)] hover:underline font-semibold">
+                Urgences 1515 / 18
               </Link>
             </div>
-            <span className="text-[#5B7064]">Ne génère aucun diagnostic automatisé ni avis d’aptitude.</span>
+            <span className="text-[var(--tp-text-muted)]">Ne génère aucun diagnostic automatisé ni avis d’aptitude.</span>
           </div>
         </div>
       </footer>
+
+      <FloatingPillNav items={mobilePillItems} />
     </div>
   );
-}
-
-function BarChartIconFallback({ className }: { className?: string }) {
-  return <Shield className={className} />;
 }

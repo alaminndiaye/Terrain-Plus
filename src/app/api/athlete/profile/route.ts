@@ -13,6 +13,10 @@ const updateSchema = z.object({
   primarySport: z.string().trim().min(2).optional(),
   practiceLevel: z.enum(['loisir', 'scolaire_universitaire', 'club', 'competition']).optional(),
   weeklyFrequency: z.string().trim().max(80).optional(),
+  isStudent: z.boolean().optional(),
+  studentInstitution: z.string().trim().max(160).optional(),
+  studentEmail: z.string().trim().email('Adresse e-mail étudiante invalide.').optional().or(z.literal('')),
+  studentCardNumber: z.string().trim().max(160).optional(),
   heightCm: z.number().int().min(120).max(240).nullable().optional(),
   weightKg: z.number().min(35).max(200).nullable().optional(),
   dominantSide: z.string().trim().max(30).nullable().optional(),
@@ -49,6 +53,10 @@ export async function GET() {
             primarySport: ap.primary_sport,
             practiceLevel: ap.practice_level,
             weeklyFrequency: ap.weekly_frequency,
+            isStudent: Boolean(ap.is_student),
+            studentInstitution: ap.student_institution || '',
+            studentEmail: ap.student_card_number || auth.user.email || '',
+            studentCardNumber: ap.student_card_number || '',
             heightCm: ap.height_cm,
             weightKg: ap.weight_kg,
             dominantSide: ap.dominant_side,
@@ -101,12 +109,46 @@ export async function PUT(req: Request) {
       .eq('user_id', auth.user.id)
       .maybeSingle();
 
+    const nextIsStudent =
+      input.isStudent !== undefined ? input.isStudent : Boolean(existing?.is_student);
+    const nextInstitution =
+      input.studentInstitution !== undefined
+        ? input.studentInstitution
+        : String(existing?.student_institution || '');
+    const nextStudentEmail = (
+      input.studentEmail !== undefined
+        ? input.studentEmail
+        : input.studentCardNumber !== undefined
+        ? input.studentCardNumber
+        : String(existing?.student_card_number || auth.user.email || '')
+    )
+      .trim()
+      .toLowerCase();
+
+    if (nextIsStudent && nextInstitution.trim().length < 2) {
+      throw new AppError(
+        400,
+        'STUDENT_INSTITUTION_REQUIRED',
+        'Précisez votre université ou établissement supérieur pour activer le forfait étudiant (5 000 FCFA).'
+      );
+    }
+    if (nextIsStudent && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextStudentEmail)) {
+      throw new AppError(
+        400,
+        'STUDENT_EMAIL_REQUIRED',
+        'Une adresse e-mail étudiante valide est obligatoire pour activer le forfait étudiant (5 000 FCFA).'
+      );
+    }
+
     await admin.from('athlete_profiles').upsert({
       user_id: auth.user.id,
       sports_json: input.sports ?? existing?.sports_json ?? [],
       primary_sport: input.primarySport ?? existing?.primary_sport ?? 'football',
       practice_level: input.practiceLevel ?? existing?.practice_level ?? 'loisir',
       weekly_frequency: input.weeklyFrequency ?? existing?.weekly_frequency ?? '',
+      is_student: nextIsStudent,
+      student_institution: nextIsStudent ? nextInstitution.trim() : '',
+      student_card_number: nextIsStudent ? nextStudentEmail : '',
       height_cm: input.heightCm !== undefined ? input.heightCm : (existing?.height_cm ?? null),
       weight_kg: input.weightKg !== undefined ? input.weightKg : (existing?.weight_kg ?? null),
       dominant_side: input.dominantSide !== undefined ? input.dominantSide : (existing?.dominant_side ?? null),
@@ -123,7 +165,7 @@ export async function PUT(req: Request) {
       updated_at: nowIso,
     });
 
-    return jsonOk({ ok: true, updatedAt: nowIso });
+    return jsonOk({ ok: true, updatedAt: nowIso, isStudent: nextIsStudent });
   } catch (err) {
     return jsonError(err);
   }

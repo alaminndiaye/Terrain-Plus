@@ -1,12 +1,27 @@
 import { getAppConfig } from '@/lib/config';
 import { getAuthContext } from '@/lib/auth/session';
 import { jsonError, jsonOk } from '@/lib/http/errors';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export async function GET() {
   try {
     const auth = await getAuthContext();
     const config = getAppConfig();
+
+    let isStudent = false;
+    let studentInstitution = '';
+    if (auth?.user.role === 'athlete') {
+      const admin = getSupabaseAdmin();
+      const { data: ap } = await admin
+        .from('athlete_profiles')
+        .select('is_student, student_institution')
+        .eq('user_id', auth.user.id)
+        .maybeSingle();
+      isStudent = Boolean(ap?.is_student);
+      studentInstitution = String(ap?.student_institution || '');
+    }
+
     return jsonOk({
       authenticated: Boolean(auth),
       user: auth
@@ -23,6 +38,8 @@ export async function GET() {
             birthDate: auth.user.birth_date,
             phoneVerified: auth.user.phone_verified,
             onboardingCompleted: auth.user.onboarding_completed,
+            isStudent,
+            studentInstitution,
           }
         : null,
       doctorVerificationStatus: auth?.doctorVerificationStatus ?? null,

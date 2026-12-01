@@ -1,11 +1,54 @@
+import { getAppConfig } from '@/lib/config';
 import { jsonOk } from '@/lib/http/errors';
+import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export async function GET() {
+  const config = getAppConfig();
+  const hasSupabaseUrl = Boolean(config.supabaseUrl);
+  const hasAnonKey = Boolean(config.supabaseAnonKey);
+  const hasServiceKey = Boolean(config.supabaseServiceRoleKey);
+
+  let databaseMode: 'supabase' | 'sandbox_memory' = 'sandbox_memory';
+  let databaseConnected = false;
+  let databaseError: string | null = null;
+  let specialtiesCount = 0;
+
+  const admin = getSupabaseAdmin();
+  if (hasSupabaseUrl && hasServiceKey) {
+    databaseMode = 'supabase';
+    try {
+      const { count, error } = await admin
+        .from('specialties')
+        .select('id', { count: 'exact', head: true });
+      if (error) {
+        databaseError = `${error.code || 'SUPABASE_ERROR'}: ${error.message}`;
+      } else {
+        databaseConnected = true;
+        specialtiesCount = count ?? 0;
+      }
+    } catch (err) {
+      databaseError = err instanceof Error ? err.message : 'Erreur de connexion Supabase';
+    }
+  } else {
+    const { count } = await admin
+      .from('specialties')
+      .select('id', { count: 'exact', head: true });
+    databaseConnected = true;
+    specialtiesCount = count ?? 0;
+  }
+
   return jsonOk({
     ok: true,
     service: 'terrain-plus',
-    hasSupabaseUrl: Boolean((process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim()),
-    hasServiceKey: Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()),
-    demoMode: (process.env.DEMO_MODE ?? 'true').toLowerCase() === 'true',
+    databaseMode,
+    databaseConnected,
+    databaseError,
+    specialtiesCount,
+    hasSupabaseUrl,
+    hasAnonKey,
+    hasServiceKey,
+    smsAdapter: config.smsAdapter,
+    paymentAdapter: config.paymentAdapter,
+    demoMode: config.demoMode,
   });
 }

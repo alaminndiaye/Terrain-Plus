@@ -7,6 +7,9 @@ import { Calendar, Lock, Send, Star, Video } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MediaUploader } from '@/components/MediaUploader';
 import { VideoCallRoom } from '@/components/VideoCallRoom';
+import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -168,47 +171,41 @@ export default function AthleteCaseDetailPage() {
   return (
     <AppShell requireAuthRole="athlete">
       {!c ? (
-        <p className="text-sm text-[#475E52]">{error || 'Chargement de la consultation...'}</p>
+        <GlassCard className="text-sm text-[var(--tp-text-secondary)]">
+          {error || 'Chargement de la consultation...'}
+        </GlassCard>
       ) : (
         <div className="max-w-4xl mx-auto space-y-5">
-          <section className="obsidian-card rounded-2xl p-6 border-l-4 border-l-[#0D6E46] flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="text-xs font-semibold bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] px-2.5 py-0.5 rounded-full">
-                {c.status}
-              </span>
-              <h1 className="font-display text-2xl font-bold text-[#063725] mt-2">{c.doctor.publicName}</h1>
-              <p className="text-sm text-[#475E52]">
-                {c.doctor.specialtyName} · Dossier {c.reference}
-              </p>
-            </div>
-            {c.paymentUnlocked && c.canMessage && (
-              <button
-                type="button"
-                onClick={() => setShowVideo((v) => !v)}
-                className="px-4 py-2.5 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white font-semibold text-sm flex items-center gap-2 transition"
-              >
-                <Video className="w-4 h-4 text-[#FBBF24]" />
-                {showVideo ? 'Masquer la visio' : 'Démarrer / Rejoindre Visio'}
-              </button>
-            )}
-          </section>
+          <PageHeader
+            eyebrow={`${c.doctor.specialtyName} · Dossier ${c.reference} · ${c.status}`}
+            title={c.doctor.publicName}
+            backHref="/sportif/dossiers"
+            rightSlot={
+              c.paymentUnlocked && c.canMessage ? (
+                <GlassButton type="button" variant="secondary" size="md" onClick={() => setShowVideo((v) => !v)}>
+                  <Video className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+                  <span>{showVideo ? 'Masquer la visio' : 'Démarrer / Rejoindre Visio'}</span>
+                </GlassButton>
+              ) : undefined
+            }
+          />
 
-          {error && <div className="bg-red-50 border border-red-200 text-red-900 rounded-xl p-3 text-sm">{error}</div>}
+          {error && <div className="tp-badge-danger rounded-[var(--tp-radius-inner)] p-3.5 text-sm">{error}</div>}
 
           {!c.paymentUnlocked && (
-            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <GlassCard variant="elevated" className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-bold text-amber-950 flex items-center gap-2">
+                <p className="font-bold text-[var(--tp-status-warning-text)] flex items-center gap-2">
                   <Lock className="w-4 h-4" /> Consultation verrouillée avant paiement
                 </p>
-                <p className="text-xs text-amber-900">
+                <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
                   Réglez les 10 000 FCFA pour discuter, partager images/vidéos et fixer votre RDV.
                 </p>
               </div>
-              <Link href={`/sportif/paiement/${c.id}`} className="px-4 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition">
+              <GlassLinkButton href={`/sportif/paiement/${c.id}`} variant="primary" size="sm">
                 Payer 10 000 FCFA
-              </Link>
-            </div>
+              </GlassLinkButton>
+            </GlassCard>
           )}
 
           {showVideo && c.paymentUnlocked && (
@@ -221,116 +218,108 @@ export default function AthleteCaseDetailPage() {
           )}
 
           {/* Consentement partage tendances */}
-          <section className="obsidian-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-[#063725]">
+          <GlassCard as="section" padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[var(--tp-text-primary)]">
               <strong>Partage de vos tendances d’entraînement (Suivi &amp; Prévention) :</strong>{' '}
-              <span className="text-[#475E52]">
+              <span className="text-[var(--tp-text-secondary)]">
                 {c.shareTrainingTrends ? 'Autorisé pour ce médecin' : 'Masqué (privé)'}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={toggleTrendsShare}
-              className="px-3.5 py-1.5 rounded-full border border-[#D5E2DA] hover:bg-[#F1F6F3] text-[#063725] text-xs font-semibold transition"
-            >
+            <GlassButton type="button" onClick={toggleTrendsShare} variant="ghost" size="sm">
               {c.shareTrainingTrends ? 'Révoquer l’accès' : 'Autoriser le partage'}
-            </button>
-          </section>
+            </GlassButton>
+          </GlassCard>
 
           {/* Transfert ou orientation proposée */}
           {pendingRef && (
-            <section className="bg-amber-50 border border-amber-300 rounded-2xl p-5 space-y-3">
-              <h2 className="font-display font-bold text-base text-[#063725]">
+            <GlassCard as="section" variant="elevated" className="space-y-3">
+              <h2 className="font-display font-bold text-base text-[var(--tp-status-warning-text)]">
                 {pendingRef.referralType === 'handoff_transfer'
                   ? 'Transfert proposé vers un confrère (sans frais supplémentaires)'
                   : 'Orientation complémentaire proposée'}
               </h2>
-              <p className="text-sm text-[#063725]">
+              <p className="text-sm text-[var(--tp-text-primary)]">
                 <strong>Médecin destinataire :</strong> {pendingRef.toDoctorName} ({pendingRef.toDoctorSpecialty})
               </p>
-              <p className="text-sm text-[#063725]">
-                <strong>Motif :</strong> {pendingRef.reason}
+              <p className="text-sm text-[var(--tp-text-secondary)]">
+                <strong className="text-[var(--tp-text-primary)]">Motif :</strong> {pendingRef.reason}
               </p>
               {pendingRef.referralType === 'handoff_transfer' && (
-                <p className="text-xs font-semibold text-[#063725] bg-[#ECF7F1] border border-[#C3D6CA] p-3 rounded-xl">
+                <div className="tp-badge-success rounded-[var(--tp-radius-inner)] p-3 text-xs font-semibold">
                   Le médecin initial n’a pas effectué la consultation : si vous acceptez, vos 10 000 FCFA déjà payés
                   sont automatiquement transférés au médecin destinataire sans rien repayer.
-                </p>
+                </div>
               )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => respondReferral(pendingRef.id, 'accepted')}
-                  className="px-4 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition"
-                >
+              <div className="flex flex-wrap gap-2">
+                <GlassButton type="button" variant="primary" size="sm" onClick={() => respondReferral(pendingRef.id, 'accepted')}>
                   Accepter le transfert
-                </button>
-                <button
-                  type="button"
-                  onClick={() => respondReferral(pendingRef.id, 'refused')}
-                  className="px-4 py-2 rounded-full bg-white border border-[#D5E2DA] hover:bg-[#F1F6F3] text-[#063725] text-xs font-semibold transition"
-                >
+                </GlassButton>
+                <GlassButton type="button" variant="ghost" size="sm" onClick={() => respondReferral(pendingRef.id, 'refused')}>
                   Refuser
-                </button>
+                </GlassButton>
               </div>
-            </section>
+            </GlassCard>
           )}
 
           {/* Rendez-vous proposés / confirmés */}
           {data.appointments.length > 0 && (
-            <section className="obsidian-card rounded-2xl p-5 space-y-3">
-              <h2 className="font-display font-bold text-base text-[#063725] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#0D6E46]" /> Rendez-vous du dossier
+            <GlassCard as="section" className="space-y-3">
+              <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)] flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Rendez-vous du dossier
               </h2>
               {data.appointments.map((a) => (
-                <div key={a.id} className="obsidian-inset rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm text-[#063725]">
+                <GlassCard
+                  key={a.id}
+                  variant="subtle"
+                  padding="sm"
+                  className="flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="text-sm text-[var(--tp-text-primary)]">
                     <strong>{a.appointment_type === 'video' ? 'Visio' : 'Cabinet'}</strong> ·{' '}
-                    {formatDateTimeFr(a.starts_at)} · <span className="text-[#475E52]">{a.location_label}</span>
-                    <span className="ml-2 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-[#D5E2DA] text-[#063725]">
+                    <span className="font-mono tabular-nums">{formatDateTimeFr(a.starts_at)}</span> ·{' '}
+                    <span className="text-[var(--tp-text-secondary)]">{a.location_label}</span>
+                    <span className="tp-badge-cyan ml-2 text-xs font-semibold px-2.5 py-0.5">
                       {a.proposal_status}
                     </span>
                   </div>
                   {a.proposal_status === 'proposed' && a.proposed_by !== c.athlete.id && (
                     <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => respondAppointment(a.id, 'confirmed')}
-                        className="px-3.5 py-1.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition"
-                      >
+                      <GlassButton type="button" variant="primary" size="sm" onClick={() => respondAppointment(a.id, 'confirmed')}>
                         Confirmer ce RDV
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => respondAppointment(a.id, 'declined')}
-                        className="px-3.5 py-1.5 rounded-full bg-white border border-[#D5E2DA] hover:bg-[#F1F6F3] text-[#063725] text-xs font-semibold transition"
-                      >
+                      </GlassButton>
+                      <GlassButton type="button" variant="ghost" size="sm" onClick={() => respondAppointment(a.id, 'declined')}>
                         Décliner
-                      </button>
+                      </GlassButton>
                     </div>
                   )}
-                </div>
+                </GlassCard>
               ))}
-            </section>
+            </GlassCard>
           )}
 
           {/* Messagerie privée + Images & Vidéos */}
-          <section className="obsidian-card rounded-2xl p-5 space-y-4">
-            <h2 className="font-display font-bold text-base text-[#063725]">Messagerie privée (texte, images, vidéos)</h2>
-            <div className="space-y-3 max-h-[420px] overflow-y-auto obsidian-inset p-3.5 rounded-xl">
+          <GlassCard as="section" className="space-y-4">
+            <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+              Messagerie privée (texte, images, vidéos)
+            </h2>
+            <div className="space-y-3 max-h-[420px] overflow-y-auto tp-glass-subtle p-4">
               {data.messages.length === 0 ? (
-                <p className="text-xs text-[#5B7064]">Aucun message. Commencez l’échange avec votre médecin.</p>
+                <p className="text-xs text-[var(--tp-text-muted)]">
+                  Aucun message. Commencez l’échange avec votre médecin.
+                </p>
               ) : (
                 data.messages.map((m) => {
                   const mine = m.senderId === c.athlete.id;
                   return (
                     <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                       <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm space-y-2 ${
-                          mine ? 'bg-[#063725] text-white' : 'bg-white border border-[#D5E2DA] text-[#063725]'
+                        className={`max-w-[85%] rounded-[var(--tp-radius-inner)] px-4 py-3 text-sm space-y-2 ${
+                          mine
+                            ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
+                            : 'tp-glass text-[var(--tp-text-primary)]'
                         }`}
                       >
-                        <div className="text-[11px] opacity-80">
+                        <div className="text-[11px] text-[var(--tp-text-secondary)]">
                           {mine ? 'Vous' : c.doctor.publicName} · {formatDateTimeFr(m.createdAt)}
                         </div>
                         <p className="whitespace-pre-wrap">{m.body}</p>
@@ -342,7 +331,7 @@ export default function AthleteCaseDetailPage() {
                                 <button
                                   type="button"
                                   onClick={() => openAttachment(att)}
-                                  className={`text-xs font-bold underline ${mine ? 'text-[#FBBF24]' : 'text-[#0D6E46]'}`}
+                                  className="text-xs font-bold underline text-[var(--tp-accent-cyan)] cursor-pointer"
                                 >
                                   Afficher {att.originalName} ({att.mediaKind})
                                 </button>
@@ -351,7 +340,7 @@ export default function AthleteCaseDetailPage() {
                               ) : loaded.kind === 'video' ? (
                                 <video src={loaded.url} controls className="max-h-64 rounded-lg w-full" />
                               ) : (
-                                <a href={loaded.url} target="_blank" rel="noreferrer" className="underline text-xs font-bold">
+                                <a href={loaded.url} target="_blank" rel="noreferrer" className="underline text-xs font-bold text-[var(--tp-accent-cyan)]">
                                   Ouvrir le PDF ({att.originalName})
                                 </a>
                               )}
@@ -366,7 +355,7 @@ export default function AthleteCaseDetailPage() {
             </div>
 
             {c.canMessage ? (
-              <form onSubmit={sendMessage} className="flex items-center gap-2">
+              <form onSubmit={sendMessage} className="flex flex-wrap items-center gap-2">
                 <MediaUploader
                   caseId={c.id}
                   onUploaded={(msg) =>
@@ -380,42 +369,38 @@ export default function AthleteCaseDetailPage() {
                   value={msgText}
                   onChange={(e) => setMsgText(e.target.value)}
                   placeholder="Écrire au médecin..."
-                  className="flex-1 rounded-xl border border-[#D5E2DA] px-3.5 py-2.5 text-sm"
+                  className="flex-1 min-w-[180px] px-4 py-2.5 text-sm min-h-[44px]"
                 />
-                <button
-                  type="submit"
-                  className="px-4 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold text-sm flex items-center gap-1.5 transition"
-                >
+                <GlassButton type="submit" variant="primary" size="md" aria-label="Envoyer">
                   <Send className="w-4 h-4" />
-                </button>
+                </GlassButton>
               </form>
             ) : (
-              <div className="obsidian-inset rounded-xl p-3 text-xs text-[#475E52] flex flex-wrap items-center justify-between gap-2">
+              <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  Cette consultation est clôturée (lecture seule). Pour un nouveau besoin ou suivi, démarrez une
-                  nouvelle consultation (10 000 FCFA).
+                  Cette consultation est clôturée (lecture seule). Pour un nouveau besoin ou suivi, démarrez une nouvelle consultation (10 000 FCFA).
                 </span>
-                <Link href={`/medecins/${c.doctor.id}`} className="font-bold text-[#0D6E46] hover:underline">
+                <Link href={`/medecins/${c.doctor.id}`} className="font-bold text-[var(--tp-accent-cyan)] hover:underline">
                   Nouvelle consultation →
                 </Link>
-              </div>
+              </GlassCard>
             )}
-          </section>
+          </GlassCard>
 
           {/* Notation & avis après clôture */}
           {c.canReview && (
-            <section className="obsidian-card-glow rounded-2xl p-5 space-y-3">
-              <h2 className="font-display font-bold text-lg text-[#063725] flex items-center gap-2">
-                <Star className="w-5 h-5 text-[#D97706] fill-[#FBBF24]" />
+            <GlassCard as="section" variant="elevated" className="space-y-3">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+                <Star className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
                 Noter votre consultation avec {c.doctor.publicName}
               </h2>
               <form onSubmit={submitReview} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">Note</label>
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Note</label>
                   <select
                     value={rating}
                     onChange={(e) => setRating(Number(e.target.value))}
-                    className="rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm bg-white"
+                    className="px-3.5 py-2 text-sm min-h-[44px]"
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
@@ -425,7 +410,7 @@ export default function AthleteCaseDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
                     Votre avis public (évitez les détails médicaux personnels)
                   </label>
                   <textarea
@@ -433,20 +418,20 @@ export default function AthleteCaseDetailPage() {
                     minLength={5}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm"
+                    className="w-full px-3.5 py-2.5 text-sm"
                   />
                 </div>
-                <button type="submit" className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition">
+                <GlassButton type="submit" variant="primary" size="md">
                   Publier ma note
-                </button>
+                </GlassButton>
               </form>
-            </section>
+            </GlassCard>
           )}
 
           {data.review && (
-            <section className="bg-[#ECF7F1] border border-[#C3D6CA] rounded-2xl p-4 text-sm text-[#063725]">
+            <div className="tp-badge-success rounded-[var(--tp-radius-card)] p-4 text-sm">
               <strong>Votre avis publié ({data.review.rating}/5 ★) :</strong> {data.review.comment}
-            </section>
+            </div>
           )}
         </div>
       )}

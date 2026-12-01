@@ -572,6 +572,7 @@ import { POST as caseMessagePost } from '@/app/api/cases/[id]/messages/route';
 import { POST as attachPreparePost } from '@/app/api/cases/[id]/attachments/prepare/route';
 import { POST as attachCommitPost } from '@/app/api/cases/[id]/attachments/commit/route';
 import { POST as checkoutPost } from '@/app/api/payments/checkout/route';
+import { GET as receiptGet } from '@/app/api/payments/[id]/receipt/route';
 import { POST as webhookPost } from '@/app/api/payments/webhook/route';
 import { POST as completeCasePost } from '@/app/api/cases/[id]/complete/route';
 import { POST as createReferralPost } from '@/app/api/cases/[id]/referrals/route';
@@ -614,13 +615,30 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
       status: 'active',
     });
 
-    // 2. Reject minors and public admin signup
+    // 2. Reject minors, missing email, and public admin signup
+    const missingEmailRes = await registerPost(
+      jsonReq('http://localhost/api/auth/register', 'POST', {
+        role: 'athlete',
+        firstName: 'Sans',
+        lastName: 'Email',
+        phone: '771112232',
+        address: 'Plateau',
+        city: 'Dakar',
+        birthDate: '1996-08-15',
+        password: 'Password123!',
+        acceptTerms: true,
+      })
+    );
+    expect(missingEmailRes.status).toBe(400);
+    expect((await missingEmailRes.json()).error.code).toBe('EMAIL_REQUIRED');
+
     const minorRes = await registerPost(
       jsonReq('http://localhost/api/auth/register', 'POST', {
         role: 'athlete',
         firstName: 'Jeune',
         lastName: 'Sportif',
         phone: '771112233',
+        email: 'jeune.sportif@terrainplus.sn',
         address: 'Plateau',
         city: 'Dakar',
         birthDate: '2011-08-15',
@@ -637,6 +655,7 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
         firstName: 'Hack',
         lastName: 'Admin',
         phone: '771112234',
+        email: 'hack.admin@terrainplus.sn',
         address: 'Dakar',
         city: 'Dakar',
         birthDate: '1990-01-01',
@@ -653,6 +672,7 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
         firstName: 'Mamadou',
         lastName: 'Ndiaye',
         phone: '772223344',
+        email: 'mamadou.ndiaye@terrainplus.sn',
         address: 'Almadies',
         city: 'Dakar',
         birthDate: '1998-03-10',
@@ -664,6 +684,7 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     const athleteRegJson = await athleteRegRes.json();
     const athleteId = athleteRegJson.user.id as string;
     const otp1 = athleteRegJson.sandboxOtpCode as string;
+    expect(athleteRegJson.otpChannel).toBe('email');
     expect(otp1).toMatch(/^\d{6}$/);
 
     // Simulate logged-in unverified athlete attempting onboarding before OTP -> blocked
@@ -1147,5 +1168,144 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     );
     expect(adminAllowedCase.status).toBe(200);
     expect((await adminAllowedCase.json()).accessType).toBe('admin_exceptional_grant');
+  });
+
+  it('applies 5 000 FCFA student pricing (50% discount) end-to-end for registered Senegalese student athletes', async () => {
+    const docId = crypto.randomUUID();
+    ctx.tables.profiles.push({
+      id: docId,
+      role: 'doctor',
+      first_name: 'Cheikh',
+      last_name: 'Fall',
+      full_name: 'Cheikh Fall',
+      phone: '+221779990001',
+      email: 'cheikh@terrainplus.sn',
+      address: 'Plateau',
+      city: 'Dakar',
+      birth_date: '1982-03-20',
+      phone_verified: true,
+      onboarding_completed: true,
+      status: 'active',
+    });
+    ctx.tables.doctor_profiles.push({
+      user_id: docId,
+      specialty_id: ctx.specSportId,
+      order_number: 'ONMSN-999',
+      public_name: 'Dr. Cheikh Fall',
+      city: 'Dakar',
+      facility_name: 'Centre Plateau',
+      supports_video: true,
+      supports_physical: true,
+      consultation_fee_fcfa: 10000,
+      verification_status: 'verified',
+    });
+
+    const missingStudentEmailRes = await registerPost(
+      jsonReq('http://localhost/api/auth/register', 'POST', {
+        role: 'athlete',
+        firstName: 'Fatou',
+        lastName: 'Diop',
+        phone: '778889900',
+        address: 'Cité Lamy',
+        city: 'Thiès',
+        birthDate: '2003-04-12',
+        password: 'Password123!',
+        acceptTerms: true,
+        isStudent: true,
+        studentInstitution: 'UIDT · Université Iba Der Thiam de Thiès',
+      })
+    );
+    expect(missingStudentEmailRes.status).toBe(400);
+    expect((await missingStudentEmailRes.json()).error.code).toBe('STUDENT_EMAIL_REQUIRED');
+
+    const studentRegRes = await registerPost(
+      jsonReq('http://localhost/api/auth/register', 'POST', {
+        role: 'athlete',
+        firstName: 'Fatou',
+        lastName: 'Diop',
+        phone: '778889900',
+        email: 'fatou.diop@univ-thies.sn',
+        address: 'Cité Lamy',
+        city: 'Thiès',
+        birthDate: '2003-04-12',
+        password: 'Password123!',
+        acceptTerms: true,
+        isStudent: true,
+        studentInstitution: 'UIDT · Université Iba Der Thiam de Thiès',
+        studentEmail: 'fatou.diop@univ-thies.sn',
+      })
+    );
+    expect(studentRegRes.status).toBe(201);
+    const studentRegJson = await studentRegRes.json();
+    expect(studentRegJson.otpChannel).toBe('email');
+    const studentId = studentRegJson.user.id as string;
+    ctx.setAuthUser(studentId);
+
+    const otpOk = await verifyOtpPost(
+      jsonReq('http://localhost/api/auth/verify-otp', 'POST', { code: studentRegJson.sandboxOtpCode })
+    );
+    expect(otpOk.status).toBe(200);
+
+    const onbRes = await onboardingPost(
+      jsonReq('http://localhost/api/athlete/onboarding', 'POST', {
+        sports: ['basketball'],
+        primarySport: 'basketball',
+        practiceLevel: 'scolaire_universitaire',
+        weeklyFrequency: '4 séances / semaine',
+        medicalGoal: 'prevention',
+        healthDataConsentAccepted: true,
+      })
+    );
+    expect(onbRes.status).toBe(200);
+    expect((await onbRes.json()).isStudent).toBe(true);
+
+    const caseRes = await createCasePost(
+      jsonReq('http://localhost/api/athlete/cases', 'POST', {
+        doctorId: docId,
+        mode: 'video',
+        initialReason: 'Douleur épaule gauche pendant le championnat universitaire.',
+        healthDataConsentAccepted: true,
+      })
+    );
+    expect(caseRes.status).toBe(201);
+    const caseJson = await caseRes.json();
+    expect(caseJson.case.pricingTier).toBe('student');
+    expect(caseJson.case.amountFcfa).toBe(5000);
+
+    const payRes = await checkoutPost(
+      jsonReq('http://localhost/api/payments/checkout', 'POST', {
+        caseId: caseJson.case.id,
+        paymentChannel: 'wave_sandbox',
+        idempotencyKey: 'idem-student-1',
+      })
+    );
+    expect(payRes.status).toBe(201);
+    const payJson = await payRes.json();
+    expect(payJson.payment.pricing_tier).toBe('student');
+    expect(payJson.payment.gross_amount_fcfa).toBe(5000);
+    expect(payJson.payment.platform_commission_fcfa).toBe(500);
+    expect(payJson.payment.doctor_net_fcfa).toBe(4500);
+
+    const wh = signSandboxWebhook(
+      { eventId: 'evt_student_1', paymentId: payJson.payment.id, outcome: 'succeeded' },
+      'dev-webhook-secret-change-in-production'
+    );
+    const whRes = await webhookPost(
+      new Request('http://localhost/api/payments/webhook', {
+        method: 'POST',
+        headers: { 'x-sandbox-signature': wh.signature },
+        body: wh.rawPayload,
+      })
+    );
+    expect(whRes.status).toBe(200);
+
+    const receiptRes = await receiptGet(new Request(`http://localhost/api/payments/${payJson.payment.id}/receipt`), {
+      params: Promise.resolve({ id: payJson.payment.id }),
+    });
+    expect(receiptRes.status).toBe(200);
+    const receiptJson = await receiptRes.json();
+    expect(receiptJson.receipt.pricingTier).toBe('student');
+    expect(receiptJson.receipt.grossAmountFcfa).toBe(5000);
+    expect(receiptJson.receipt.demoLabel).toContain('5 000 FCFA');
   });
 });

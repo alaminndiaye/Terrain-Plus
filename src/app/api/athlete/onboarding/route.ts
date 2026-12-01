@@ -11,6 +11,10 @@ const onboardingSchema = z.object({
   primarySport: z.string().trim().min(2),
   practiceLevel: z.enum(['loisir', 'scolaire_universitaire', 'club', 'competition']),
   weeklyFrequency: z.string().trim().min(1, 'Précisez votre fréquence hebdomadaire.').max(80),
+  isStudent: z.boolean().optional(),
+  studentInstitution: z.string().trim().max(160).optional(),
+  studentEmail: z.string().trim().email('Adresse e-mail étudiante invalide.').optional().or(z.literal('')),
+  studentCardNumber: z.string().trim().max(160).optional(),
   heightCm: z.number().int().min(120).max(240).nullable().optional(),
   weightKg: z.number().min(35).max(200).nullable().optional(),
   dominantSide: z.string().trim().max(30).nullable().optional(),
@@ -45,12 +49,52 @@ export async function POST(req: Request) {
     const admin = getSupabaseAdmin();
     const nowIso = new Date().toISOString();
 
+    const { data: existing } = await admin
+      .from('athlete_profiles')
+      .select('is_student, student_institution, student_card_number')
+      .eq('user_id', auth.user.id)
+      .maybeSingle();
+
+    const effectiveIsStudent =
+      input.isStudent !== undefined ? input.isStudent : Boolean(existing?.is_student);
+    const effectiveInstitution =
+      input.studentInstitution !== undefined
+        ? input.studentInstitution
+        : String(existing?.student_institution || '');
+    const effectiveStudentEmail = (
+      input.studentEmail !== undefined
+        ? input.studentEmail
+        : input.studentCardNumber !== undefined
+        ? input.studentCardNumber
+        : String(existing?.student_card_number || auth.user.email || '')
+    )
+      .trim()
+      .toLowerCase();
+
+    if (effectiveIsStudent && effectiveInstitution.trim().length < 2) {
+      throw new AppError(
+        400,
+        'STUDENT_INSTITUTION_REQUIRED',
+        'Précisez votre université ou établissement pour bénéficier du forfait étudiant (5 000 FCFA).'
+      );
+    }
+    if (effectiveIsStudent && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveStudentEmail)) {
+      throw new AppError(
+        400,
+        'STUDENT_EMAIL_REQUIRED',
+        'Une adresse e-mail étudiante valide est obligatoire pour activer le forfait étudiant (5 000 FCFA).'
+      );
+    }
+
     await admin.from('athlete_profiles').upsert({
       user_id: auth.user.id,
       sports_json: input.sports,
       primary_sport: input.primarySport,
       practice_level: input.practiceLevel,
       weekly_frequency: input.weeklyFrequency,
+      is_student: effectiveIsStudent,
+      student_institution: effectiveIsStudent ? effectiveInstitution.trim() : '',
+      student_card_number: effectiveIsStudent ? effectiveStudentEmail : '',
       height_cm: input.heightCm ?? null,
       weight_kg: input.weightKg ?? null,
       dominant_side: input.dominantSide ?? null,
@@ -66,7 +110,11 @@ export async function POST(req: Request) {
       consent_type: 'health_data_processing',
       text_version: 'health-onboarding-v1',
       decision: 'accepted',
-      metadata_json: { primarySport: input.primarySport, medicalGoal: input.medicalGoal },
+      metadata_json: {
+        primarySport: input.primarySport,
+        medicalGoal: input.medicalGoal,
+        isStudent: effectiveIsStudent,
+      },
     });
 
     await admin
@@ -86,7 +134,7 @@ export async function POST(req: Request) {
       targetId: auth.user.id,
     });
 
-    return jsonOk({ ok: true, onboardingCompleted: true });
+    return jsonOk({ ok: true, onboardingCompleted: true, isStudent: effectiveIsStudent });
   } catch (err) {
     return jsonError(err);
   }

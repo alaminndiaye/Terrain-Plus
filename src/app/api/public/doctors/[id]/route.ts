@@ -1,5 +1,5 @@
 import { getAuthContext } from '@/lib/auth/session';
-import { getFixedConsultationBreakdown } from '@/lib/adapters/payment';
+import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -46,17 +46,27 @@ export async function GET(
 
     let contactUnlocked = false;
     let unlockedContact: { phone: string; facilityAddress: string } | null = null;
+    let isStudentViewer = false;
 
     const auth = await getAuthContext();
     if (auth?.user.role === 'athlete') {
-      const { data: paidCase } = await admin
-        .from('cases')
-        .select('id')
-        .eq('athlete_id', auth.user.id)
-        .eq('doctor_id', doctorId)
-        .eq('payment_unlocked', true)
-        .limit(1)
-        .maybeSingle();
+      const [{ data: paidCase }, { data: ap }] = await Promise.all([
+        admin
+          .from('cases')
+          .select('id')
+          .eq('athlete_id', auth.user.id)
+          .eq('doctor_id', doctorId)
+          .eq('payment_unlocked', true)
+          .limit(1)
+          .maybeSingle(),
+        admin
+          .from('athlete_profiles')
+          .select('is_student')
+          .eq('user_id', auth.user.id)
+          .maybeSingle(),
+      ]);
+
+      isStudentViewer = Boolean(ap?.is_student);
 
       if (paidCase) {
         contactUnlocked = true;
@@ -66,6 +76,8 @@ export async function GET(
         };
       }
     }
+
+    const pricing = getConsultationBreakdown(isStudentViewer);
 
     const revList = reviews || [];
     const avg = revList.length
@@ -88,6 +100,9 @@ export async function GET(
         supportsVideo: Boolean(doc.supports_video),
         supportsPhysical: Boolean(doc.supports_physical),
         consultationFeeFcfa: 10000,
+        studentConsultationFeeFcfa: 5000,
+        applicableFeeFcfa: pricing.grossAmountFcfa,
+        isStudentViewer,
         verifiedBadge: 'Médecin vérifié',
         verifiedAt: doc.verified_at,
         contactUnlocked,
@@ -96,7 +111,7 @@ export async function GET(
         reviewsCount: revList.length,
         averageRating: avg,
         reviews: revList,
-        pricing: getFixedConsultationBreakdown(),
+        pricing,
       },
     });
   } catch (err) {

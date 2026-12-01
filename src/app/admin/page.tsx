@@ -12,6 +12,9 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
 
 interface OverviewMetrics {
@@ -351,66 +354,83 @@ export default function AdminPortalPage() {
   return (
     <AppShell requireAuthRole="admin">
       <div className="space-y-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46] flex items-center gap-1">
-            <Shield className="w-3.5 h-3.5" /> Gouvernance &amp; Sécurité Terrain+
-          </p>
-          <h1 className="font-display text-2xl font-bold text-[#063725]">Portail Administrateur</h1>
-          <p className="text-xs text-[#475E52] mt-1">
-            Accès strictement cloisonné aux données administratives, vérifications praticiens (SLA 72h), finances (10 %) et modération.
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Gouvernance & Sécurité Terrain+"
+          title="Portail Administrateur"
+          subtitle="Accès strictement cloisonné aux données administratives, vérifications praticiens (SLA 72h), finances (10 %) et modération."
+          rightSlot={
+            <span className="tp-badge-cyan px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5" /> Supervision cloisonnée
+            </span>
+          }
+        />
 
         {/* KPIs */}
         {metrics && (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="p-4 rounded-2xl obsidian-card">
-              <p className="text-xs text-[#5B7064]">Médecins à vérifier</p>
-              <p className="font-display text-2xl font-bold text-[#063725] font-mono tabular-nums">{metrics.pendingVerifications}</p>
+            <GlassCard padding="sm">
+              <p className="text-xs text-[var(--tp-text-muted)]">Médecins à vérifier</p>
+              <p className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
+                {metrics.pendingVerifications}
+              </p>
               {metrics.overdueSla > 0 && (
-                <p className="text-xs text-red-700 font-semibold mt-0.5">{metrics.overdueSla} hors SLA 72h</p>
+                <p className="text-xs text-[var(--tp-status-danger-text)] font-semibold mt-0.5">
+                  {metrics.overdueSla} hors SLA 72h
+                </p>
               )}
-            </div>
-            <div className="p-4 rounded-2xl obsidian-card">
-              <p className="text-xs text-[#5B7064]">Signalements ouverts</p>
-              <p className="font-display text-2xl font-bold text-[#063725] font-mono tabular-nums">
+            </GlassCard>
+            <GlassCard padding="sm">
+              <p className="text-xs text-[var(--tp-text-muted)]">Signalements ouverts</p>
+              <p className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
                 {metrics.openReviewReports + metrics.openForumReports}
               </p>
-              <p className="text-xs text-[#5B7064]">
+              <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
                 {metrics.openReviewReports} avis · {metrics.openForumReports} forum
               </p>
-            </div>
-            <div className="p-4 rounded-2xl obsidian-card">
-              <p className="text-xs text-[#5B7064]">Dossiers sans réponse &gt; 48h</p>
-              <p className="font-display text-2xl font-bold text-[#B45309] font-mono tabular-nums">{metrics.staleCases48h}</p>
-            </div>
-            <div className="p-4 rounded-2xl obsidian-card">
-              <p className="text-xs text-[#5B7064]">Volume brut encaissé</p>
-              <p className="font-display text-xl font-bold text-[#063725] font-mono tabular-nums">{formatFcfa(metrics.grossVolumeFcfa)}</p>
-            </div>
-            <div className="p-4 rounded-2xl obsidian-card">
-              <p className="text-xs text-[#5B7064]">Commission plateforme (10%)</p>
-              <p className="font-display text-xl font-bold text-[#0D6E46] font-mono tabular-nums">{formatFcfa(metrics.commissionVolumeFcfa)}</p>
-            </div>
+            </GlassCard>
+            <GlassCard padding="sm">
+              <p className="text-xs text-[var(--tp-text-muted)]">Dossiers sans réponse &gt; 48h</p>
+              <p className="font-display text-2xl font-extrabold text-[var(--tp-status-warning-text)] font-mono tabular-nums mt-1">
+                {metrics.staleCases48h}
+              </p>
+            </GlassCard>
+            <GlassCard padding="sm">
+              <p className="text-xs text-[var(--tp-text-muted)]">Volume brut encaissé</p>
+              <p className="font-display text-xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums mt-1">
+                {formatFcfa(metrics.grossVolumeFcfa)}
+              </p>
+            </GlassCard>
+            <GlassCard variant="elevated" padding="sm">
+              <p className="text-xs text-[var(--tp-text-secondary)]">Commission plateforme (10%)</p>
+              <p className="font-display text-xl font-extrabold text-[var(--tp-accent-cyan)] font-mono tabular-nums mt-1">
+                {formatFcfa(metrics.commissionVolumeFcfa)}
+              </p>
+            </GlassCard>
           </div>
         )}
 
         {/* Shared optional reason bar for quick admin decisions */}
-        <div className="p-3.5 rounded-2xl obsidian-card flex flex-col sm:flex-row sm:items-center gap-2">
-          <label className="text-xs font-semibold text-[#063725] shrink-0">Motif / Note administrative (pour décisions &amp; audits) :</label>
+        <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-xs font-semibold text-[var(--tp-text-primary)] shrink-0">
+            Motif / Note administrative (pour décisions &amp; audits) :
+          </label>
           <input
             value={reasonInput}
             onChange={(e) => setReasonInput(e.target.value)}
             placeholder="Ex : Carte professionnelle expirée, propos contraires à l'anonymisation..."
-            className="flex-1 px-3 py-1.5 rounded-xl border border-[#D5E2DA] text-xs"
+            className="flex-1 min-h-[44px] px-3.5 py-2 text-xs"
           />
-        </div>
+        </GlassCard>
 
         {notice && (
-          <div className="p-3.5 rounded-xl border border-[#C3D6CA] bg-[#ECF7F1] text-sm text-[#063725]">{notice}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-sm text-[var(--tp-status-success-text)]">
+            {notice}
+          </div>
         )}
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
         {/* Tabs */}
@@ -429,10 +449,10 @@ export default function AdminPortalPage() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+              className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold flex items-center gap-1.5 transition ${
                 tab === key
-                  ? 'bg-[#0D6E46] text-white'
-                  : 'bg-white border border-[#D5E2DA] text-[#063725] hover:bg-[#ECF7F1]'
+                  ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                  : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] hover:bg-[var(--tp-glass-bg-hover)]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" /> {label}
@@ -442,71 +462,78 @@ export default function AdminPortalPage() {
 
         {/* Tab 1: Verifications */}
         {tab === 'verifications' && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {queue.map((item) => (
-              <div key={item.doctorId} className="p-5 rounded-2xl obsidian-card space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+              <GlassCard key={item.doctorId} className="space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display font-bold text-[#063725]">{item.publicName || item.fullName}</h3>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F1F6F3] border border-[#D5E2DA] text-[#063725]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+                        {item.publicName || item.fullName}
+                      </h3>
+                      <span className="tp-badge-cyan px-2.5 py-0.5 text-xs font-semibold">
                         {item.verificationStatus}
                       </span>
                       {item.isOverdue72h && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-900 flex items-center gap-1">
+                        <span className="tp-badge-danger px-2.5 py-0.5 text-xs font-semibold flex items-center gap-1">
                           <AlertTriangle className="w-3 h-3" /> SLA 72h dépassé
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#475E52] mt-1">
-                      {item.specialtyName} · N° Ordre : <strong className="font-mono text-[#063725]">{item.orderNumber}</strong> · {item.facilityName} ({item.city})
+                    <p className="text-xs text-[var(--tp-text-secondary)] mt-1">
+                      {item.specialtyName} · N° Ordre :{' '}
+                      <strong className="font-mono text-[var(--tp-text-primary)]">{item.orderNumber}</strong> ·{' '}
+                      {item.facilityName} ({item.city})
                     </p>
-                    <p className="text-xs text-[#5B7064]">
+                    <p className="text-xs text-[var(--tp-text-muted)] mt-0.5">
                       Tél : {item.phone} · Email : {item.email || '—'} · SLA : {formatDateTimeFr(item.slaDueAt)}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button
+                    <GlassButton
                       type="button"
                       onClick={() => decideDoctor(item.doctorId, 'verified')}
-                      className="px-4 py-1.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition"
+                      variant="primary"
+                      size="sm"
                     >
                       Valider
-                    </button>
-                    <button
+                    </GlassButton>
+                    <GlassButton
                       type="button"
                       onClick={() => decideDoctor(item.doctorId, 'more_info_requested')}
-                      className="px-4 py-1.5 rounded-full bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold transition"
+                      variant="secondary"
+                      size="sm"
                     >
                       Demander complément
-                    </button>
-                    <button
+                    </GlassButton>
+                    <GlassButton
                       type="button"
                       onClick={() => decideDoctor(item.doctorId, 'rejected')}
-                      className="px-4 py-1.5 rounded-full border border-red-300 text-red-700 text-xs font-semibold hover:bg-red-50 transition"
+                      variant="danger"
+                      size="sm"
                     >
                       Refuser
-                    </button>
+                    </GlassButton>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {item.evidence.length === 0 ? (
-                    <span className="text-xs text-[#5B7064]">Aucune pièce justificative déposée.</span>
+                    <span className="text-xs text-[var(--tp-text-muted)]">Aucune pièce justificative déposée.</span>
                   ) : (
                     item.evidence.map((ev) => (
                       <button
                         key={ev.id}
                         type="button"
                         onClick={() => viewEvidence(ev.id)}
-                        className="px-3.5 py-1.5 rounded-full border border-[#D5E2DA] bg-[#F1F6F3] text-xs font-semibold text-[#0D6E46] hover:bg-[#ECF7F1] transition"
+                        className="min-h-[44px] px-4 py-2 tp-btn-ghost text-xs font-semibold text-[var(--tp-accent-cyan)]"
                       >
                         Voir {ev.doc_type} ({ev.original_name_safe})
                       </button>
                     ))
                   )}
                 </div>
-              </div>
+              </GlassCard>
             ))}
           </div>
         )}
@@ -514,38 +541,42 @@ export default function AdminPortalPage() {
         {/* Tab 2: Specialties & Prevention */}
         {tab === 'catalog' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-5 rounded-2xl obsidian-card space-y-4">
-              <h2 className="font-display font-bold text-[#063725]">Spécialités médicales ({specialties.length})</h2>
-              <form onSubmit={handleCreateSpecialty} className="space-y-2">
+            <GlassCard className="space-y-4">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Spécialités médicales ({specialties.length})
+              </h2>
+              <form onSubmit={handleCreateSpecialty} className="space-y-2.5">
                 <input
                   required
                   value={specName}
                   onChange={(e) => setSpecName(e.target.value)}
                   placeholder="Nom de spécialité (ex : Cardiologie du sport)"
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
                 />
                 <input
                   value={specDesc}
                   onChange={(e) => setSpecDesc(e.target.value)}
                   placeholder="Description courte"
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
                 />
-                <button type="submit" className="px-4 py-2 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white text-xs font-semibold transition">
+                <GlassButton type="submit" variant="primary" size="sm">
                   Ajouter spécialité
-                </button>
+                </GlassButton>
               </form>
               <div className="space-y-2">
                 {specialties.map((s) => (
-                  <div key={s.id} className="p-3 rounded-xl obsidian-inset flex items-center justify-between text-xs">
+                  <div key={s.id} className="p-3 tp-glass-subtle flex items-center justify-between gap-2 text-xs">
                     <div>
-                      <p className="font-semibold text-[#063725]">{s.name}</p>
-                      <p className="text-[#5B7064]">{s.description}</p>
+                      <p className="font-semibold text-[var(--tp-text-primary)]">{s.name}</p>
+                      <p className="text-[var(--tp-text-muted)]">{s.description}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => toggleSpecialty(s)}
-                      className={`px-3 py-1 rounded-full font-semibold transition ${
-                        s.is_active ? 'bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46]' : 'bg-white border border-[#D5E2DA] text-[#5B7064]'
+                      className={`min-h-[44px] px-3.5 py-1.5 font-semibold transition ${
+                        s.is_active
+                          ? 'tp-badge-success'
+                          : 'rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-muted)]'
                       }`}
                     >
                       {s.is_active ? 'Active' : 'Inactive'}
@@ -553,15 +584,17 @@ export default function AdminPortalPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </GlassCard>
 
-            <div className="p-5 rounded-2xl obsidian-card space-y-4">
-              <h2 className="font-display font-bold text-[#063725]">Bibliothèque prévention validée ({articles.length})</h2>
-              <form onSubmit={handlePublishArticle} className="space-y-2 text-sm">
+            <GlassCard className="space-y-4">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Bibliothèque prévention validée ({articles.length})
+              </h2>
+              <form onSubmit={handlePublishArticle} className="space-y-2.5 text-sm">
                 <select
                   value={artCat}
                   onChange={(e) => setArtCat(e.target.value as typeof artCat)}
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] bg-white"
+                  className="w-full min-h-[44px] px-3.5 py-2"
                 >
                   <option value="warmup">Échauffement</option>
                   <option value="recovery">Récupération</option>
@@ -575,14 +608,14 @@ export default function AdminPortalPage() {
                   value={artTitle}
                   onChange={(e) => setArtTitle(e.target.value)}
                   placeholder="Titre de la fiche"
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                  className="w-full min-h-[44px] px-3.5 py-2"
                 />
                 <input
                   required
                   value={artSummary}
                   onChange={(e) => setArtSummary(e.target.value)}
                   placeholder="Résumé synthétique (10 car. min.)"
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                  className="w-full min-h-[44px] px-3.5 py-2"
                 />
                 <textarea
                   required
@@ -590,30 +623,30 @@ export default function AdminPortalPage() {
                   value={artContent}
                   onChange={(e) => setArtContent(e.target.value)}
                   placeholder="Contenu détaillé validé par un professionnel de santé..."
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                  className="w-full px-3.5 py-2.5"
                 />
                 <input
                   required
                   value={artReviewer}
                   onChange={(e) => setArtReviewer(e.target.value)}
                   placeholder="Professionnel relecteur"
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                  className="w-full min-h-[44px] px-3.5 py-2"
                 />
-                <button type="submit" className="px-4 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition">
+                <GlassButton type="submit" variant="primary" size="sm">
                   Publier le contenu validé
-                </button>
+                </GlassButton>
               </form>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {articles.map((a) => (
-                  <div key={a.id} className="p-2.5 rounded-xl obsidian-inset text-xs">
-                    <p className="font-semibold text-[#063725]">
+                  <div key={a.id} className="p-3 tp-glass-subtle text-xs">
+                    <p className="font-semibold text-[var(--tp-text-primary)]">
                       [{a.category}] {a.title}
                     </p>
-                    <p className="text-[#5B7064]">Validé par {a.reviewer_name}</p>
+                    <p className="text-[var(--tp-text-muted)]">Validé par {a.reviewer_name}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </GlassCard>
           </div>
         )}
 
@@ -621,79 +654,231 @@ export default function AdminPortalPage() {
         {tab === 'payments' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="p-5 rounded-2xl obsidian-card space-y-3">
-                <h2 className="font-display font-bold text-[#063725]">Reversements en attente (dossiers clôturés)</h2>
+              <GlassCard className="space-y-3">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                  Reversements en attente (dossiers clôturés)
+                </h2>
                 {pendingPayouts.length === 0 ? (
-                  <p className="text-xs text-[#5B7064]">Aucun reversement en attente.</p>
+                  <p className="text-xs text-[var(--tp-text-muted)]">Aucun reversement en attente.</p>
                 ) : (
                   pendingPayouts.map((po) => (
-                    <div key={po.doctorId} className="p-3 rounded-xl obsidian-inset flex items-center justify-between text-xs">
+                    <div key={po.doctorId} className="p-3.5 tp-glass-subtle flex items-center justify-between gap-2 text-xs">
                       <div>
-                        <p className="font-semibold text-[#063725]">{po.doctorName}</p>
-                        <p className="text-[#475E52] font-mono tabular-nums">
-                          {po.count} consultation(s) · <strong>{formatFcfa(po.totalNetFcfa)}</strong>
+                        <p className="font-semibold text-[var(--tp-text-primary)]">{po.doctorName}</p>
+                        <p className="text-[var(--tp-text-secondary)] font-mono tabular-nums mt-0.5">
+                          {po.count} consultation(s) ·{' '}
+                          <strong className="text-[var(--tp-accent-cyan)]">{formatFcfa(po.totalNetFcfa)}</strong>
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => executePayout(po.doctorId)}
-                        className="px-3.5 py-1.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold transition"
-                      >
+                      <GlassButton type="button" onClick={() => executePayout(po.doctorId)} variant="primary" size="sm">
                         Marquer reversé
-                      </button>
+                      </GlassButton>
                     </div>
                   ))
                 )}
-              </div>
+              </GlassCard>
 
-              <div className="p-5 rounded-2xl obsidian-card space-y-3">
-                <h2 className="font-display font-bold text-[#063725]">Dossiers sans réponse médecin &gt; 48h</h2>
+              <GlassCard className="space-y-3">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                  Dossiers sans réponse médecin &gt; 48h
+                </h2>
                 {staleCases.length === 0 ? (
-                  <p className="text-xs text-[#5B7064]">Aucun dossier en retard de 48h.</p>
+                  <p className="text-xs text-[var(--tp-text-muted)]">Aucun dossier en retard de 48h.</p>
                 ) : (
                   staleCases.map((sc) => (
-                    <div key={sc.id} className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs">
-                      <p className="font-semibold text-[#063725] font-mono tabular-nums">
+                    <div
+                      key={sc.id}
+                      className="p-3.5 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-xs"
+                    >
+                      <p className="font-semibold text-[var(--tp-status-warning-text)] font-mono tabular-nums">
                         {sc.reference} · {sc.doctorName}
                       </p>
-                      <p className="text-[#475E52]">Dernière activité : {formatDateTimeFr(sc.updated_at)}</p>
+                      <p className="text-[var(--tp-text-secondary)] mt-0.5">
+                        Dernière activité : {formatDateTimeFr(sc.updated_at)}
+                      </p>
                     </div>
                   ))
                 )}
-              </div>
+              </GlassCard>
             </div>
 
-            <div className="p-5 rounded-2xl obsidian-card space-y-3 overflow-x-auto">
-              <h2 className="font-display font-bold text-[#063725]">Transactions (10 000 FCFA fixe · 10% plateforme)</h2>
+            <GlassCard padding="none" className="overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--tp-divider)]">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                  Transactions (Standard 10 000 F · Étudiant 5 000 F · 10 % plateforme)
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[var(--tp-glass-bg-subtle)] uppercase text-[var(--tp-text-secondary)]">
+                    <tr>
+                      <th className="px-4 py-3">Référence</th>
+                      <th className="px-4 py-3">Médecin bénéficiaire</th>
+                      <th className="px-4 py-3">Brut / Commission / Net</th>
+                      <th className="px-4 py-3">Statut</th>
+                      <th className="px-4 py-3">Action litige</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--tp-divider)]">
+                    {payments.map((p) => (
+                      <tr key={p.id} className="hover:bg-[var(--tp-glass-bg-subtle)] transition-colors">
+                        <td className="px-4 py-3 font-mono tabular-nums text-[var(--tp-text-primary)]">{p.reference}</td>
+                        <td className="px-4 py-3 text-[var(--tp-text-primary)]">{p.doctorName}</td>
+                        <td className="px-4 py-3 font-mono tabular-nums text-[var(--tp-text-secondary)]">
+                          {formatFcfa(p.gross_amount_fcfa)} · -{formatFcfa(p.platform_commission_fcfa)} →{' '}
+                          <strong className="text-[var(--tp-accent-cyan)]">{formatFcfa(p.doctor_net_fcfa)}</strong>
+                        </td>
+                        <td className="px-4 py-3 text-[var(--tp-text-primary)]">{p.status}</td>
+                        <td className="px-4 py-3">
+                          {p.status === 'succeeded' && (
+                            <GlassButton
+                              type="button"
+                              onClick={() => refundDispute(p.id)}
+                              variant="danger"
+                              size="sm"
+                            >
+                              Rembourser litige
+                            </GlassButton>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </GlassCard>
+          </div>
+        )}
+
+        {/* Tab 4: Moderation */}
+        {tab === 'moderation' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <GlassCard className="space-y-3">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Signalements d’avis patients ({reviewReports.length})
+              </h2>
+              {reviewReports.length === 0 ? (
+                <p className="text-xs text-[var(--tp-text-muted)]">Aucun avis signalé.</p>
+              ) : (
+                reviewReports.map((r) => (
+                  <div key={r.id} className="p-3.5 tp-glass-subtle text-xs space-y-2">
+                    <p className="font-semibold text-[var(--tp-text-primary)]">
+                      Note {r.reviews?.rating ?? '—'}★ · Statut signalement :{' '}
+                      <span className="text-[var(--tp-accent-cyan)]">{r.status}</span>
+                    </p>
+                    <p className="text-[var(--tp-text-secondary)]">Avis : « {r.reviews?.comment || '—'} »</p>
+                    <p className="text-[var(--tp-status-warning-text)]">Motif signalement : {r.reason}</p>
+                    {r.status === 'open' && (
+                      <div className="flex flex-wrap gap-2">
+                        <GlassButton
+                          type="button"
+                          onClick={() => moderate('review', r.review_id, 'hide')}
+                          variant="secondary"
+                          size="sm"
+                        >
+                          Masquer
+                        </GlassButton>
+                        <GlassButton
+                          type="button"
+                          onClick={() => moderate('review', r.review_id, 'keep')}
+                          variant="ghost"
+                          size="sm"
+                        >
+                          Maintenir
+                        </GlassButton>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </GlassCard>
+
+            <GlassCard className="space-y-3">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Signalements forum médical ({forumReports.length})
+              </h2>
+              {forumReports.length === 0 ? (
+                <p className="text-xs text-[var(--tp-text-muted)]">Aucun signalement forum.</p>
+              ) : (
+                forumReports.map((fr) => (
+                  <div key={fr.id} className="p-3.5 tp-glass-subtle text-xs space-y-2">
+                    <p className="font-semibold text-[var(--tp-text-primary)]">
+                      Cible : {fr.target_type} · Statut :{' '}
+                      <span className="text-[var(--tp-accent-cyan)]">{fr.status}</span>
+                    </p>
+                    <p className="text-[var(--tp-status-warning-text)]">Motif : {fr.reason}</p>
+                    {fr.status === 'open' && (
+                      <div className="flex flex-wrap gap-2">
+                        <GlassButton
+                          type="button"
+                          onClick={() =>
+                            moderate(fr.target_type === 'topic' ? 'forum_topic' : 'forum_post', fr.target_id, 'remove')
+                          }
+                          variant="danger"
+                          size="sm"
+                        >
+                          Retirer
+                        </GlassButton>
+                        <GlassButton
+                          type="button"
+                          onClick={() =>
+                            moderate(fr.target_type === 'topic' ? 'forum_topic' : 'forum_post', fr.target_id, 'keep')
+                          }
+                          variant="ghost"
+                          size="sm"
+                        >
+                          Maintenir
+                        </GlassButton>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </GlassCard>
+          </div>
+        )}
+
+        {/* Tab 5: Users */}
+        {tab === 'users' && (
+          <GlassCard padding="none" className="overflow-hidden">
+            <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-[#F1F6F3] uppercase text-[#475E52]">
+                <thead className="bg-[var(--tp-glass-bg-subtle)] uppercase text-[var(--tp-text-secondary)]">
                   <tr>
-                    <th className="px-3 py-2.5">Référence</th>
-                    <th className="px-3 py-2.5">Médecin bénéficiaire</th>
-                    <th className="px-3 py-2.5">Brut / Commission / Net</th>
-                    <th className="px-3 py-2.5">Statut</th>
-                    <th className="px-3 py-2.5">Action litige</th>
+                    <th className="px-4 py-3">Nom</th>
+                    <th className="px-4 py-3">Rôle</th>
+                    <th className="px-4 py-3">Téléphone</th>
+                    <th className="px-4 py-3">Ville</th>
+                    <th className="px-4 py-3">Statut</th>
+                    <th className="px-4 py-3">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2EBE5]">
-                  {payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F6F8F5]">
-                      <td className="px-3 py-2.5 font-mono tabular-nums text-[#063725]">{p.reference}</td>
-                      <td className="px-3 py-2.5 text-[#063725]">{p.doctorName}</td>
-                      <td className="px-3 py-2.5 font-mono tabular-nums text-[#475E52]">
-                        {formatFcfa(p.gross_amount_fcfa)} · -{formatFcfa(p.platform_commission_fcfa)} →{' '}
-                        <strong className="text-[#0D6E46]">{formatFcfa(p.doctor_net_fcfa)}</strong>
+                <tbody className="divide-y divide-[var(--tp-divider)]">
+                  {users.map((u) => (
+                    <tr key={u.id} className="hover:bg-[var(--tp-glass-bg-subtle)] transition-colors">
+                      <td className="px-4 py-3 font-semibold text-[var(--tp-text-primary)]">{u.full_name}</td>
+                      <td className="px-4 py-3 uppercase text-[var(--tp-text-secondary)]">{u.role}</td>
+                      <td className="px-4 py-3 font-mono tabular-nums text-[var(--tp-text-primary)]">{u.phone}</td>
+                      <td className="px-4 py-3 text-[var(--tp-text-secondary)]">{u.city}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`px-2.5 py-0.5 font-semibold ${
+                            u.status === 'active' ? 'tp-badge-success' : 'tp-badge-danger'
+                          }`}
+                        >
+                          {u.status}
+                        </span>
                       </td>
-                      <td className="px-3 py-2.5">{p.status}</td>
-                      <td className="px-3 py-2.5">
-                        {p.status === 'succeeded' && (
-                          <button
+                      <td className="px-4 py-3">
+                        {u.role !== 'admin' && (
+                          <GlassButton
                             type="button"
-                            onClick={() => refundDispute(p.id)}
-                            className="px-3 py-1 rounded-full border border-red-300 text-red-700 font-semibold hover:bg-red-50 transition"
+                            onClick={() => toggleUserStatus(u)}
+                            variant="ghost"
+                            size="sm"
                           >
-                            Rembourser litige
-                          </button>
+                            {u.status === 'active' ? 'Suspendre' : 'Réactiver'}
+                          </GlassButton>
                         )}
                       </td>
                     </tr>
@@ -701,191 +886,75 @@ export default function AdminPortalPage() {
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-
-        {/* Tab 4: Moderation */}
-        {tab === 'moderation' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-5 rounded-2xl obsidian-card space-y-3">
-              <h2 className="font-display font-bold text-[#063725]">Signalements d’avis patients ({reviewReports.length})</h2>
-              {reviewReports.length === 0 ? (
-                <p className="text-xs text-[#5B7064]">Aucun avis signalé.</p>
-              ) : (
-                reviewReports.map((r) => (
-                  <div key={r.id} className="p-3 rounded-xl obsidian-inset text-xs space-y-2">
-                    <p className="font-semibold text-[#063725]">
-                      Note {r.reviews?.rating ?? '—'}★ · Statut signalement : {r.status}
-                    </p>
-                    <p className="text-[#475E52]">Avis : « {r.reviews?.comment || '—'} »</p>
-                    <p className="text-amber-800">Motif signalement : {r.reason}</p>
-                    {r.status === 'open' && (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => moderate('review', r.review_id, 'hide')}
-                          className="px-3 py-1 rounded-full bg-[#D97706] hover:bg-[#B45309] text-white font-semibold transition"
-                        >
-                          Masquer
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moderate('review', r.review_id, 'keep')}
-                          className="px-3 py-1 rounded-full border border-[#D5E2DA] bg-white text-[#063725] hover:bg-[#F1F6F3] font-semibold transition"
-                        >
-                          Maintenir
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="p-5 rounded-2xl obsidian-card space-y-3">
-              <h2 className="font-display font-bold text-[#063725]">Signalements forum médical ({forumReports.length})</h2>
-              {forumReports.length === 0 ? (
-                <p className="text-xs text-[#5B7064]">Aucun signalement forum.</p>
-              ) : (
-                forumReports.map((fr) => (
-                  <div key={fr.id} className="p-3 rounded-xl obsidian-inset text-xs space-y-2">
-                    <p className="font-semibold text-[#063725]">
-                      Cible : {fr.target_type} · Statut : {fr.status}
-                    </p>
-                    <p className="text-amber-800">Motif : {fr.reason}</p>
-                    {fr.status === 'open' && (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            moderate(fr.target_type === 'topic' ? 'forum_topic' : 'forum_post', fr.target_id, 'remove')
-                          }
-                          className="px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold transition"
-                        >
-                          Retirer
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            moderate(fr.target_type === 'topic' ? 'forum_topic' : 'forum_post', fr.target_id, 'keep')
-                          }
-                          className="px-3 py-1 rounded-full border border-[#D5E2DA] bg-white text-[#063725] hover:bg-[#F1F6F3] font-semibold transition"
-                        >
-                          Maintenir
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Tab 5: Users */}
-        {tab === 'users' && (
-          <div className="p-5 rounded-2xl obsidian-card overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-[#F1F6F3] uppercase text-[#475E52]">
-                <tr>
-                  <th className="px-3 py-2.5">Nom</th>
-                  <th className="px-3 py-2.5">Rôle</th>
-                  <th className="px-3 py-2.5">Téléphone</th>
-                  <th className="px-3 py-2.5">Ville</th>
-                  <th className="px-3 py-2.5">Statut</th>
-                  <th className="px-3 py-2.5">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2EBE5]">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#F6F8F5]">
-                    <td className="px-3 py-2.5 font-semibold text-[#063725]">{u.full_name}</td>
-                    <td className="px-3 py-2.5 uppercase text-[#475E52]">{u.role}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums text-[#063725]">{u.phone}</td>
-                    <td className="px-3 py-2.5 text-[#475E52]">{u.city}</td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
-                          u.status === 'active' ? 'bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46]' : 'bg-red-100 text-red-900'
-                        }`}
-                      >
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {u.role !== 'admin' && (
-                        <button
-                          type="button"
-                          onClick={() => toggleUserStatus(u)}
-                          className="px-3 py-1 rounded-full border border-[#D5E2DA] bg-white hover:bg-[#F1F6F3] text-[#063725] font-semibold transition"
-                        >
-                          {u.status === 'active' ? 'Suspendre' : 'Réactiver'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          </GlassCard>
         )}
 
         {/* Tab 6: Audit Logs & Exceptional 15-min Support Grant */}
         {tab === 'audit' && (
           <div className="space-y-6">
-            <form onSubmit={grantExceptionalAccess} className="p-5 rounded-2xl obsidian-card space-y-3">
-              <h2 className="font-display font-bold text-[#063725]">Accès support exceptionnel à un dossier (15 minutes max, audité)</h2>
-              <p className="text-xs text-[#475E52]">
-                Par défaut, l’administrateur n’a aucun accès aux échanges médicaux. Utilisez ce mandat uniquement pour résoudre un litige technique ou de facturation avec motif explicite.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  required
-                  value={grantCaseId}
-                  onChange={(e) => setGrantCaseId(e.target.value)}
-                  placeholder="UUID du dossier concerné"
-                  className="px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm font-mono"
-                />
-                <input
-                  required
-                  value={grantReason}
-                  onChange={(e) => setGrantReason(e.target.value)}
-                  placeholder="Motif détaillé (15 car. min.)"
-                  className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                />
-              </div>
-              <button type="submit" className="px-5 py-2.5 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white text-xs font-semibold transition">
-                Autoriser l’accès temporaire (15 min)
-              </button>
-            </form>
+            <GlassCard>
+              <form onSubmit={grantExceptionalAccess} className="space-y-3">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                  Accès support exceptionnel à un dossier (15 minutes max, audité)
+                </h2>
+                <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
+                  Par défaut, l’administrateur n’a aucun accès aux échanges médicaux. Utilisez ce mandat uniquement pour résoudre un litige technique ou de facturation avec motif explicite.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    required
+                    value={grantCaseId}
+                    onChange={(e) => setGrantCaseId(e.target.value)}
+                    placeholder="UUID du dossier concerné"
+                    className="min-h-[44px] px-3.5 py-2 text-sm font-mono"
+                  />
+                  <input
+                    required
+                    value={grantReason}
+                    onChange={(e) => setGrantReason(e.target.value)}
+                    placeholder="Motif détaillé (15 car. min.)"
+                    className="sm:col-span-2 min-h-[44px] px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <GlassButton type="submit" variant="primary" size="md">
+                  Autoriser l’accès temporaire (15 min)
+                </GlassButton>
+              </form>
+            </GlassCard>
 
-            <div className="p-5 rounded-2xl obsidian-card overflow-x-auto">
-              <h2 className="font-display font-bold text-[#063725] mb-3">Journal d’audit immuable ({logs.length} entrées récentes)</h2>
-              <table className="w-full text-xs text-left">
-                <thead className="bg-[#F1F6F3] uppercase text-[#475E52]">
-                  <tr>
-                    <th className="px-3 py-2.5">Date</th>
-                    <th className="px-3 py-2.5">Acteur</th>
-                    <th className="px-3 py-2.5">Action</th>
-                    <th className="px-3 py-2.5">Cible</th>
-                    <th className="px-3 py-2.5">Motif</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2EBE5]">
-                  {logs.map((l) => (
-                    <tr key={l.id} className="hover:bg-[#F6F8F5]">
-                      <td className="px-3 py-2.5">{formatDateTimeFr(l.created_at)}</td>
-                      <td className="px-3 py-2.5 uppercase font-semibold text-[#063725]">{l.actor_role}</td>
-                      <td className="px-3 py-2.5 font-mono text-[#0D6E46]">{l.action}</td>
-                      <td className="px-3 py-2.5 font-mono">
-                        {l.target_type} ({l.target_id.slice(0, 8)}…)
-                      </td>
-                      <td className="px-3 py-2.5 text-[#475E52]">{l.reason || '—'}</td>
+            <GlassCard padding="none" className="overflow-hidden">
+              <div className="px-5 py-4 border-b border-[var(--tp-divider)]">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                  Journal d’audit immuable ({logs.length} entrées récentes)
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[var(--tp-glass-bg-subtle)] uppercase text-[var(--tp-text-secondary)]">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Acteur</th>
+                      <th className="px-4 py-3">Action</th>
+                      <th className="px-4 py-3">Cible</th>
+                      <th className="px-4 py-3">Motif</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--tp-divider)]">
+                    {logs.map((l) => (
+                      <tr key={l.id} className="hover:bg-[var(--tp-glass-bg-subtle)] transition-colors">
+                        <td className="px-4 py-3 text-[var(--tp-text-secondary)]">{formatDateTimeFr(l.created_at)}</td>
+                        <td className="px-4 py-3 uppercase font-semibold text-[var(--tp-text-primary)]">{l.actor_role}</td>
+                        <td className="px-4 py-3 font-mono text-[var(--tp-accent-cyan)]">{l.action}</td>
+                        <td className="px-4 py-3 font-mono text-[var(--tp-text-primary)]">
+                          {l.target_type} ({l.target_id.slice(0, 8)}…)
+                        </td>
+                        <td className="px-4 py-3 text-[var(--tp-text-secondary)]">{l.reason || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </GlassCard>
           </div>
         )}
       </div>

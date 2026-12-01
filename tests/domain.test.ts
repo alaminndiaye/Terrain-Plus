@@ -65,12 +65,20 @@ describe('Domain Security, Age Gate, Encryption & Media Validation', () => {
     expect(validateDoctorEvidence(pdfHeader, 1024, 'carte_ordre.pdf').mimeType).toBe('application/pdf');
   });
 
-  it('enforces fixed 10 000 FCFA fee breakdown (10% fee / 9 000 FCFA net) and HMAC webhook verification', () => {
-    const breakdown = getFixedConsultationBreakdown();
-    expect(breakdown.grossAmountFcfa).toBe(10000);
-    expect(breakdown.platformCommissionFcfa).toBe(1000);
-    expect(breakdown.doctorNetFcfa).toBe(9000);
-    expect(breakdown.commissionRatePercent).toBe(10);
+  it('enforces standard 10 000 FCFA and student 5 000 FCFA fee breakdowns (10% fee) and HMAC webhook verification', () => {
+    const standard = getFixedConsultationBreakdown();
+    expect(standard.pricingTier).toBe('standard');
+    expect(standard.grossAmountFcfa).toBe(10000);
+    expect(standard.platformCommissionFcfa).toBe(1000);
+    expect(standard.doctorNetFcfa).toBe(9000);
+    expect(standard.commissionRatePercent).toBe(10);
+
+    const student = getFixedConsultationBreakdown(true);
+    expect(student.pricingTier).toBe('student');
+    expect(student.grossAmountFcfa).toBe(5000);
+    expect(student.platformCommissionFcfa).toBe(500);
+    expect(student.doctorNetFcfa).toBe(4500);
+    expect(student.commissionRatePercent).toBe(10);
 
     const { rawPayload, signature } = signSandboxWebhook(
       { eventId: 'evt_1', paymentId: 'pay_1', outcome: 'succeeded' },

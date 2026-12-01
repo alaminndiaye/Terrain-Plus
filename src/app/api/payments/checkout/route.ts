@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getFixedConsultationBreakdown } from '@/lib/adapters/payment';
+import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
@@ -38,12 +38,10 @@ export async function POST(req: Request) {
       return jsonOk({ idempotentReplay: true, payment: existingIdem });
     }
 
-    const { data: caseRow } = await admin
-      .from('cases')
-      .select('*')
-      .eq('id', caseId)
-      .eq('athlete_id', auth.user.id)
-      .single();
+    const [{ data: caseRow }, { data: athleteProfile }] = await Promise.all([
+      admin.from('cases').select('*').eq('id', caseId).eq('athlete_id', auth.user.id).single(),
+      admin.from('athlete_profiles').select('is_student').eq('user_id', auth.user.id).maybeSingle(),
+    ]);
 
     if (!caseRow) {
       throw new AppError(404, 'CASE_NOT_FOUND', 'Dossier introuvable.');
@@ -63,7 +61,8 @@ export async function POST(req: Request) {
       throw new AppError(400, 'DOCTOR_UNAVAILABLE', 'Ce médecin n’est actuellement pas disponible.');
     }
 
-    const breakdown = getFixedConsultationBreakdown();
+    const isStudent = Boolean(athleteProfile?.is_student) || caseRow.pricing_tier === 'student';
+    const breakdown = getConsultationBreakdown(isStudent);
     const reference = `PAY-${Date.now().toString(36).toUpperCase()}-${randomId(2).toUpperCase()}`;
 
     const { data: payment, error } = await admin
@@ -75,6 +74,7 @@ export async function POST(req: Request) {
         athlete_id: auth.user.id,
         doctor_id: caseRow.doctor_id,
         original_doctor_id: caseRow.doctor_id,
+        pricing_tier: breakdown.pricingTier,
         gross_amount_fcfa: breakdown.grossAmountFcfa,
         platform_commission_fcfa: breakdown.platformCommissionFcfa,
         doctor_net_fcfa: breakdown.doctorNetFcfa,
@@ -95,7 +95,11 @@ export async function POST(req: Request) {
       action: 'PAYMENT_CHECKOUT_INITIATED',
       targetType: 'payment',
       targetId: payment.id,
-      metadata: { grossAmountFcfa: 10000, paymentChannel },
+      metadata: {
+        grossAmountFcfa: breakdown.grossAmountFcfa,
+        pricingTier: breakdown.pricingTier,
+        paymentChannel,
+      },
     });
 
     return jsonOk({ idempotentReplay: false, payment, breakdown }, 201);

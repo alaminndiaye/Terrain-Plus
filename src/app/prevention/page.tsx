@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { BookOpen, CheckCircle2 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateFr } from '@/lib/apiClient';
 import type { PreventionArticle } from '@/lib/types';
 
@@ -29,56 +32,67 @@ export default function PreventionLibraryPage() {
   return (
     <AppShell>
       <div className="space-y-6">
-        <section className="obsidian-card rounded-2xl p-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46]">Prévention sportive validée</p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#063725] mt-1">Bibliothèque Prévention Sportive</h1>
-          <p className="text-sm text-[#475E52] mt-1">
-            Contenus généraux relus par des médecins pour préparer l’effort, récupérer et préserver vos appuis. Ne remplace jamais une consultation médicale.
-          </p>
-          <div className="flex flex-wrap gap-2 mt-4">
+        <PageHeader
+          eyebrow="Prévention sportive validée · Sénégal"
+          title="Bibliothèque Prévention Sportive"
+          subtitle="Contenus généraux relus par des médecins pour préparer l’effort, récupérer et préserver vos appuis. Ne remplace jamais une consultation médicale."
+          backHref="/presentation"
+        />
+
+        <GlassCard padding="sm">
+          <div className="flex flex-wrap gap-2">
             {Object.entries(CATEGORY_LABELS).map(([k, lbl]) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setCategory(k)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition-all cursor-pointer ${
                   category === k
-                    ? 'bg-[#0D6E46] text-white border-[#0D6E46]'
-                    : 'bg-[#F1F6F3] text-[#063725] border-[#D5E2DA] hover:border-[#0D6E46]'
+                    ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] font-bold shadow-[var(--tp-shadow-cta)]'
+                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                 }`}
               >
                 {lbl}
               </button>
             ))}
           </div>
-        </section>
+        </GlassCard>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {articles.map((art) => (
-            <article key={art.id} className="obsidian-card rounded-2xl p-5 space-y-2.5">
-              <span className="inline-block text-xs font-semibold text-[#0D6E46] bg-[#ECF7F1] border border-[#C3D6CA] px-2.5 py-0.5 rounded-full">
-                {CATEGORY_LABELS[art.category] || art.category}
-              </span>
-              <h2 className="font-display font-bold text-lg text-[#063725]">{art.title}</h2>
-              <p className="text-sm font-medium text-[#063725]">{art.summary}</p>
-              <p className="text-sm text-[#475E52] leading-relaxed">{art.content}</p>
-              <div className="pt-2.5 border-t border-[#E2EBE5] flex items-center justify-between text-xs text-[#5B7064]">
-                <span>Validé par : {art.reviewer_name}</span>
-                <span>{formatDateFr(art.validated_at)}</span>
+            <GlassCard as="article" key={art.id} className="space-y-3 flex flex-col justify-between">
+              <div className="space-y-2.5">
+                <span className="tp-badge-cyan inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  {CATEGORY_LABELS[art.category] || art.category}
+                </span>
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">{art.title}</h2>
+                <p className="text-sm font-medium text-[var(--tp-text-primary)]">{art.summary}</p>
+                <p className="text-sm text-[var(--tp-text-secondary)] leading-relaxed">{art.content}</p>
               </div>
-            </article>
+              <div className="pt-3 border-t border-[var(--tp-divider)] flex items-center justify-between text-xs text-[var(--tp-text-muted)]">
+                <span className="inline-flex items-center gap-1 text-[var(--tp-status-success-text)]">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Validé par : {art.reviewer_name}
+                </span>
+                <span className="tabular-nums">{formatDateFr(art.validated_at)}</span>
+              </div>
+            </GlassCard>
           ))}
         </div>
 
-        <div className="obsidian-inset rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-[#C3D6CA]">
+        <GlassCard variant="elevated" className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="font-display font-bold text-sm text-[#063725]">Une gêne persiste à l’entraînement ?</p>
-            <p className="text-xs text-[#475E52]">Demandez un avis à un médecin ou kinésithérapeute vérifié (10 000 FCFA).</p>
+            <p className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+              Une gêne persiste à l’entraînement ?
+            </p>
+            <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
+              Demandez un avis à un médecin ou kinésithérapeute vérifié (5 000 FCFA étudiant · 10 000 FCFA standard).
+            </p>
           </div>
-          <Link href="/medecins" className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition">
+          <GlassLinkButton href="/medecins" variant="primary" size="md">
             Demander un avis médical
-          </Link>
-        </div>
+          </GlassLinkButton>
+        </GlassCard>
       </div>
     </AppShell>
   );

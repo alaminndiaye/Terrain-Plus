@@ -3,6 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, FileText, ShieldCheck, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import type { VerificationStatus } from '@/lib/types';
 
@@ -164,61 +167,74 @@ export default function DoctorVerificationPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#063725]">Profil praticien &amp; Vérification professionnelle</h1>
-          <p className="text-sm text-[#475E52] mt-1">
-            Pour protéger les sportifs, aucun médecin n’est publié ni autorisé à recevoir de paiement sans validation manuelle (objectif 72h ouvrées).
-          </p>
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow="Conformité médicale"
+          title="Profil praticien & Vérification professionnelle"
+          subtitle="Pour protéger les sportifs, aucun médecin n’est publié ni autorisé à recevoir de paiement sans validation manuelle (objectif 72h ouvrées)."
+        />
 
         {data && (
-          <div className="p-4 rounded-2xl obsidian-card flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-[#0D6E46]" />
+          <GlassCard variant="elevated" className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="h-11 w-11 rounded-full bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border)] text-[var(--tp-accent-cyan)] inline-flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </span>
               <div>
-                <p className="text-sm font-semibold text-[#063725]">
-                  Statut actuel : <span className="uppercase text-[#0D6E46]">{data.verification.status}</span>
+                <p className="text-sm font-semibold text-[var(--tp-text-primary)]">
+                  Statut actuel :{' '}
+                  <span className="uppercase text-[var(--tp-accent-cyan)]">{data.verification.status}</span>
                 </p>
                 {data.verification.slaDueAt && data.verification.status === 'pending' && (
-                  <p className="text-xs text-[#5B7064]">
+                  <p className="text-xs text-[var(--tp-text-secondary)]">
                     Échéance cible (72h) : {formatDateTimeFr(data.verification.slaDueAt)}
                   </p>
                 )}
                 {data.verification.verifiedAt && (
-                  <p className="text-xs text-[#0D6E46]">
+                  <p className="text-xs text-[var(--tp-status-success-text)]">
                     Vérifié le {formatDateTimeFr(data.verification.verifiedAt)}
                   </p>
                 )}
                 {data.verification.reason && (
-                  <p className="text-xs text-amber-800 mt-1">Motif / note admin : {data.verification.reason}</p>
+                  <p className="text-xs text-[var(--tp-status-warning-text)] mt-1">
+                    Motif / note admin : {data.verification.reason}
+                  </p>
                 )}
               </div>
             </div>
             {data.verification.status === 'verified' && (
-              <span className="px-3 py-1 rounded-full bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] text-xs font-semibold flex items-center gap-1">
+              <span className="tp-badge-success px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Visible dans l’annuaire
               </span>
             )}
-          </div>
+          </GlassCard>
         )}
 
         {notice && (
-          <div className="p-3.5 rounded-xl border border-[#C3D6CA] bg-[#ECF7F1] text-sm text-[#063725]">{notice}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-sm text-[var(--tp-status-success-text)]">
+            {notice}
+          </div>
         )}
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
         {/* Evidence upload */}
-        <div className="p-5 rounded-2xl obsidian-card space-y-4">
-          <h2 className="font-display font-bold text-[#063725]">1. Pièces justificatives confidentielles (PDF, JPG, PNG, WebP · 5 Mo max)</h2>
+        <GlassCard className="space-y-4">
+          <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+            1. Pièces justificatives confidentielles (PDF, JPG, PNG, WebP · 5 Mo max)
+          </h2>
           <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
             <div className="flex-1 w-full">
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Type de document</label>
+              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                Type de document
+              </label>
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as typeof docType)}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#D5E2DA] text-sm bg-white"
+                className="w-full min-h-[44px] px-3 py-2.5 text-sm"
               >
                 <option value="professional_card">{DOC_TYPE_LABELS.professional_card}</option>
                 <option value="facility_proof">{DOC_TYPE_LABELS.facility_proof}</option>
@@ -226,7 +242,7 @@ export default function DoctorVerificationPage() {
                 <option value="complement">{DOC_TYPE_LABELS.complement}</option>
               </select>
             </div>
-            <label className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold cursor-pointer flex items-center gap-2 shrink-0 transition">
+            <label className="min-h-[44px] px-5 py-2.5 tp-btn-primary text-sm font-bold cursor-pointer inline-flex items-center gap-2 shrink-0">
               <Upload className="w-4 h-4" />
               <span>{uploading ? 'Chiffrement & envoi...' : 'Déposer une pièce'}</span>
               <input
@@ -241,148 +257,162 @@ export default function DoctorVerificationPage() {
 
           <div className="space-y-2">
             {(data?.verification.evidence || []).length === 0 ? (
-              <p className="text-xs text-[#5B7064]">Aucun justificatif déposé pour l’instant.</p>
+              <p className="text-xs text-[var(--tp-text-muted)]">Aucun justificatif déposé pour l’instant.</p>
             ) : (
               (data?.verification.evidence || []).map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl obsidian-inset flex items-center justify-between text-xs"
+                  className="p-3.5 tp-glass-subtle flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#0D6E46]" />
+                  <div className="flex items-center gap-2.5">
+                    <FileText className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" />
                     <div>
-                      <p className="font-semibold text-[#063725]">
+                      <p className="font-semibold text-[var(--tp-text-primary)]">
                         {DOC_TYPE_LABELS[ev.doc_type] || ev.doc_type} · {ev.original_name_safe}
                       </p>
-                      <p className="text-[#5B7064]">
+                      <p className="text-[var(--tp-text-muted)] mt-0.5">
                         {Math.round(ev.byte_size / 1024)} Ko · Déposé le {formatDateTimeFr(ev.uploaded_at)}
                       </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] font-semibold">
+                  <span className="tp-badge-success px-2.5 py-0.5 font-semibold">
                     Stockage privé
                   </span>
                 </div>
               ))
             )}
           </div>
-        </div>
+        </GlassCard>
 
         {/* Profile Form */}
-        <form onSubmit={handleSaveProfile} className="p-5 rounded-2xl obsidian-card space-y-4">
-          <h2 className="font-display font-bold text-[#063725]">2. Fiche publique &amp; coordonnées cabinet</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Nom affiché (avec titre)</label>
-              <input
-                required
-                value={publicName}
-                onChange={(e) => setPublicName(e.target.value)}
-                placeholder="Dr Moussa Diop"
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
+        <GlassCard>
+          <form onSubmit={handleSaveProfile} className="space-y-4">
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+              2. Fiche publique &amp; coordonnées cabinet
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Nom affiché (avec titre)
+                </label>
+                <input
+                  required
+                  value={publicName}
+                  onChange={(e) => setPublicName(e.target.value)}
+                  placeholder="Dr Moussa Diop"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Spécialité principale
+                </label>
+                <select
+                  required
+                  value={specialtyId}
+                  onChange={(e) => setSpecialtyId(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                >
+                  <option value="">Sélectionner...</option>
+                  {(data?.specialties || []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  N° d’inscription / Ordre
+                </label>
+                <input
+                  required
+                  value={orderNumber}
+                  onChange={(e) => setOrderNumber(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Ville</label>
+                <input
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Clinique / Cabinet
+                </label>
+                <input
+                  required
+                  value={facilityName}
+                  onChange={(e) => setFacilityName(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Adresse complète (visible après paiement)
+                </label>
+                <input
+                  required
+                  value={facilityAddress}
+                  onChange={(e) => setFacilityAddress(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Langues parlées (séparées par virgule)
+                </label>
+                <input
+                  value={languagesText}
+                  onChange={(e) => setLanguagesText(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                  Présentation clinique &amp; expérience sportive
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Spécialité principale</label>
-              <select
-                required
-                value={specialtyId}
-                onChange={(e) => setSpecialtyId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-              >
-                <option value="">Sélectionner...</option>
-                {(data?.specialties || []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">N° d’inscription / Ordre</label>
-              <input
-                required
-                value={orderNumber}
-                onChange={(e) => setOrderNumber(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Ville</label>
-              <input
-                required
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Clinique / Cabinet</label>
-              <input
-                required
-                value={facilityName}
-                onChange={(e) => setFacilityName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Adresse complète (visible après paiement)</label>
-              <input
-                required
-                value={facilityAddress}
-                onChange={(e) => setFacilityAddress(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Langues parlées (séparées par virgule)</label>
-              <input
-                value={languagesText}
-                onChange={(e) => setLanguagesText(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Présentation clinique &amp; expérience sportive</label>
-              <textarea
-                required
-                rows={4}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-          </div>
 
-          <div className="flex flex-wrap gap-6 text-sm text-[#475E52] pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={supportsVideo}
-                onChange={(e) => setSupportsVideo(e.target.checked)}
-                className="rounded border-[#D5E2DA] accent-[#0D6E46]"
-              />
-              Téléconsultation Visio (WebRTC)
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={supportsPhysical}
-                onChange={(e) => setSupportsPhysical(e.target.checked)}
-                className="rounded border-[#D5E2DA] accent-[#0D6E46]"
-              />
-              Consultation au cabinet (présentiel)
-            </label>
-          </div>
+            <div className="flex flex-wrap gap-6 text-sm text-[var(--tp-text-secondary)] pt-1">
+              <label className="flex items-center gap-2.5 cursor-pointer min-h-[44px]">
+                <input
+                  type="checkbox"
+                  checked={supportsVideo}
+                  onChange={(e) => setSupportsVideo(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>Téléconsultation Visio (WebRTC)</span>
+              </label>
+              <label className="flex items-center gap-2.5 cursor-pointer min-h-[44px]">
+                <input
+                  type="checkbox"
+                  checked={supportsPhysical}
+                  onChange={(e) => setSupportsPhysical(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>Consultation au cabinet (présentiel)</span>
+              </label>
+            </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition disabled:opacity-50"
-          >
-            {saving ? 'Enregistrement...' : 'Enregistrer ma fiche praticien'}
-          </button>
-        </form>
+            <GlassButton type="submit" disabled={saving} variant="primary" size="md">
+              {saving ? 'Enregistrement...' : 'Enregistrer ma fiche praticien'}
+            </GlassButton>
+          </form>
+        </GlassCard>
       </div>
     </AppShell>
   );

@@ -1,7 +1,7 @@
 import { getAppConfig } from '@/lib/config';
 import { requireAuth, consumeRateLimit } from '@/lib/auth/session';
-import { sendOtpSms } from '@/lib/adapters/sms';
-import { jsonError, jsonOk } from '@/lib/http/errors';
+import { sendOtpEmail } from '@/lib/adapters/email';
+import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { randomNumericCode, sha256Hex } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
@@ -9,6 +9,11 @@ export async function POST() {
   try {
     const auth = await requireAuth();
     await consumeRateLimit(`resend_otp:${auth.user.id}`, 4, 180);
+
+    const targetEmail = (auth.user.email || '').trim().toLowerCase();
+    if (!targetEmail) {
+      throw new AppError(400, 'EMAIL_REQUIRED', 'Aucune adresse e-mail associée à ce compte pour l’envoi OTP.');
+    }
 
     const admin = getSupabaseAdmin();
     const nowIso = new Date().toISOString();
@@ -31,8 +36,8 @@ export async function POST() {
       expires_at: expiresAt,
     });
 
-    const smsResult = await sendOtpSms({
-      phone: auth.user.phone,
+    const emailResult = await sendOtpEmail({
+      email: targetEmail,
       code,
       purpose: 'signup_otp',
     });
@@ -40,7 +45,9 @@ export async function POST() {
 
     return jsonOk({
       ok: true,
-      ...(config.demoMode && smsResult.sandboxCode ? { sandboxOtpCode: smsResult.sandboxCode } : {}),
+      otpChannel: 'email',
+      otpTargetEmail: targetEmail,
+      ...(config.demoMode && emailResult.sandboxCode ? { sandboxOtpCode: emailResult.sandboxCode } : {}),
     });
   } catch (err) {
     return jsonError(err);

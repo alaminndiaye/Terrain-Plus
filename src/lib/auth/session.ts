@@ -64,7 +64,7 @@ export async function requireVerifiedPhoneAuth(): Promise<AuthContext> {
     throw new AppError(
       403,
       'PHONE_OTP_REQUIRED',
-      'Veuillez d’abord vérifier votre numéro de téléphone par code OTP SMS.'
+      'Veuillez d’abord valider le code OTP reçu par e-mail.'
     );
   }
   return ctx;

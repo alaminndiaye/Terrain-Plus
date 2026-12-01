@@ -200,12 +200,26 @@ function createSeededDatabase(): MockDatabase {
       is_published: true,
       validated_at: nowIso,
       updated_at: nowIso,
+    },
+    {
+      id: '30000000-0000-4000-8000-000000000006',
+      slug: 'navetanes-lutte-prevention-terrains-sable',
+      category: 'general',
+      title: 'Navétanes, lutte et terrains mixtes : protéger genoux et dos',
+      summary: 'Repères pratiques pour les tournois de quartier, le sable et les terrains synthétiques au Sénégal.',
+      content:
+        'Les transitions entre sable, gazon synthétique et bitume sollicitent fortement les chevilles, les genoux et les lombaires. Privilégiez des chaussures adaptées à la surface, renforcez le gainage profond et consultez sans attendre si une douleur ou un gonflement persiste plus de 48 heures.',
+      reviewer_name: 'Dr. Abdoulaye Diop (Relecteur médical)',
+      is_published: true,
+      validated_at: nowIso,
+      updated_at: nowIso,
     }
   );
 
   const userIds = {
     admin: '10000000-0000-4000-8000-000000000001',
     athlete: '10000000-0000-4000-8000-000000000002',
+    studentAthlete: '10000000-0000-4000-8000-000000000007',
     doc1: '10000000-0000-4000-8000-000000000003',
     doc2: '10000000-0000-4000-8000-000000000004',
     doc3: '10000000-0000-4000-8000-000000000005',
@@ -243,6 +257,25 @@ function createSeededDatabase(): MockDatabase {
       address: 'Mermoz Pyrotechnie',
       city: 'Dakar',
       birth_date: '1999-05-12',
+      status: 'active',
+      suspension_reason: null,
+      phone_verified: true,
+      onboarding_completed: true,
+      accepted_terms_at: nowIso,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: userIds.studentAthlete,
+      role: 'athlete',
+      first_name: 'Amina',
+      last_name: 'Ndiaye',
+      full_name: 'Amina Ndiaye',
+      phone: '+221772222222',
+      email: 'etudiant@terrainplus.sn',
+      address: 'Cité Lamy, Campus UIDT',
+      city: 'Thiès',
+      birth_date: '2003-09-22',
       status: 'active',
       suspension_reason: null,
       phone_verified: true,
@@ -331,26 +364,50 @@ function createSeededDatabase(): MockDatabase {
 
   passwords.set(userIds.admin, config.adminPassword);
   passwords.set(userIds.athlete, 'Demo1234!');
+  passwords.set(userIds.studentAthlete, 'Demo1234!');
   passwords.set(userIds.doc1, 'Demo1234!');
   passwords.set(userIds.doc2, 'Demo1234!');
   passwords.set(userIds.doc3, 'Demo1234!');
   passwords.set(userIds.docPending, 'Demo1234!');
 
-  tables.athlete_profiles.push({
-    user_id: userIds.athlete,
-    sports_json: ['basketball', 'football'],
-    primary_sport: 'basketball',
-    practice_level: 'club',
-    weekly_frequency: '4 séances / semaine',
-    height_cm: 186,
-    weight_kg: 81.5,
-    dominant_side: 'droite',
-    medical_goal: 'regular_followup',
-    followup_frequency: 'monthly',
-    allergies_conditions_enc: null,
-    prior_injuries_enc: encryptText('Entorse cheville droite en 2024 (résolue).', config.encryptionKeyBuffer),
-    updated_at: nowIso,
-  });
+  tables.athlete_profiles.push(
+    {
+      user_id: userIds.athlete,
+      sports_json: ['basketball', 'football'],
+      primary_sport: 'basketball',
+      practice_level: 'club',
+      weekly_frequency: '4 séances / semaine',
+      is_student: false,
+      student_institution: '',
+      student_card_number: '',
+      height_cm: 186,
+      weight_kg: 81.5,
+      dominant_side: 'droite',
+      medical_goal: 'regular_followup',
+      followup_frequency: 'monthly',
+      allergies_conditions_enc: null,
+      prior_injuries_enc: encryptText('Entorse cheville droite en 2024 (résolue).', config.encryptionKeyBuffer),
+      updated_at: nowIso,
+    },
+    {
+      user_id: userIds.studentAthlete,
+      sports_json: ['athletisme', 'football'],
+      primary_sport: 'athletisme',
+      practice_level: 'scolaire_universitaire',
+      weekly_frequency: '5 séances / semaine (sport universitaire)',
+      is_student: true,
+      student_institution: 'UIDT · Université Iba Der Thiam de Thiès',
+      student_card_number: 'UIDT-2025-0419',
+      height_cm: 174,
+      weight_kg: 64.0,
+      dominant_side: 'droite',
+      medical_goal: 'prevention',
+      followup_frequency: 'monthly',
+      allergies_conditions_enc: null,
+      prior_injuries_enc: null,
+      updated_at: nowIso,
+    }
+  );
 
   tables.doctor_profiles.push(
     {

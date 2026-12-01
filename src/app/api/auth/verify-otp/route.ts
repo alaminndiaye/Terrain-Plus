@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (!otpRow) {
-      throw new AppError(400, 'OTP_NOT_FOUND', 'Aucun code actif. Demandez un nouvel envoi par SMS.');
+      throw new AppError(400, 'OTP_NOT_FOUND', 'Aucun code actif. Demandez un nouvel envoi par e-mail.');
     }
     if (otpRow.attempts >= otpRow.max_attempts) {
       throw new AppError(429, 'OTP_MAX_ATTEMPTS', 'Nombre maximal d’essais atteint. Demandez un nouveau code.');

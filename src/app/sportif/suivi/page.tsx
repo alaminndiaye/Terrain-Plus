@@ -1,19 +1,24 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Activity, AlertTriangle, BookOpen, CheckCircle2, ClipboardList, Lock } from 'lucide-react';
+  Activity,
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Flame,
+  Lock,
+  Moon,
+} from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { MetricBubble } from '@/components/ui/MetricBubble';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SmoothTrendChart } from '@/components/ui/SmoothTrendChart';
+import { WeeklyCalendarStrip } from '@/components/ui/WeeklyCalendarStrip';
 import { apiFetch, formatDateFr } from '@/lib/apiClient';
 import { BODY_PART_OPTIONS, SUPPORTED_SPORTS } from '@/lib/config';
 import type { PreventionArticle, PreventionSignal, TrainingLog } from '@/lib/types';
@@ -60,7 +65,7 @@ export default function AthleteSuiviPreventionPage() {
   const [followup, setFollowup] = useState<FollowupPayload | null>(null);
   const [articles, setArticles] = useState<PreventionArticle[]>([]);
 
-  // Form states
+  // Form & calendar states
   const [sessionDate, setSessionDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [sport, setSport] = useState('basketball');
   const [sessionType, setSessionType] = useState<'training' | 'match' | 'conditioning' | 'recovery' | 'other'>('training');
@@ -136,42 +141,101 @@ export default function AthleteSuiviPreventionPage() {
     setFollowup(folRes);
   }
 
-  const chartData = [...logs]
-    .slice(0, 14)
-    .reverse()
-    .map((l) => ({
-      date: l.session_date.slice(5),
-      charge: Math.round((l.duration_minutes * l.rpe_intensity) / 10),
-      fatigue: l.fatigue_score * 20,
-      recuperation: l.recovery_score * 20,
-    }));
+  const chartData = useMemo(
+    () =>
+      [...logs]
+        .slice(0, 14)
+        .reverse()
+        .map((l) => ({
+          date: l.session_date.slice(5),
+          charge: Math.round((l.duration_minutes * l.rpe_intensity) / 10),
+          fatigue: l.fatigue_score * 20,
+          recuperation: l.recovery_score * 20,
+        })),
+    [logs]
+  );
+
+  const highlightedDates = useMemo(() => logs.map((l) => l.session_date.slice(0, 10)), [logs]);
+
+  const weeklyMinutes = useMemo(
+    () => logs.slice(0, 7).reduce((acc, l) => acc + (l.duration_minutes || 0), 0),
+    [logs]
+  );
+  const avgRpe = useMemo(() => {
+    const slice = logs.slice(0, 7);
+    if (!slice.length) return '—';
+    const avg = slice.reduce((acc, l) => acc + l.rpe_intensity, 0) / slice.length;
+    return avg.toFixed(1);
+  }, [logs]);
+  const avgSleep = useMemo(() => {
+    const slice = logs.slice(0, 7);
+    if (!slice.length) return '—';
+    const avg = slice.reduce((acc, l) => acc + l.sleep_score, 0) / slice.length;
+    return avg.toFixed(1);
+  }, [logs]);
 
   return (
     <AppShell requireAuthRole="athlete">
       <div className="space-y-6">
-        <section className="obsidian-card rounded-2xl p-6 border-l-4 border-l-[#0D6E46]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#ECF7F1] border border-[#C3D6CA] px-2.5 py-0.5 rounded-full text-[#0D6E46]">
-                <Lock className="w-3.5 h-3.5" /> Données strictement privées (vous choisissez quoi partager)
+        <PageHeader
+          eyebrow="Données strictement privées"
+          title="Suivi & prévention"
+          subtitle="Journal d’entraînement, courbes lissées, signaux de vigilance non diagnostiques, reprise après blessure et dossier médical."
+          backHref="/sportif"
+          rightSlot={
+            <GlassLinkButton href="/medecins" variant="primary" size="md">
+              Avis médical (10 000 FCFA)
+            </GlassLinkButton>
+          }
+        />
+
+        {/* Calendrier hebdomadaire avec jour actif en cyan + Bulles de métriques */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div className="lg:col-span-6 space-y-2">
+            <div className="flex items-center justify-between text-xs px-1">
+              <span className="font-semibold text-[var(--tp-accent-cyan)] flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" /> Vous décidez quoi partager au médecin
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#063725] mt-2">Suivi &amp; prévention</h1>
-              <p className="text-sm text-[#475E52] mt-1">
-                Journal d’entraînement, signaux de vigilance non diagnostiques, reprise après blessure et dossier médical.
-              </p>
+              <span className="font-mono tabular-nums text-[var(--tp-text-secondary)]">
+                Date active : {formatDateFr(sessionDate)}
+              </span>
             </div>
-            <Link
-              href="/medecins"
-              className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold text-sm font-mono tabular-nums transition"
-            >
-              Demander un avis médical (10 000 FCFA)
-            </Link>
+            <WeeklyCalendarStrip
+              selectedDate={sessionDate}
+              onSelectDate={setSessionDate}
+              highlightedDates={highlightedDates}
+            />
           </div>
 
-          <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-[#E2EBE5]">
+          <div className="lg:col-span-6 grid grid-cols-3 gap-3 items-center">
+            <MetricBubble
+              icon={<Clock className="w-5 h-5" />}
+              value={weeklyMinutes}
+              unit="min"
+              label="Volume récent"
+            />
+            <MetricBubble
+              highlighted
+              icon={<Flame className="w-5 h-5" />}
+              value={avgRpe}
+              unit="/10"
+              label="Intensité RPE"
+            />
+            <MetricBubble
+              icon={<Moon className="w-5 h-5" />}
+              value={avgSleep}
+              unit="/5"
+              label="Sommeil moyen"
+            />
+          </div>
+        </div>
+
+        {/* Onglets pilules */}
+        <GlassCard padding="sm">
+          <div className="flex flex-wrap gap-2">
             {[
               ['journal', 'Journal d’entraînement'],
-              ['trends', `Tendances & signaux (${signals.length})`],
+              ['trends', `Courbes & signaux (${signals.length})`],
               ['reprise', 'Retour après blessure'],
               ['dossier', 'Mon dossier médical'],
               ['library', 'Bibliothèque prévention'],
@@ -180,273 +244,283 @@ export default function AthleteSuiviPreventionPage() {
                 key={k}
                 type="button"
                 onClick={() => setActiveTab(k as typeof activeTab)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold border transition ${
+                className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition-all cursor-pointer ${
                   activeTab === k
-                    ? 'bg-[#0D6E46] text-white border-[#0D6E46]'
-                    : 'bg-[#F1F6F3] text-[#063725] border-[#D5E2DA] hover:border-[#0D6E46]'
+                    ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] font-bold shadow-[var(--tp-shadow-cta)]'
+                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                 }`}
               >
                 {lbl}
               </button>
             ))}
           </div>
-        </section>
+        </GlassCard>
 
-        {/* Signaux de vigilance toujours mis en avant s'il y en a */}
+        {/* Signaux de vigilance */}
         {signals.length > 0 && (
           <section className="space-y-3">
             {signals.map((sig) => (
-              <div
+              <GlassCard
                 key={sig.id}
-                className={`rounded-2xl p-4 border ${
-                  sig.severity === 'attention' ? 'bg-amber-50 border-amber-300' : 'bg-sky-50 border-sky-200'
-                } space-y-2`}
+                variant="elevated"
+                padding="sm"
+                className={`space-y-2 ${
+                  sig.severity === 'attention' ? 'border-[var(--tp-status-warning-border)]' : ''
+                }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2 font-bold text-sm text-amber-950">
-                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-                    {sig.title}
-                  </div>
+                <div className="flex items-center gap-2 font-bold text-sm text-[var(--tp-status-warning-text)]">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{sig.title}</span>
                 </div>
-                <p className="text-sm text-[#063725]">{sig.message}</p>
-                <p className="text-[11px] text-[#5B7064] italic">{sig.disclaimer}</p>
+                <p className="text-sm text-[var(--tp-text-primary)]">{sig.message}</p>
+                <p className="text-[11px] text-[var(--tp-text-muted)] italic">{sig.disclaimer}</p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('library')}
-                    className="px-3.5 py-1.5 rounded-full bg-white border border-[#D5E2DA] text-[#063725] hover:bg-[#F1F6F3] text-xs font-semibold transition"
-                  >
+                  <GlassButton type="button" variant="ghost" size="sm" onClick={() => setActiveTab('library')}>
                     Lire les conseils de prévention
-                  </button>
-                  <Link
-                    href="/medecins"
-                    className="px-3.5 py-1.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-xs font-semibold transition"
-                  >
+                  </GlassButton>
+                  <GlassLinkButton href="/medecins" variant="primary" size="sm">
                     Demander un avis à un médecin / kiné
-                  </Link>
+                  </GlassLinkButton>
                 </div>
-              </div>
+              </GlassCard>
             ))}
           </section>
         )}
 
         {activeTab === 'journal' && (
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            <form
-              onSubmit={handleAddLog}
-              className="lg:col-span-2 obsidian-card rounded-2xl p-5 space-y-3.5 h-fit"
-            >
-              <h2 className="font-display font-bold text-lg text-[#063725] flex items-center gap-2">
-                <ClipboardList className="w-5 h-5 text-[#0D6E46]" />
-                Saisir une séance / un match
-              </h2>
-              {msg && (
-                <div className="bg-[#ECF7F1] border border-[#C3D6CA] text-[#063725] rounded-xl p-2.5 text-xs font-medium">
-                  {msg}
-                </div>
-              )}
+            <GlassCard as="div" className="lg:col-span-2 h-fit">
+              <form onSubmit={handleAddLog} className="space-y-3.5">
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+                  <ClipboardList className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
+                  Saisir une séance / un match
+                </h2>
+                {msg && (
+                  <div className="tp-badge-success rounded-[var(--tp-radius-inner)] p-3 text-xs font-medium">
+                    {msg}
+                  </div>
+                )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">Date</label>
-                  <input
-                    type="date"
-                    value={sessionDate}
-                    onChange={(e) => setSessionDate(e.target.value)}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">Sport</label>
-                  <select
-                    value={sport}
-                    onChange={(e) => setSport(e.target.value)}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm bg-white"
-                  >
-                    {SUPPORTED_SPORTS.map((s) => (
-                      <option key={s.code} value={s.code}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">Type de séance</label>
-                  <select
-                    value={sessionType}
-                    onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="training">Entraînement</option>
-                    <option value="match">Match</option>
-                    <option value="conditioning">Prépa physique</option>
-                    <option value="recovery">Récupération</option>
-                    <option value="other">Autre</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#063725] mb-1">Durée (min)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={600}
-                    value={durationMinutes}
-                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm font-mono tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#063725] mb-1">
-                  Intensité ressentie (RPE 1 à 10) : <strong className="font-mono tabular-nums text-[#0D6E46]">{rpeIntensity}/10</strong>
-                </label>
-                <input
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={rpeIntensity}
-                  onChange={(e) => setRpeIntensity(Number(e.target.value))}
-                  className="w-full accent-[#0D6E46]"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#063725] mb-1">Fatigue (1-5)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={fatigueScore}
-                    onChange={(e) => setFatigueScore(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-2.5 py-1.5 text-sm font-mono tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#063725] mb-1">Sommeil (1-5)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={sleepScore}
-                    onChange={(e) => setSleepScore(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-2.5 py-1.5 text-sm font-mono tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#063725] mb-1">Récup. (1-5)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={recoveryScore}
-                    onChange={(e) => setRecoveryScore(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[#D5E2DA] px-2.5 py-1.5 text-sm font-mono tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hasDiscomfort}
-                  onChange={(e) => setHasDiscomfort(e.target.checked)}
-                />
-                Signaler une douleur ou gêne pendant/après la séance
-              </label>
-
-              {hasDiscomfort && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Localisation</label>
+                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Date</label>
+                    <input
+                      type="date"
+                      value={sessionDate}
+                      onChange={(e) => setSessionDate(e.target.value)}
+                      className="w-full px-3 py-2 text-sm min-h-[44px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Sport</label>
                     <select
-                      value={bodyPart}
-                      onChange={(e) => setBodyPart(e.target.value)}
-                      className="w-full rounded-xl border border-[#D5E2DA] px-2.5 py-1.5 text-sm bg-white"
+                      value={sport}
+                      onChange={(e) => setSport(e.target.value)}
+                      className="w-full px-3 py-2 text-sm min-h-[44px]"
                     >
-                      {BODY_PART_OPTIONS.map((b) => (
-                        <option key={b.code} value={b.code}>
-                          {b.label}
+                      {SUPPORTED_SPORTS.map((s) => (
+                        <option key={s.code} value={s.code}>
+                          {s.label}
                         </option>
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold mb-1">Gêne (1-10) : {discomfortLevel}/10</label>
+                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                      Type de séance
+                    </label>
+                    <select
+                      value={sessionType}
+                      onChange={(e) => setSessionType(e.target.value as typeof sessionType)}
+                      className="w-full px-3 py-2 text-sm min-h-[44px]"
+                    >
+                      <option value="training">Entraînement</option>
+                      <option value="match">Match</option>
+                      <option value="conditioning">Prépa physique</option>
+                      <option value="recovery">Récupération</option>
+                      <option value="other">Autre</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                      Durée (min)
+                    </label>
                     <input
-                      type="range"
+                      type="number"
                       min={1}
-                      max={10}
-                      value={discomfortLevel}
-                      onChange={(e) => setDiscomfortLevel(Number(e.target.value))}
-                      className="w-full"
+                      max={600}
+                      value={durationMinutes}
+                      onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                      className="w-full px-3 py-2 text-sm font-mono tabular-nums min-h-[44px]"
                     />
                   </div>
                 </div>
-              )}
 
-              <div>
-                <label className="block text-xs font-semibold mb-1">Statistiques libres (ex. minutes jouées)</label>
-                <input
-                  type="number"
-                  placeholder="Ex. 28"
-                  value={minutesPlayed}
-                  onChange={(e) => setMinutesPlayed(e.target.value)}
-                  className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm font-mono tabular-nums"
-                />
-              </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                    Intensité ressentie (RPE 1 à 10) :{' '}
+                    <strong className="font-mono tabular-nums text-[var(--tp-accent-cyan)]">{rpeIntensity}/10</strong>
+                  </label>
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    value={rpeIntensity}
+                    onChange={(e) => setRpeIntensity(Number(e.target.value))}
+                    className="w-full"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold mb-1">Notes personnelles</label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Sensations, exercice réalisé..."
-                  className="w-full rounded-xl border border-[#D5E2DA] px-3 py-2 text-sm"
-                />
-              </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[var(--tp-text-secondary)] mb-1">
+                      Fatigue (1-5)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={fatigueScore}
+                      onChange={(e) => setFatigueScore(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 text-sm font-mono tabular-nums min-h-[44px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[var(--tp-text-secondary)] mb-1">
+                      Sommeil (1-5)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={sleepScore}
+                      onChange={(e) => setSleepScore(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 text-sm font-mono tabular-nums min-h-[44px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[var(--tp-text-secondary)] mb-1">
+                      Récup. (1-5)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={5}
+                      value={recoveryScore}
+                      onChange={(e) => setRecoveryScore(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 text-sm font-mono tabular-nums min-h-[44px]"
+                    />
+                  </div>
+                </div>
 
-              <button
-                type="submit"
-                disabled={saving}
-                className="w-full py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold text-sm transition disabled:opacity-50"
-              >
-                {saving ? 'Enregistrement...' : 'Enregistrer la séance'}
-              </button>
-            </form>
+                <label className="flex items-center gap-2.5 text-xs font-semibold text-[var(--tp-text-primary)] cursor-pointer min-h-[40px]">
+                  <input
+                    type="checkbox"
+                    checked={hasDiscomfort}
+                    onChange={(e) => setHasDiscomfort(e.target.checked)}
+                    className="h-4 w-4 shrink-0"
+                  />
+                  <span>Signaler une douleur ou gêne pendant/après la séance</span>
+                </label>
+
+                {hasDiscomfort && (
+                  <GlassCard variant="subtle" padding="sm" className="space-y-2.5 border-[var(--tp-status-warning-border)]">
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                        Localisation
+                      </label>
+                      <select
+                        value={bodyPart}
+                        onChange={(e) => setBodyPart(e.target.value)}
+                        className="w-full px-3 py-2 text-sm min-h-[44px]"
+                      >
+                        {BODY_PART_OPTIONS.map((b) => (
+                          <option key={b.code} value={b.code}>
+                            {b.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                        Gêne (1-10) : <span className="font-mono text-[var(--tp-accent-cyan)]">{discomfortLevel}/10</span>
+                      </label>
+                      <input
+                        type="range"
+                        min={1}
+                        max={10}
+                        value={discomfortLevel}
+                        onChange={(e) => setDiscomfortLevel(Number(e.target.value))}
+                        className="w-full"
+                      />
+                    </div>
+                  </GlassCard>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                    Statistiques libres (ex. minutes jouées)
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="Ex. 28"
+                    value={minutesPlayed}
+                    onChange={(e) => setMinutesPlayed(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm font-mono tabular-nums min-h-[44px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                    Notes personnelles
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Sensations, exercice réalisé..."
+                    className="w-full px-3.5 py-2 text-sm"
+                  />
+                </div>
+
+                <GlassButton type="submit" disabled={saving} variant="primary" fullWidth size="md">
+                  {saving ? 'Enregistrement...' : 'Enregistrer la séance'}
+                </GlassButton>
+              </form>
+            </GlassCard>
 
             <div className="lg:col-span-3 space-y-3">
-              <h2 className="font-display font-bold text-lg text-[#063725]">Historique des séances ({logs.length})</h2>
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Historique des séances ({logs.length})
+              </h2>
               {logs.length === 0 ? (
-                <div className="obsidian-card rounded-2xl p-6 text-sm text-[#5B7064]">
+                <GlassCard className="text-sm text-[var(--tp-text-secondary)]">
                   Aucune séance enregistrée. Saisissez votre premier entraînement pour suivre vos tendances.
-                </div>
+                </GlassCard>
               ) : (
                 logs.map((l) => (
-                  <div key={l.id} className="obsidian-card rounded-2xl p-4 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-sm text-[#063725]">
+                  <GlassCard key={l.id} padding="sm" className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="text-sm text-[var(--tp-text-primary)]">
                         {formatDateFr(l.session_date)} · {l.sport} ({l.session_type})
                       </strong>
-                      <span className="text-xs font-semibold bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] px-2.5 py-0.5 rounded-full font-mono tabular-nums">
+                      <span className="tp-badge-cyan text-xs font-semibold px-3 py-1 font-mono tabular-nums">
                         {l.duration_minutes} min · RPE {l.rpe_intensity}/10
                       </span>
                     </div>
-                    <p className="text-xs text-[#475E52]">
+                    <p className="text-xs text-[var(--tp-text-secondary)]">
                       Fatigue {l.fatigue_score}/5 · Sommeil {l.sleep_score}/5 · Récupération {l.recovery_score}/5
                     </p>
                     {l.has_discomfort && (
-                      <p className="text-xs font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg inline-block">
+                      <span className="tp-badge-warning inline-block text-xs font-semibold px-2.5 py-1">
                         Gêne signalée : {l.body_part?.replace(/_/g, ' ')} ({l.discomfort_level}/10)
-                      </p>
+                      </span>
                     )}
-                    {l.notes && <p className="text-xs text-[#5B7064]">{l.notes}</p>}
-                  </div>
+                    {l.notes && <p className="text-xs text-[var(--tp-text-muted)]">{l.notes}</p>}
+                  </GlassCard>
                 ))
               )}
             </div>
@@ -454,80 +528,48 @@ export default function AthleteSuiviPreventionPage() {
         )}
 
         {activeTab === 'trends' && (
-          <section className="obsidian-card rounded-2xl p-6 space-y-4">
-            <h2 className="font-display font-bold text-lg flex items-center gap-2 text-[#063725]">
-              <Activity className="w-5 h-5 text-[#0D6E46]" />
+          <GlassCard as="section" variant="elevated" className="space-y-4">
+            <h2 className="font-display font-bold text-lg flex items-center gap-2 text-[var(--tp-text-primary)]">
+              <Activity className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
               Évolution de la charge, fatigue et récupération
             </h2>
             {chartData.length < 2 ? (
-              <p className="text-sm text-[#5B7064]">
-                Ajoutez au moins 2 séances dans le journal pour afficher vos courbes de tendance.
+              <p className="text-sm text-[var(--tp-text-secondary)]">
+                Ajoutez au moins 2 séances dans le journal pour afficher vos courbes de tendance lissées.
               </p>
             ) : (
-              <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line
-                      type="monotone"
-                      dataKey="charge"
-                      name="Charge (RPE×min/10)"
-                      stroke="#0D6E46"
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="fatigue"
-                      name="Fatigue (%)"
-                      stroke="#b45309"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="recuperation"
-                      name="Récupération (%)"
-                      stroke="#1d4ed8"
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+              <SmoothTrendChart data={chartData} />
             )}
-            <p className="text-xs text-[#5B7064]">
+            <p className="text-xs text-[var(--tp-text-muted)]">
               Rappel : ces tendances sont indicatives et restent strictement privées tant que vous ne les partagez pas
               explicitement lors d’une consultation médicale.
             </p>
-          </section>
+          </GlassCard>
         )}
 
         {activeTab === 'reprise' && (
           <section className="space-y-4">
-            <h2 className="font-display font-bold text-lg text-[#063725]">Parcours de retour après blessure</h2>
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+              Parcours de retour après blessure
+            </h2>
             {!followup?.returnToSportPlans?.length ? (
-              <div className="obsidian-card rounded-2xl p-6 text-sm text-[#475E52]">
+              <GlassCard className="text-sm text-[var(--tp-text-secondary)]">
                 Aucun plan de retour après blessure actif. Lors d’une consultation, votre médecin ou kinésithérapeute
                 peut créer vos étapes progressives ici.
-              </div>
+              </GlassCard>
             ) : (
               followup.returnToSportPlans.map((plan) => (
-                <div key={plan.id} className="obsidian-card rounded-2xl p-5 space-y-3">
+                <GlassCard key={plan.id} className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-display font-bold text-base text-[#063725]">{plan.title}</h3>
-                      <p className="text-xs text-[#5B7064]">Prescrit et supervisé par {plan.doctorName}</p>
+                      <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">{plan.title}</h3>
+                      <p className="text-xs text-[var(--tp-text-secondary)]">
+                        Prescrit et supervisé par {plan.doctorName}
+                      </p>
                     </div>
                     <span
-                      className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                        plan.status === 'medical_clearance_granted'
-                          ? 'bg-[#ECF7F1] text-[#0D6E46] border border-[#C3D6CA]'
-                          : 'bg-amber-100 text-amber-900'
+                      className={`text-xs font-semibold px-3 py-1 ${
+                        plan.status === 'medical_clearance_granted' ? 'tp-badge-success' : 'tp-badge-warning'
                       }`}
                     >
                       {plan.status === 'medical_clearance_granted'
@@ -535,39 +577,55 @@ export default function AthleteSuiviPreventionPage() {
                         : 'Progression en cours'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#475E52] obsidian-inset p-2.5 rounded-xl">{plan.disclaimer}</p>
+                  <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)]">
+                    {plan.disclaimer}
+                  </GlassCard>
                   <div className="space-y-2">
                     {plan.steps.map((s) => (
-                      <div key={s.id} className="flex items-start justify-between gap-3 p-3 rounded-xl obsidian-inset">
+                      <GlassCard
+                        key={s.id}
+                        variant="subtle"
+                        padding="sm"
+                        className="flex flex-wrap items-start justify-between gap-3"
+                      >
                         <div>
-                          <p className="text-sm font-semibold text-[#063725]">
+                          <p className="text-sm font-semibold text-[var(--tp-text-primary)]">
                             Étape {s.stepOrder} · {s.label}
                           </p>
-                          {s.criteria && <p className="text-xs text-[#475E52]">{s.criteria}</p>}
-                          <div className="flex gap-3 mt-1 text-[11px]">
-                            <span className={s.athleteDoneAt ? 'text-[#0D6E46] font-semibold' : 'text-[#5B7064]'}>
+                          {s.criteria && <p className="text-xs text-[var(--tp-text-secondary)]">{s.criteria}</p>}
+                          <div className="flex flex-wrap gap-3 mt-1.5 text-[11px]">
+                            <span
+                              className={
+                                s.athleteDoneAt
+                                  ? 'text-[var(--tp-status-success-text)] font-semibold'
+                                  : 'text-[var(--tp-text-muted)]'
+                              }
+                            >
                               {s.athleteDoneAt ? '✓ Effectuée par vous' : 'Non cochée'}
                             </span>
-                            <span className={s.doctorValidatedAt ? 'text-[#063725] font-bold' : 'text-[#B45309]'}>
+                            <span
+                              className={
+                                s.doctorValidatedAt
+                                  ? 'text-[var(--tp-accent-cyan)] font-bold'
+                                  : 'text-[var(--tp-status-warning-text)]'
+                              }
+                            >
                               {s.doctorValidatedAt ? '✓ Validée par le médecin' : 'En attente validation praticien'}
                             </span>
                           </div>
                         </div>
-                        <button
+                        <GlassButton
                           type="button"
+                          variant={s.athleteDoneAt ? 'secondary' : 'ghost'}
+                          size="sm"
                           onClick={() => toggleStep(s.id, !s.athleteDoneAt)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
-                            s.athleteDoneAt
-                              ? 'bg-[#ECF7F1] text-[#0D6E46] border border-[#C3D6CA]'
-                              : 'bg-white border border-[#D5E2DA] text-[#063725] hover:bg-[#F1F6F3]'
-                          }`}
                         >
                           {s.athleteDoneAt ? 'Validé' : 'Marquer fait'}
-                        </button>
-                      </div>
+                        </GlassButton>
+                      </GlassCard>
                     ))}
                   </div>
-                </div>
+                </GlassCard>
               ))
             )}
           </section>
@@ -575,47 +633,50 @@ export default function AthleteSuiviPreventionPage() {
 
         {activeTab === 'dossier' && (
           <section className="space-y-4">
-            <h2 className="font-display font-bold text-lg text-[#063725]">Dossier médical sportif longitudinal</h2>
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+              Dossier médical sportif longitudinal
+            </h2>
             {followup?.medicalRecord ? (
-              <div className="obsidian-card rounded-2xl p-5 space-y-2">
-                <p className="text-xs text-[#5B7064]">
+              <GlassCard variant="elevated" className="space-y-2.5">
+                <p className="text-xs text-[var(--tp-accent-cyan)]">
                   Dernière mise à jour par {followup.medicalRecord.lastUpdatedByDoctorName} ·{' '}
                   {formatDateFr(followup.medicalRecord.updatedAt)}
                 </p>
-                <p className="text-sm text-[#063725]">
+                <p className="text-sm text-[var(--tp-text-primary)]">
                   <strong>Synthèse clinique :</strong> {followup.medicalRecord.clinicalSummary}
                 </p>
                 {followup.medicalRecord.contraindications && (
-                  <p className="text-sm text-amber-900">
+                  <p className="text-sm text-[var(--tp-status-warning-text)]">
                     <strong>Vigilances / restrictions :</strong> {followup.medicalRecord.contraindications}
                   </p>
                 )}
                 {followup.medicalRecord.fitnessGuidance && (
-                  <p className="text-sm text-[#063725]">
-                    <strong>Orientation pratique :</strong> {followup.medicalRecord.fitnessGuidance}
+                  <p className="text-sm text-[var(--tp-text-secondary)]">
+                    <strong className="text-[var(--tp-text-primary)]">Orientation pratique :</strong>{' '}
+                    {followup.medicalRecord.fitnessGuidance}
                   </p>
                 )}
-              </div>
+              </GlassCard>
             ) : (
-              <div className="obsidian-card rounded-2xl p-5 text-sm text-[#5B7064]">
+              <GlassCard className="text-sm text-[var(--tp-text-secondary)]">
                 Votre dossier médical longitudinal sera enrichi par les médecins à la clôture de chaque consultation.
-              </div>
+              </GlassCard>
             )}
 
             <div className="space-y-3">
               {followup?.entries?.map((entry) => (
-                <div key={entry.id} className="obsidian-card rounded-2xl p-4 space-y-1">
-                  <div className="flex justify-between text-xs text-[#5B7064]">
-                    <span className="font-bold text-[#063725]">{entry.doctorName}</span>
+                <GlassCard key={entry.id} padding="sm" className="space-y-1.5">
+                  <div className="flex justify-between text-xs text-[var(--tp-text-muted)]">
+                    <span className="font-bold text-[var(--tp-accent-cyan)]">{entry.doctorName}</span>
                     <span>{formatDateFr(entry.createdAt)}</span>
                   </div>
-                  <p className="text-sm text-[#063725]">
+                  <p className="text-sm text-[var(--tp-text-primary)]">
                     <strong>Compte-rendu :</strong> {entry.summary}
                   </p>
-                  <p className="text-sm text-[#475E52]">
-                    <strong>Recommandations :</strong> {entry.recommendations}
+                  <p className="text-sm text-[var(--tp-text-secondary)]">
+                    <strong className="text-[var(--tp-text-primary)]">Recommandations :</strong> {entry.recommendations}
                   </p>
-                </div>
+                </GlassCard>
               ))}
             </div>
           </section>
@@ -624,18 +685,18 @@ export default function AthleteSuiviPreventionPage() {
         {activeTab === 'library' && (
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {articles.map((art) => (
-              <article key={art.id} className="obsidian-card rounded-2xl p-5 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#0D6E46]">
+              <GlassCard as="article" key={art.id} className="space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--tp-accent-cyan)]">
                   <BookOpen className="w-4 h-4" />
                   <span>{art.category}</span>
                 </div>
-                <h3 className="font-display font-bold text-base text-[#063725]">{art.title}</h3>
-                <p className="text-xs font-medium text-[#063725]">{art.summary}</p>
-                <p className="text-xs text-[#475E52] leading-relaxed">{art.content}</p>
-                <p className="text-[11px] text-[#5B7064] flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0D6E46]" /> {art.reviewer_name}
+                <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">{art.title}</h3>
+                <p className="text-xs font-medium text-[var(--tp-text-primary)]">{art.summary}</p>
+                <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">{art.content}</p>
+                <p className="text-[11px] text-[var(--tp-status-success-text)] flex items-center gap-1 pt-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {art.reviewer_name}
                 </p>
-              </article>
+              </GlassCard>
             ))}
           </section>
         )}

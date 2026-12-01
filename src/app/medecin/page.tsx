@@ -15,6 +15,9 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
 import type { VerificationStatus } from '@/lib/types';
 
@@ -68,45 +71,51 @@ interface WorkspaceAppointment {
 }
 
 const CASE_STATUS_LABELS: Record<string, { label: string; cls: string }> = {
-  awaiting_payment: { label: 'En attente de paiement', cls: 'bg-[#F1F6F3] text-[#475E52] border border-[#D5E2DA]' },
-  open: { label: 'Actif · Échanges ouverts', cls: 'bg-[#ECF7F1] text-[#0D6E46] border border-[#C3D6CA]' },
-  appointment_confirmed: { label: 'RDV confirmé', cls: 'bg-sky-50 text-sky-900 border border-sky-200' },
-  referral_proposed: { label: 'Transfert proposé', cls: 'bg-amber-50 text-amber-900 border border-amber-200' },
-  completed: { label: 'Clôturé · Dossier mis à jour', cls: 'bg-[#063725] text-white' },
-  transferred: { label: 'Transféré à un confrère', cls: 'bg-purple-50 text-purple-900 border border-purple-200' },
-  cancelled: { label: 'Annulé / Remboursé', cls: 'bg-red-50 text-red-900 border border-red-200' },
+  awaiting_payment: {
+    label: 'En attente de paiement',
+    cls: 'bg-[var(--tp-glass-bg-subtle)] text-[var(--tp-text-secondary)] border border-[var(--tp-glass-border)] rounded-[var(--tp-radius-pill)]',
+  },
+  open: { label: 'Actif · Échanges ouverts', cls: 'tp-badge-success' },
+  appointment_confirmed: { label: 'RDV confirmé', cls: 'tp-badge-cyan' },
+  referral_proposed: { label: 'Transfert proposé', cls: 'tp-badge-warning' },
+  completed: {
+    label: 'Clôturé · Dossier mis à jour',
+    cls: 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border)] rounded-[var(--tp-radius-pill)]',
+  },
+  transferred: { label: 'Transféré à un confrère', cls: 'tp-badge-cyan' },
+  cancelled: { label: 'Annulé / Remboursé', cls: 'tp-badge-danger' },
 };
 
 const VERIF_LABELS: Record<VerificationStatus, { title: string; badge: string; box: string }> = {
   to_complete: {
     title: 'Dossier praticien à compléter',
     badge: 'À compléter',
-    box: 'border-amber-300 bg-amber-50 text-amber-950',
+    box: 'border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-[var(--tp-status-warning-text)]',
   },
   pending: {
     title: 'Vérification en cours (objectif SLA 72h)',
     badge: 'En attente de validation',
-    box: 'border-amber-300 bg-amber-50 text-amber-950',
+    box: 'border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-[var(--tp-status-warning-text)]',
   },
   more_info_requested: {
     title: 'Complément justificatif demandé par l’administration',
     badge: 'Action requise',
-    box: 'border-orange-300 bg-orange-50 text-orange-950',
+    box: 'border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-[var(--tp-status-warning-text)]',
   },
   verified: {
     title: 'Compte médecin vérifié et visible dans l’annuaire',
     badge: 'Vérifié Terrain+',
-    box: 'border-[#C3D6CA] bg-[#ECF7F1] text-[#063725]',
+    box: 'border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-[var(--tp-status-success-text)]',
   },
   rejected: {
     title: 'Demande de vérification refusée',
     badge: 'Refusé',
-    box: 'border-red-300 bg-red-50 text-red-950',
+    box: 'border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-[var(--tp-status-danger-text)]',
   },
   suspended: {
     title: 'Compte praticien suspendu',
     badge: 'Suspendu',
-    box: 'border-red-300 bg-red-50 text-red-950',
+    box: 'border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-[var(--tp-status-danger-text)]',
   },
 };
 
@@ -135,57 +144,45 @@ export default function DoctorDashboardPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46]">
-              Espace Praticien Terrain+
-            </p>
-            <h1 className="font-display text-2xl font-bold text-[#063725]">
-              {dash?.profile.publicName || 'Tableau de bord médecin'}
-            </h1>
-            <p className="text-sm text-[#475E52]">
-              {dash?.profile.specialtyName || 'Spécialité médicale'} · {dash?.profile.facilityName || dash?.profile.city || 'Cabinet'} · Tarif unique{' '}
-              <span className="font-mono tabular-nums font-semibold text-[#063725]">
-                {formatFcfa(dash?.profile.consultationFeeFcfa || 10000)}
-              </span>
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/medecin/agenda"
-              className="px-4 py-2 rounded-full border border-[#D5E2DA] bg-white text-sm font-semibold text-[#063725] hover:bg-[#F1F6F3] flex items-center gap-1.5 transition"
-            >
-              <Calendar className="w-4 h-4 text-[#0D6E46]" />
-              Gérer l’agenda
-            </Link>
-            <Link
-              href="/medecin/forum"
-              className="px-4 py-2 rounded-full border border-[#D5E2DA] bg-white text-sm font-semibold text-[#063725] hover:bg-[#F1F6F3] flex items-center gap-1.5 transition"
-            >
-              <Users className="w-4 h-4 text-[#0D6E46]" />
-              Forum confrères
-            </Link>
-            <Link
-              href="/medecin/confreres"
-              className="px-4 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold flex items-center gap-1.5 transition"
-            >
-              <MessageSquare className="w-4 h-4" />
-              Messagerie confrères
-            </Link>
-          </div>
-        </div>
+        <PageHeader
+          eyebrow="Espace Praticien Terrain+"
+          title={dash?.profile.publicName || 'Tableau de bord médecin'}
+          subtitle={`${dash?.profile.specialtyName || 'Spécialité médicale'} · ${
+            dash?.profile.facilityName || dash?.profile.city || 'Cabinet'
+          } · Standard ${formatFcfa(dash?.profile.consultationFeeFcfa || 10000)} · Étudiant 5 000 FCFA`}
+          rightSlot={
+            <div className="flex flex-wrap gap-2">
+              <GlassLinkButton href="/medecin/agenda" variant="ghost" size="sm">
+                <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+                <span>Gérer l’agenda</span>
+              </GlassLinkButton>
+              <GlassLinkButton href="/medecin/forum" variant="ghost" size="sm">
+                <Users className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+                <span>Forum confrères</span>
+              </GlassLinkButton>
+              <GlassLinkButton href="/medecin/confreres" variant="secondary" size="sm">
+                <MessageSquare className="w-4 h-4" />
+                <span>Messagerie confrères</span>
+              </GlassLinkButton>
+            </div>
+          }
+        />
 
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
         {dash && verifMeta && (
-          <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${verifMeta.box}`}>
+          <div
+            className={`p-4 sm:p-5 rounded-[var(--tp-radius-card)] border backdrop-blur-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${verifMeta.box}`}
+          >
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 shrink-0 text-[#0D6E46]" />
-                <span className="font-semibold text-sm">{verifMeta.title}</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-[#D5E2DA] text-[#063725]">
+              <div className="flex flex-wrap items-center gap-2">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="font-semibold text-sm text-[var(--tp-text-primary)]">{verifMeta.title}</span>
+                <span className="px-2.5 py-0.5 rounded-[var(--tp-radius-pill)] text-xs font-semibold bg-[var(--tp-glass-bg-strong)] border border-[var(--tp-glass-border)] text-[var(--tp-text-primary)]">
                   {verifMeta.badge}
                 </span>
               </div>
@@ -199,74 +196,75 @@ export default function DoctorDashboardPage() {
                 <p className="text-xs font-medium">Note : {dash.verification.reason}</p>
               )}
             </div>
-            <Link
-              href="/medecin/verification"
-              className="px-4 py-2 rounded-full bg-white text-[#063725] text-xs font-semibold border border-[#D5E2DA] hover:bg-[#F1F6F3] shrink-0 text-center transition"
-            >
+            <GlassLinkButton href="/medecin/verification" variant="primary" size="sm" className="shrink-0">
               {dash.verification.status === 'verified' ? 'Profil & justificatifs' : 'Compléter ma vérification'}
-            </Link>
+            </GlassLinkButton>
           </div>
         )}
 
         {/* KPI Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl obsidian-card">
-            <div className="flex items-center justify-between text-[#5B7064] text-xs mb-1">
+          <GlassCard padding="md">
+            <div className="flex items-center justify-between text-[var(--tp-text-muted)] text-xs mb-1.5">
               <span>Dossiers actifs</span>
-              <FolderHeart className="w-4 h-4 text-[#0D6E46]" />
+              <FolderHeart className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
             </div>
-            <p className="font-display text-2xl font-bold text-[#063725] font-mono tabular-nums">
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums">
               {dash?.stats.activeCases ?? 0}
             </p>
-            <p className="text-xs text-[#5B7064] mt-1">À traiter ou suivre</p>
-          </div>
-          <div className="p-5 rounded-2xl obsidian-card">
-            <div className="flex items-center justify-between text-[#5B7064] text-xs mb-1">
+            <p className="text-xs text-[var(--tp-text-secondary)] mt-1">À traiter ou suivre</p>
+          </GlassCard>
+
+          <GlassCard padding="md">
+            <div className="flex items-center justify-between text-[var(--tp-text-muted)] text-xs mb-1.5">
               <span>Consultations clôturées</span>
-              <CheckCircle2 className="w-4 h-4 text-[#0D6E46]" />
+              <CheckCircle2 className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
             </div>
-            <p className="font-display text-2xl font-bold text-[#063725] font-mono tabular-nums">
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums">
               {dash?.stats.completedCases ?? 0}
             </p>
-            <p className="text-xs text-[#5B7064] mt-1">Sur {dash?.stats.totalCases ?? 0} dossiers reçus</p>
-          </div>
-          <div className="p-5 rounded-2xl obsidian-card">
-            <div className="flex items-center justify-between text-[#5B7064] text-xs mb-1">
+            <p className="text-xs text-[var(--tp-text-secondary)] mt-1">Sur {dash?.stats.totalCases ?? 0} dossiers reçus</p>
+          </GlassCard>
+
+          <GlassCard padding="md">
+            <div className="flex items-center justify-between text-[var(--tp-text-muted)] text-xs mb-1.5">
               <span>Actes payés</span>
-              <Clock className="w-4 h-4 text-[#0D6E46]" />
+              <Clock className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
             </div>
-            <p className="font-display text-2xl font-bold text-[#063725] font-mono tabular-nums">
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)] font-mono tabular-nums">
               {dash?.stats.paidCount ?? 0}
             </p>
-            <p className="text-xs text-[#5B7064] mt-1">9 000 FCFA net / consultation</p>
-          </div>
-          <Link
-            href="/medecin/revenus"
-            className="p-5 rounded-2xl obsidian-card hover:border-[#0D6E46]/40 transition"
-          >
-            <div className="flex items-center justify-between text-[#5B7064] text-xs mb-1">
+            <p className="text-xs text-[var(--tp-text-secondary)] mt-1">9 000 F net standard · 4 500 F net étudiant</p>
+          </GlassCard>
+
+          <Link href="/medecin/revenus" className="tp-glass-elevated tp-glass-interactive p-5 sm:p-6 block">
+            <div className="flex items-center justify-between text-[var(--tp-text-secondary)] text-xs mb-1.5">
               <span>Revenus nets</span>
-              <Wallet className="w-4 h-4 text-[#0D6E46]" />
+              <Wallet className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
             </div>
-            <p className="font-display text-2xl font-bold text-[#0D6E46] font-mono tabular-nums">
+            <p className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-accent-cyan)] font-mono tabular-nums">
               {formatFcfa(dash?.stats.totalNetFcfa ?? 0)}
             </p>
-            <p className="text-xs font-semibold text-[#0D6E46] mt-1">Voir détail &amp; reversements →</p>
+            <p className="text-xs font-semibold text-[var(--tp-text-primary)] mt-1">Voir détail &amp; reversements →</p>
           </Link>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Active consultations */}
-          <div className="lg:col-span-2 rounded-2xl obsidian-card p-5 space-y-4">
+          <GlassCard as="section" className="lg:col-span-2 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-[#063725]">Dossiers patients ({cases.length})</h2>
-              <span className="text-xs text-[#5B7064]">{activeQueue.length} en cours</span>
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                Dossiers patients ({cases.length})
+              </h2>
+              <span className="text-xs text-[var(--tp-accent-cyan)] font-semibold tabular-nums">
+                {activeQueue.length} en cours
+              </span>
             </div>
 
             {cases.length === 0 ? (
-              <div className="p-6 rounded-xl obsidian-inset text-sm text-[#475E52] text-center">
+              <div className="p-6 tp-glass-subtle text-sm text-[var(--tp-text-secondary)] text-center">
                 Aucun dossier patient reçu pour le moment. Publiez vos créneaux dans{' '}
-                <Link href="/medecin/agenda" className="text-[#0D6E46] font-semibold underline">
+                <Link href="/medecin/agenda" className="text-[var(--tp-accent-cyan)] font-semibold underline">
                   votre agenda
                 </Link>{' '}
                 pour accueillir des sportifs.
@@ -276,44 +274,48 @@ export default function DoctorDashboardPage() {
                 {cases.map((c) => {
                   const badge = CASE_STATUS_LABELS[c.status] || {
                     label: c.status,
-                    cls: 'bg-[#F1F6F3] text-[#475E52]',
+                    cls: 'bg-[var(--tp-glass-bg-subtle)] text-[var(--tp-text-secondary)] border border-[var(--tp-glass-border)] rounded-[var(--tp-radius-pill)]',
                   };
                   return (
                     <Link
                       key={c.id}
                       href={`/medecin/dossiers/${c.id}`}
-                      className="block p-4 rounded-xl border border-[#D5E2DA] bg-white hover:border-[#0D6E46] hover:bg-[#F6F8F5] transition"
+                      className="block p-4 tp-glass-subtle tp-glass-interactive"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#063725]">{c.athleteName}</span>
-                          <span className="text-xs font-mono text-[#5B7064]">· {c.reference}</span>
+                          <span className="font-semibold text-[var(--tp-text-primary)]">{c.athleteName}</span>
+                          <span className="text-xs font-mono text-[var(--tp-text-muted)]">· {c.reference}</span>
                         </div>
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge.cls}`}>
+                        <span className={`px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
                           {badge.label}
                         </span>
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#475E52]">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--tp-text-secondary)]">
                         {c.sport_context && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#F1F6F3] border border-[#E2EBE5]">{c.sport_context}</span>
+                          <span className="px-2.5 py-0.5 rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg)] border border-[var(--tp-glass-border-subtle)]">
+                            {c.sport_context}
+                          </span>
                         )}
                         {c.body_part && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#F1F6F3] border border-[#E2EBE5]">Zone : {c.body_part}</span>
+                          <span className="px-2.5 py-0.5 rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg)] border border-[var(--tp-glass-border-subtle)]">
+                            Zone : {c.body_part}
+                          </span>
                         )}
                         {c.share_training_trends && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46] font-medium">
+                          <span className="tp-badge-cyan px-2.5 py-0.5 font-medium">
                             Tendances entraînement partagées
                           </span>
                         )}
                         {c.head_trauma_flagged && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-900 font-semibold flex items-center gap-1">
+                          <span className="tp-badge-danger px-2.5 py-0.5 font-semibold inline-flex items-center gap-1">
                             <AlertTriangle className="w-3 h-3" /> Signalement choc crânien
                           </span>
                         )}
                       </div>
-                      <div className="mt-2.5 flex items-center justify-between text-xs text-[#5B7064]">
+                      <div className="mt-3 flex items-center justify-between text-xs text-[var(--tp-text-muted)]">
                         <span>Créé le {formatDateTimeFr(c.created_at)}</span>
-                        <span className="text-[#0D6E46] font-semibold flex items-center gap-1">
+                        <span className="text-[var(--tp-accent-cyan)] font-semibold flex items-center gap-1">
                           Ouvrir le dossier <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
@@ -322,47 +324,50 @@ export default function DoctorDashboardPage() {
                 })}
               </div>
             )}
-          </div>
+          </GlassCard>
 
           {/* Upcoming appointments */}
-          <div className="rounded-2xl obsidian-card p-5 space-y-4">
+          <GlassCard as="section" className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-[#063725]">Rendez-vous</h2>
-              <Link href="/medecin/agenda" className="text-xs text-[#0D6E46] font-semibold hover:underline">
+              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Rendez-vous</h2>
+              <Link
+                href="/medecin/agenda"
+                className="text-xs text-[var(--tp-accent-cyan)] font-semibold hover:underline min-h-[44px] inline-flex items-center"
+              >
                 Agenda
               </Link>
             </div>
             {appointments.length === 0 ? (
-              <p className="text-sm text-[#5B7064]">Aucun rendez-vous planifié pour l’instant.</p>
+              <p className="text-sm text-[var(--tp-text-muted)]">Aucun rendez-vous planifié pour l’instant.</p>
             ) : (
               <div className="space-y-2.5">
                 {appointments.slice(0, 8).map((a) => (
                   <Link
                     key={a.id}
                     href={`/medecin/dossiers/${a.case_id}`}
-                    className="block p-3 rounded-xl border border-[#D5E2DA] bg-[#F6F8F5] hover:border-[#0D6E46]/40 text-xs space-y-1 transition"
+                    className="block p-3.5 tp-glass-subtle tp-glass-interactive text-xs space-y-1"
                   >
-                    <div className="flex items-center justify-between font-semibold text-[#063725]">
+                    <div className="flex items-center justify-between font-semibold text-[var(--tp-text-primary)]">
                       <span>{a.appointment_type === 'video' ? 'Téléconsultation Visio' : 'Consultation Cabinet'}</span>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        className={`px-2 py-0.5 text-[11px] font-semibold ${
                           a.proposal_status === 'confirmed'
-                            ? 'bg-[#ECF7F1] text-[#0D6E46] border border-[#C3D6CA]'
+                            ? 'tp-badge-success'
                             : a.proposal_status === 'proposed'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-white text-[#475E52] border border-[#D5E2DA]'
+                            ? 'tp-badge-warning'
+                            : 'rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg)] text-[var(--tp-text-secondary)] border border-[var(--tp-glass-border-subtle)]'
                         }`}
                       >
                         {a.proposal_status}
                       </span>
                     </div>
-                    <p className="text-[#475E52]">{formatDateTimeFr(a.starts_at)}</p>
-                    <p className="text-[#5B7064] truncate">{a.location_label}</p>
+                    <p className="text-[var(--tp-text-secondary)]">{formatDateTimeFr(a.starts_at)}</p>
+                    <p className="text-[var(--tp-text-muted)] truncate">{a.location_label}</p>
                   </Link>
                 ))}
               </div>
             )}
-          </div>
+          </GlassCard>
         </div>
       </div>
     </AppShell>

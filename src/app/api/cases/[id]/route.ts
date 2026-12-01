@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { requireAuth } from '@/lib/auth/session';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { evaluatePreventionSignals } from '@/lib/prevention/alerts';
@@ -168,6 +169,9 @@ export async function GET(
       : { data: [] };
     const refDocMap = new Map((referralDoctors.data || []).map((d) => [d.user_id, d]));
 
+    const isStudentCase = Boolean(athleteProf?.is_student) || caseRow.pricing_tier === 'student';
+    const expectedPricing = getConsultationBreakdown(isStudentCase);
+
     return jsonOk({
       accessType,
       ...(grantExpiresAt ? { exceptionalGrantExpiresAt: grantExpiresAt } : {}),
@@ -176,6 +180,8 @@ export async function GET(
         reference: caseRow.reference,
         mode: caseRow.mode,
         status: caseRow.status,
+        pricingTier: expectedPricing.pricingTier,
+        expectedFeeFcfa: expectedPricing.grossAmountFcfa,
         bodyPart: caseRow.body_part,
         sportContext: caseRow.sport_context,
         initialReason: decryptText(String(caseRow.initial_reason_enc)),
@@ -192,6 +198,8 @@ export async function GET(
           id: athlete?.id,
           fullName: athlete?.full_name || 'Sportif',
           city: athlete?.city || '',
+          isStudent: Boolean(athleteProf?.is_student),
+          studentInstitution: String(athleteProf?.student_institution || ''),
           sports: athleteProf?.sports_json || [],
           primarySport: athleteProf?.primary_sport || '',
           practiceLevel: athleteProf?.practice_level || '',
@@ -212,7 +220,9 @@ export async function GET(
                 phone: docProf?.phone || '',
                 facilityAddress: doctor?.facility_address || doctor?.facility_name || '',
               }
-            : { contactLockedNotice: 'Coordonnées masquées avant paiement des 10 000 FCFA.' }),
+            : {
+                contactLockedNotice: `Coordonnées masquées avant paiement des ${expectedPricing.grossAmountFcfa.toLocaleString('fr-FR')} FCFA.`,
+              }),
         },
         createdAt: caseRow.created_at,
         completedAt: caseRow.completed_at,

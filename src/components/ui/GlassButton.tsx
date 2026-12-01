@@ -1,0 +1,76 @@
+import React from 'react';
+import Link from 'next/link';
+
+export type GlassButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type GlassButtonSize = 'sm' | 'md' | 'lg';
+
+const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
+  primary: 'tp-btn-primary font-bold',
+  secondary: 'tp-btn-secondary font-semibold',
+  ghost: 'tp-btn-ghost font-semibold',
+  danger:
+    'rounded-[var(--tp-radius-pill)] bg-[var(--tp-status-danger-solid)] hover:bg-[var(--tp-status-danger-solid-hover)] text-[var(--tp-text-primary)] font-semibold transition-all duration-200',
+};
+
+const SIZE_CLASSES: Record<GlassButtonSize, string> = {
+  sm: 'min-h-[44px] px-4 py-2 text-xs',
+  md: 'min-h-[44px] px-5 py-2.5 text-sm',
+  lg: 'min-h-[48px] px-6 py-3 text-sm sm:text-base',
+};
+
+interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: GlassButtonVariant;
+  size?: GlassButtonSize;
+  fullWidth?: boolean;
+}
+
+export function GlassButton({
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  className = '',
+  type = 'button',
+  children,
+  ...rest
+}: GlassButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${
+        VARIANT_CLASSES[variant]
+      } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+interface GlassLinkButtonProps {
+  href: string;
+  variant?: GlassButtonVariant;
+  size?: GlassButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function GlassLinkButton({
+  href,
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  className = '',
+  children,
+}: GlassLinkButtonProps) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap ${
+        VARIANT_CLASSES[variant]
+      } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
+    >
+      {children}
+    </Link>
+  );
+}

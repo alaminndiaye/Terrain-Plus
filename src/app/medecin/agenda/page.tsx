@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, Plus, Trash2 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 
 interface SlotItem {
@@ -85,124 +88,126 @@ export default function DoctorAgendaPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[#063725]">Agenda &amp; Créneaux de consultation</h1>
-          <p className="text-sm text-[#475E52]">
-            Publiez vos plages disponibles pour guider les demandes des sportifs (Visio et/ou Cabinet).
-          </p>
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow="Disponibilités praticien"
+          title="Agenda & Créneaux de consultation"
+          subtitle="Publiez vos plages disponibles pour guider les demandes des sportifs (Visio et/ou Cabinet)."
+        />
 
         {notice && (
-          <div className="p-3.5 rounded-xl border border-[#C3D6CA] bg-[#ECF7F1] text-sm text-[#063725]">{notice}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-sm text-[var(--tp-status-success-text)]">
+            {notice}
+          </div>
         )}
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
-        <form onSubmit={handlePublishSlots} className="p-5 rounded-2xl obsidian-card space-y-4">
-          <h2 className="font-display font-bold text-[#063725] flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#0D6E46]" /> Générer des créneaux sur une plage horaire
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Date</label>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
+        <GlassCard>
+          <form onSubmit={handlePublishSlots} className="space-y-4">
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+              <Plus className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Générer des créneaux sur une plage horaire
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Date</label>
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Début</label>
+                <input
+                  type="time"
+                  required
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Fin</label>
+                <input
+                  type="time"
+                  required
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Durée</label>
+                <select
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(Number(e.target.value) as 30 | 45 | 60)}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm"
+                >
+                  <option value={30}>30 min</option>
+                  <option value={45}>45 min</option>
+                  <option value={60}>60 min</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Format</label>
+                <select
+                  value={slotMode}
+                  onChange={(e) => setSlotMode(e.target.value as 'video' | 'physical' | 'both')}
+                  className="w-full min-h-[44px] px-3 py-2 text-sm"
+                >
+                  <option value="both">Visio ou Cabinet</option>
+                  <option value="video">Visio uniquement</option>
+                  <option value="physical">Cabinet uniquement</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">Lieu (optionnel)</label>
+                <input
+                  value={locationLabel}
+                  onChange={(e) => setLocationLabel(e.target.value)}
+                  placeholder="Cabinet / Visio"
+                  className="w-full min-h-[44px] px-3 py-2 text-sm"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Début</label>
-              <input
-                type="time"
-                required
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm font-mono tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Fin</label>
-              <input
-                type="time"
-                required
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm font-mono tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Durée</label>
-              <select
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Number(e.target.value) as 30 | 45 | 60)}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-              >
-                <option value={30}>30 min</option>
-                <option value={45}>45 min</option>
-                <option value={60}>60 min</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Format</label>
-              <select
-                value={slotMode}
-                onChange={(e) => setSlotMode(e.target.value as 'video' | 'physical' | 'both')}
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-              >
-                <option value="both">Visio ou Cabinet</option>
-                <option value="video">Visio uniquement</option>
-                <option value="physical">Cabinet uniquement</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#063725] mb-1">Lieu (optionnel)</label>
-              <input
-                value={locationLabel}
-                onChange={(e) => setLocationLabel(e.target.value)}
-                placeholder="Cabinet / Visio"
-                className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-6 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition disabled:opacity-50"
-          >
-            {submitting ? 'Publication...' : 'Publier les créneaux'}
-          </button>
-        </form>
+            <GlassButton type="submit" disabled={submitting} variant="primary" size="md">
+              {submitting ? 'Publication...' : 'Publier les créneaux'}
+            </GlassButton>
+          </form>
+        </GlassCard>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-5 rounded-2xl obsidian-card space-y-3">
-            <h2 className="font-display font-bold text-[#063725] flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#0D6E46]" /> Créneaux publiés ({slots.length})
+          <GlassCard className="space-y-3">
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Créneaux publiés ({slots.length})
             </h2>
             {slots.length === 0 ? (
-              <p className="text-sm text-[#5B7064]">Aucun créneau publié.</p>
+              <p className="text-sm text-[var(--tp-text-muted)]">Aucun créneau publié.</p>
             ) : (
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
                 {slots.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3 rounded-xl obsidian-inset flex items-center justify-between gap-2 text-xs"
+                    className="p-3.5 tp-glass-subtle flex items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-[#063725]">{formatDateTimeFr(s.starts_at)}</p>
-                      <p className="text-[#475E52]">
+                      <p className="font-semibold text-[var(--tp-text-primary)]">{formatDateTimeFr(s.starts_at)}</p>
+                      <p className="text-[var(--tp-text-secondary)] mt-0.5">
                         Format : {s.slot_mode === 'both' ? 'Visio & Cabinet' : s.slot_mode} · {s.location_label || 'Selon dossier'}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                        className={`px-2.5 py-0.5 font-semibold ${
                           s.status === 'available'
-                            ? 'bg-[#ECF7F1] border border-[#C3D6CA] text-[#0D6E46]'
-                            : 'bg-white border border-[#D5E2DA] text-[#475E52]'
+                            ? 'tp-badge-success'
+                            : 'rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-secondary)]'
                         }`}
                       >
                         {s.status}
@@ -212,7 +217,8 @@ export default function DoctorAgendaPage() {
                           type="button"
                           onClick={() => handleDeleteSlot(s.id)}
                           title="Supprimer ce créneau"
-                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition"
+                          aria-label="Supprimer ce créneau"
+                          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[var(--tp-status-danger-text)] hover:bg-[var(--tp-status-danger-bg)] transition"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -222,31 +228,33 @@ export default function DoctorAgendaPage() {
                 ))}
               </div>
             )}
-          </div>
+          </GlassCard>
 
-          <div className="p-5 rounded-2xl obsidian-card space-y-3">
-            <h2 className="font-display font-bold text-[#063725]">Rendez-vous associés aux dossiers ({appointments.length})</h2>
+          <GlassCard className="space-y-3">
+            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+              Rendez-vous associés aux dossiers ({appointments.length})
+            </h2>
             {appointments.length === 0 ? (
-              <p className="text-sm text-[#5B7064]">Aucun rendez-vous proposé ou confirmé.</p>
+              <p className="text-sm text-[var(--tp-text-muted)]">Aucun rendez-vous proposé ou confirmé.</p>
             ) : (
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
                 {appointments.map((a) => (
                   <Link
                     key={a.id}
                     href={`/medecin/dossiers/${a.case_id}`}
-                    className="block p-3 rounded-xl obsidian-inset hover:border-[#0D6E46]/40 text-xs space-y-1 transition"
+                    className="block p-3.5 tp-glass-subtle tp-glass-interactive text-xs space-y-1"
                   >
-                    <div className="flex items-center justify-between font-semibold text-[#063725]">
+                    <div className="flex items-center justify-between font-semibold text-[var(--tp-text-primary)]">
                       <span>{a.appointment_type === 'video' ? 'Téléconsultation Visio' : 'Consultation Cabinet'}</span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#D5E2DA] text-[#063725]">{a.proposal_status}</span>
+                      <span className="tp-badge-cyan px-2.5 py-0.5">{a.proposal_status}</span>
                     </div>
-                    <p className="text-[#475E52]">{formatDateTimeFr(a.starts_at)}</p>
-                    <p className="text-[#5B7064]">{a.location_label}</p>
+                    <p className="text-[var(--tp-text-secondary)]">{formatDateTimeFr(a.starts_at)}</p>
+                    <p className="text-[var(--tp-text-muted)]">{a.location_label}</p>
                   </Link>
                 ))}
               </div>
             )}
-          </div>
+          </GlassCard>
         </div>
       </div>
     </AppShell>

@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Flag, MessageSquarePlus, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 
 interface TopicItem {
@@ -154,91 +156,95 @@ export default function DoctorForumPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46] flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Communauté réservée aux médecins vérifiés
-            </p>
-            <h1 className="font-display text-2xl font-bold text-[#063725]">Forum médical entre confrères</h1>
-          </div>
-          {!notVerified && (
-            <button
-              type="button"
-              onClick={() => setShowCreate((s) => !s)}
-              className="px-4 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold flex items-center gap-1.5 transition"
-            >
-              <MessageSquarePlus className="w-4 h-4" /> Nouveau sujet
-            </button>
-          )}
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow="Communauté réservée aux médecins vérifiés"
+          title="Forum médical entre confrères"
+          rightSlot={
+            !notVerified ? (
+              <GlassButton type="button" onClick={() => setShowCreate((s) => !s)} variant="primary" size="md">
+                <MessageSquarePlus className="w-4 h-4" />
+                <span>Nouveau sujet</span>
+              </GlassButton>
+            ) : (
+              <span className="tp-badge-cyan px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" /> Accès vérifié requis
+              </span>
+            )
+          }
+        />
 
         {notVerified ? (
-          <div className="p-6 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 space-y-3">
-            <h2 className="font-display font-bold text-base">Accès réservé aux praticiens vérifiés</h2>
-            <p className="text-sm">
+          <GlassCard className="border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] space-y-3">
+            <h2 className="font-display font-bold text-lg text-[var(--tp-status-warning-text)]">
+              Accès réservé aux praticiens vérifiés
+            </h2>
+            <p className="text-sm text-[var(--tp-text-primary)]">
               Le forum médical n’est accessible qu’après validation de vos justificatifs professionnels par l’équipe Terrain+.
             </p>
-            <Link
-              href="/medecin/verification"
-              className="inline-block px-5 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition"
-            >
+            <GlassLinkButton href="/medecin/verification" variant="primary" size="md">
               Compléter ma vérification
-            </Link>
-          </div>
+            </GlassLinkButton>
+          </GlassCard>
         ) : (
           <>
             {rule && (
-              <div className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex items-center gap-2">
+              <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-[var(--tp-status-warning-text)] text-xs flex items-center gap-2.5">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>{rule}</span>
               </div>
             )}
 
             {notice && (
-              <div className="p-3.5 rounded-xl border border-[#C3D6CA] bg-[#ECF7F1] text-sm text-[#063725]">{notice}</div>
+              <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-sm text-[var(--tp-status-success-text)]">
+                {notice}
+              </div>
             )}
             {error && (
-              <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+              <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+                {error}
+              </div>
             )}
 
             {showCreate && (
-              <form onSubmit={handleCreateTopic} className="p-5 rounded-2xl obsidian-card space-y-3">
-                <h2 className="font-display font-bold text-[#063725]">Publier un sujet anonymisé</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <select
-                    value={newCat}
-                    onChange={(e) => setNewCat(e.target.value)}
-                    className="px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-                  >
-                    <option value="clinical_case_anon">Cas clinique anonymisé</option>
-                    <option value="protocols">Protocoles médicaux</option>
-                    <option value="prevention">Prévention &amp; reprise</option>
-                    <option value="specialty">Échange par spécialité</option>
-                    <option value="platform">Plateforme Terrain+</option>
-                  </select>
-                  <input
+              <GlassCard>
+                <form onSubmit={handleCreateTopic} className="space-y-3">
+                  <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                    Publier un sujet anonymisé
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <select
+                      value={newCat}
+                      onChange={(e) => setNewCat(e.target.value)}
+                      className="min-h-[44px] px-3 py-2 text-sm"
+                    >
+                      <option value="clinical_case_anon">Cas clinique anonymisé</option>
+                      <option value="protocols">Protocoles médicaux</option>
+                      <option value="prevention">Prévention &amp; reprise</option>
+                      <option value="specialty">Échange par spécialité</option>
+                      <option value="platform">Plateforme Terrain+</option>
+                    </select>
+                    <input
+                      required
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      placeholder="Titre explicite (sans identité patient)"
+                      className="sm:col-span-2 min-h-[44px] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <textarea
                     required
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="Titre explicite (sans identité patient)"
-                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                    rows={4}
+                    value={newBody}
+                    onChange={(e) => setNewBody(e.target.value)}
+                    placeholder="Contexte clinique anonymisé (âge approx., sport, symptômes, question aux confrères)..."
+                    className="w-full px-3.5 py-2.5 text-sm"
                   />
-                </div>
-                <textarea
-                  required
-                  rows={4}
-                  value={newBody}
-                  onChange={(e) => setNewBody(e.target.value)}
-                  placeholder="Contexte clinique anonymisé (âge approx., sport, symptômes, question aux confrères)..."
-                  className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition"
-                >
-                  Publier sur le forum
-                </button>
-              </form>
+                  <GlassButton type="submit" variant="primary" size="md">
+                    Publier sur le forum
+                  </GlassButton>
+                </form>
+              </GlassCard>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -247,22 +253,22 @@ export default function DoctorForumPage() {
                   key={k}
                   type="button"
                   onClick={() => setCategory(k)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+                  className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition ${
                     category === k
-                      ? 'bg-[#0D6E46] text-white'
-                      : 'bg-white border border-[#D5E2DA] text-[#063725] hover:bg-[#ECF7F1]'
+                      ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                      : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] hover:bg-[var(--tp-glass-bg-hover)]'
                   }`}
                 >
                   {label}
                 </button>
               ))}
-              <div className="relative ml-auto">
-                <Search className="w-3.5 h-3.5 text-[#5B7064] absolute left-3 top-2.5" />
+              <div className="relative ml-auto w-full sm:w-auto">
+                <Search className="w-4 h-4 text-[var(--tp-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Rechercher..."
-                  className="pl-8 pr-3 py-1.5 rounded-full border border-[#D5E2DA] text-xs bg-white"
+                  className="w-full sm:w-56 min-h-[44px] pl-9 pr-4 py-2 rounded-[var(--tp-radius-pill)] text-xs"
                 />
               </div>
             </div>
@@ -270,9 +276,9 @@ export default function DoctorForumPage() {
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
               <div className="lg:col-span-2 space-y-2.5">
                 {topics.length === 0 ? (
-                  <div className="p-5 rounded-2xl obsidian-card text-sm text-[#5B7064]">
+                  <GlassCard className="text-sm text-[var(--tp-text-muted)]">
                     Aucun sujet dans cette catégorie.
-                  </div>
+                  </GlassCard>
                 ) : (
                   topics.map((t) => (
                     <button
@@ -282,21 +288,21 @@ export default function DoctorForumPage() {
                         setSelectedId(t.id);
                         loadThread(t.id);
                       }}
-                      className={`w-full text-left p-4 rounded-2xl border transition ${
+                      className={`w-full text-left p-4 rounded-[var(--tp-radius-card)] border transition ${
                         selectedId === t.id
-                          ? 'border-[#0D6E46] bg-[#ECF7F1]'
-                          : 'border-[#D5E2DA] bg-white hover:border-[#0D6E46]/40'
+                          ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)] shadow-[var(--tp-shadow-halo-cyan)]'
+                          : 'tp-glass tp-glass-interactive'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-[11px] text-[#5B7064] mb-1">
-                        <span className="font-semibold text-[#0D6E46]">
+                      <div className="flex items-center justify-between text-[11px] text-[var(--tp-text-muted)] mb-1">
+                        <span className="font-semibold text-[var(--tp-accent-cyan)]">
                           {CATEGORY_LABELS[t.category] || t.category}
                         </span>
                         <span className="font-mono tabular-nums">{t.repliesCount} réponse(s)</span>
                       </div>
-                      <p className="font-bold text-sm text-[#063725]">{t.title}</p>
-                      <p className="text-xs text-[#475E52] line-clamp-2 mt-1">{t.body}</p>
-                      <p className="text-[11px] text-[#5B7064] mt-2">
+                      <p className="font-bold text-sm text-[var(--tp-text-primary)]">{t.title}</p>
+                      <p className="text-xs text-[var(--tp-text-secondary)] line-clamp-2 mt-1">{t.body}</p>
+                      <p className="text-[11px] text-[var(--tp-text-muted)] mt-2">
                         Par {t.authorName} · {formatDateTimeFr(t.lastActivityAt)}
                       </p>
                     </button>
@@ -304,35 +310,39 @@ export default function DoctorForumPage() {
                 )}
               </div>
 
-              <div className="lg:col-span-3 rounded-2xl obsidian-card p-5">
+              <GlassCard className="lg:col-span-3">
                 {!activeTopic ? (
-                  <p className="text-sm text-[#5B7064] py-10 text-center">
+                  <p className="text-sm text-[var(--tp-text-muted)] py-12 text-center">
                     Sélectionnez un sujet pour lire les échanges entre confrères et contribuer.
                   </p>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E2EBE5]">
+                    <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--tp-divider)]">
                       <div>
-                        <h2 className="font-display text-lg font-bold text-[#063725]">{activeTopic.title}</h2>
-                        <p className="text-xs text-[#5B7064]">
+                        <h2 className="font-display text-lg font-bold text-[var(--tp-text-primary)]">
+                          {activeTopic.title}
+                        </h2>
+                        <p className="text-xs text-[var(--tp-text-muted)] mt-0.5">
                           Par {activeTopic.authorName} · {formatDateTimeFr(activeTopic.createdAt)}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleReport('topic', activeTopic.id)}
-                        className="px-2.5 py-1 rounded-full border border-[#D5E2DA] text-xs text-[#475E52] hover:bg-red-50 hover:text-red-700 flex items-center gap-1 transition"
+                        className="min-h-[44px] px-3.5 py-2 tp-btn-ghost text-xs text-[var(--tp-text-secondary)] hover:text-[var(--tp-status-danger-text)] inline-flex items-center gap-1.5"
                       >
                         <Flag className="w-3.5 h-3.5" /> Signaler
                       </button>
                     </div>
-                    <p className="text-sm text-[#063725] whitespace-pre-wrap">{activeTopic.body}</p>
+                    <p className="text-sm text-[var(--tp-text-primary)] whitespace-pre-wrap leading-relaxed">
+                      {activeTopic.body}
+                    </p>
 
                     <div className="space-y-2.5 pt-2">
                       {posts.map((p) => (
-                        <div key={p.id} className="p-3.5 rounded-xl obsidian-inset space-y-1">
-                          <div className="flex items-center justify-between text-xs text-[#5B7064]">
-                            <span className="font-semibold text-[#063725]">
+                        <div key={p.id} className="p-3.5 tp-glass-subtle space-y-1.5">
+                          <div className="flex items-center justify-between text-xs text-[var(--tp-text-muted)]">
+                            <span className="font-semibold text-[var(--tp-text-primary)]">
                               {p.authorName} {p.authorSpecialty ? `· ${p.authorSpecialty}` : ''}
                             </span>
                             <div className="flex items-center gap-2">
@@ -341,36 +351,34 @@ export default function DoctorForumPage() {
                                 type="button"
                                 onClick={() => handleReport('post', p.id)}
                                 title="Signaler cette réponse"
-                                className="text-[#5B7064] hover:text-red-600"
+                                aria-label="Signaler cette réponse"
+                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[var(--tp-text-muted)] hover:text-[var(--tp-status-danger-text)] transition"
                               >
-                                <Flag className="w-3 h-3" />
+                                <Flag className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </div>
-                          <p className="text-sm text-[#063725] whitespace-pre-wrap">{p.body}</p>
+                          <p className="text-sm text-[var(--tp-text-primary)] whitespace-pre-wrap">{p.body}</p>
                         </div>
                       ))}
                     </div>
 
-                    <form onSubmit={handleReply} className="pt-3 border-t border-[#E2EBE5] space-y-2">
+                    <form onSubmit={handleReply} className="pt-3 border-t border-[var(--tp-divider)] space-y-3">
                       <textarea
                         required
                         rows={3}
                         value={replyBody}
                         onChange={(e) => setReplyBody(e.target.value)}
                         placeholder="Partager votre avis confraternel (sans information identifiante patient)..."
-                        className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                        className="w-full px-3.5 py-2.5 text-sm"
                       />
-                      <button
-                        type="submit"
-                        className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition"
-                      >
+                      <GlassButton type="submit" variant="primary" size="md">
                         Publier la réponse
-                      </button>
+                      </GlassButton>
                     </form>
                   </div>
                 )}
-              </div>
+              </GlassCard>
             </div>
           </>
         )}

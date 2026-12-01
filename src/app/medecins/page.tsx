@@ -1,11 +1,14 @@
 'use client';
 
 import React, { Suspense, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Search, ShieldCheck, Star, Video } from 'lucide-react';
+import { GraduationCap, Search, ShieldCheck, Star, Video } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatFcfa } from '@/lib/apiClient';
+import { CONSULTATION_PRICE_FCFA, STUDENT_CONSULTATION_PRICE_FCFA } from '@/lib/config';
 
 interface Specialty {
   id: string;
@@ -24,6 +27,8 @@ interface Doctor {
   supportsVideo: boolean;
   supportsPhysical: boolean;
   consultationFeeFcfa: number;
+  studentConsultationFeeFcfa?: number;
+  applicableFeeFcfa?: number;
   averageRating: number | null;
   reviewsCount: number;
   languages: string[];
@@ -33,6 +38,7 @@ function DirectoryContent() {
   const searchParams = useSearchParams();
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [isStudentViewer, setIsStudentViewer] = useState(false);
   const [selectedSpecialty, setSelectedSpecialty] = useState(searchParams.get('specialty') || '');
   const [mode, setMode] = useState('');
   const [q, setQ] = useState('');
@@ -51,45 +57,63 @@ function DirectoryContent() {
     if (mode) params.set('mode', mode);
     if (q.trim()) params.set('q', q.trim());
 
-    apiFetch<{ doctors: Doctor[] }>(`/api/public/doctors?${params.toString()}`)
-      .then((res) => setDoctors(res.doctors || []))
+    apiFetch<{ doctors: Doctor[]; isStudentViewer?: boolean }>(`/api/public/doctors?${params.toString()}`)
+      .then((res) => {
+        setDoctors(res.doctors || []);
+        setIsStudentViewer(Boolean(res.isStudentViewer));
+      })
       .finally(() => setLoading(false));
   }, [selectedSpecialty, mode, q]);
 
   return (
     <div className="space-y-6">
-      <section className="obsidian-card rounded-2xl p-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E2EBE5] pb-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0D6E46]">Annuaire vérifié Terrain+</p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#063725] mt-0.5">Trouver un médecin vérifié</h1>
-            <p className="text-sm text-[#475E52] mt-1">
-              Tarif unique <strong className="text-[#063725] font-mono tabular-nums">10 000 FCFA TTC</strong> pour discuter, partager vos images/vidéos et fixer un rendez-vous (Visio ou Cabinet).
-            </p>
-          </div>
-        </div>
+      <PageHeader
+        eyebrow="Annuaire vérifié Sénégal · ONMSN"
+        title="Trouver un médecin vérifié"
+        subtitle={
+          isStudentViewer
+            ? `Votre Forfait Étudiant (-50 %) est actif : ${formatFcfa(STUDENT_CONSULTATION_PRICE_FCFA)} TTC par consultation (Visio ou Cabinet).`
+            : `Tarif transparent : ${formatFcfa(STUDENT_CONSULTATION_PRICE_FCFA)} pour les étudiants (-50 %) · ${formatFcfa(CONSULTATION_PRICE_FCFA)} en tarif standard.`
+        }
+        backHref="/presentation"
+      />
 
-        <div className="mt-4 flex flex-col sm:flex-row gap-2">
-          <div className="flex-1 flex items-center bg-[#F1F6F3] border border-[#D5E2DA] text-[#063725] rounded-full px-4 py-2.5 gap-2">
-            <Search className="w-4 h-4 text-[#5B7064]" />
+      {isStudentViewer && (
+        <GlassCard variant="elevated" padding="sm" className="flex items-center gap-3">
+          <span className="h-9 w-9 rounded-full bg-[var(--tp-accent-cyan)] text-[var(--tp-accent-cyan-ink)] inline-flex items-center justify-center shrink-0">
+            <GraduationCap className="w-4 h-4" />
+          </span>
+          <p className="text-xs sm:text-sm text-[var(--tp-text-primary)]">
+            <strong className="text-[var(--tp-accent-cyan)]">Forfait Étudiant appliqué :</strong> toutes vos
+            consultations sont facturées{' '}
+            <strong className="font-mono">{formatFcfa(STUDENT_CONSULTATION_PRICE_FCFA)} TTC</strong> au lieu de{' '}
+            {formatFcfa(CONSULTATION_PRICE_FCFA)}.
+          </p>
+        </GlassCard>
+      )}
+
+      <GlassCard padding="md" className="space-y-4">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1 flex items-center tp-glass-subtle rounded-[var(--tp-radius-pill)] px-4 gap-2.5 min-h-[46px]">
+            <Search className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" />
             <input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Nom du médecin, spécialité, ville ou clinique..."
-              className="w-full text-sm outline-none bg-transparent"
+              placeholder="Nom du médecin, spécialité, ville (Dakar, Thiès, Saint-Louis)..."
+              className="w-full text-sm bg-transparent border-none focus:shadow-none text-[var(--tp-text-primary)] py-2"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {['', 'video', 'physical'].map((m) => (
               <button
                 key={m || 'all'}
                 type="button"
                 onClick={() => setMode(m)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold border transition ${
+                className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition-all cursor-pointer ${
                   mode === m
-                    ? 'bg-[#0D6E46] text-white border-[#0D6E46]'
-                    : 'bg-white text-[#063725] border-[#D5E2DA] hover:border-[#0D6E46]'
+                    ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] font-bold shadow-[var(--tp-shadow-cta)]'
+                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                 }`}
               >
                 {m === '' ? 'Tous modes' : m === 'video' ? 'Visio' : 'Cabinet'}
@@ -98,14 +122,14 @@ function DirectoryContent() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 mt-4">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setSelectedSpecialty('')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition-all cursor-pointer ${
               selectedSpecialty === ''
-                ? 'bg-[#0D6E46] text-white border-[#0D6E46]'
-                : 'bg-[#F1F6F3] text-[#063725] border-[#D5E2DA] hover:border-[#0D6E46]'
+                ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
+                : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
             }`}
           >
             Toutes les spécialités
@@ -115,80 +139,82 @@ function DirectoryContent() {
               key={sp.id}
               type="button"
               onClick={() => setSelectedSpecialty(sp.slug === selectedSpecialty ? '' : sp.slug)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-[var(--tp-radius-pill)] text-xs font-semibold transition-all cursor-pointer ${
                 selectedSpecialty === sp.slug
-                  ? 'bg-[#0D6E46] text-white border-[#0D6E46]'
-                  : 'bg-[#F1F6F3] text-[#063725] border-[#D5E2DA] hover:border-[#0D6E46]'
+                  ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
+                  : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
               }`}
             >
               {sp.name} ({sp.doctorsCount})
             </button>
           ))}
         </div>
-      </section>
+      </GlassCard>
 
       {loading ? (
-        <div className="obsidian-card rounded-2xl p-8 text-center text-sm text-[#475E52]">
+        <GlassCard className="text-center text-sm text-[var(--tp-text-secondary)] py-10">
           Recherche des médecins vérifiés...
-        </div>
+        </GlassCard>
       ) : doctors.length === 0 ? (
-        <div className="obsidian-card rounded-2xl p-8 text-center">
-          <p className="text-[#475E52] text-sm">Aucun médecin vérifié ne correspond à ces filtres.</p>
-        </div>
+        <GlassCard className="text-center text-sm text-[var(--tp-text-secondary)] py-10">
+          Aucun médecin vérifié ne correspond à ces filtres.
+        </GlassCard>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {doctors.map((doc) => (
-            <article
-              key={doc.id}
-              className="obsidian-card rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#0D6E46]/40 transition"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D6E46] bg-[#ECF7F1] border border-[#C3D6CA] px-2.5 py-0.5 rounded-full">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    Médecin vérifié
-                  </span>
-                  <span className="font-display font-extrabold text-base text-[#063725] font-mono tabular-nums">
-                    {formatFcfa(doc.consultationFeeFcfa)}
-                  </span>
-                </div>
-
-                <h2 className="font-display font-bold text-lg text-[#063725]">{doc.publicName}</h2>
-                <p className="text-sm text-[#063725] font-medium">
-                  {doc.specialtyName} · {doc.city}
-                </p>
-                <p className="text-xs text-[#5B7064]">{doc.facilityName}</p>
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-[#475E52]">
-                  {doc.supportsVideo && (
-                    <span className="inline-flex items-center gap-1 bg-[#F1F6F3] border border-[#E2EBE5] px-2.5 py-0.5 rounded-full font-medium text-[#063725]">
-                      <Video className="w-3.5 h-3.5 text-[#0D6E46]" /> Visio
-                    </span>
-                  )}
-                  {doc.supportsPhysical && (
-                    <span className="bg-[#F1F6F3] border border-[#E2EBE5] px-2.5 py-0.5 rounded-full font-medium text-[#063725]">
-                      Cabinet
-                    </span>
-                  )}
-                  {doc.averageRating ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#B45309] tabular-nums">
-                      <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#D97706]" />
-                      {doc.averageRating}/5 ({doc.reviewsCount} avis)
-                    </span>
-                  ) : (
-                    <span className="text-[#5B7064]">Nouveau praticien</span>
-                  )}
-                </div>
-              </div>
-
-              <Link
-                href={`/medecins/${doc.id}`}
-                className="w-full py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-center text-sm font-semibold transition"
+          {doctors.map((doc) => {
+            const fee = doc.applicableFeeFcfa ?? doc.consultationFeeFcfa;
+            return (
+              <GlassCard
+                as="article"
+                key={doc.id}
+                variant="interactive"
+                className="flex flex-col justify-between gap-4"
               >
-                Choisir ce médecin (10 000 FCFA)
-              </Link>
-            </article>
-          ))}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tp-badge-success inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Médecin vérifié
+                    </span>
+                    <span className="font-display font-extrabold text-sm text-[var(--tp-accent-cyan)] font-mono tabular-nums text-right">
+                      {isStudentViewer
+                        ? `${formatFcfa(fee)} (Étudiant)`
+                        : `5 000 F Étud. · ${formatFcfa(doc.consultationFeeFcfa)}`}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">{doc.publicName}</h2>
+                    <p className="text-sm text-[var(--tp-text-secondary)] font-medium">
+                      {doc.specialtyName} · {doc.city}
+                    </p>
+                    <p className="text-xs text-[var(--tp-text-muted)] mt-0.5">{doc.facilityName}</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[var(--tp-text-secondary)]">
+                    {doc.supportsVideo && (
+                      <span className="inline-flex items-center gap-1 font-medium text-[var(--tp-text-primary)]">
+                        <Video className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" /> Visio
+                      </span>
+                    )}
+                    {doc.supportsPhysical && <span className="font-medium text-[var(--tp-text-primary)]">Cabinet</span>}
+                    {doc.averageRating ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--tp-status-warning-text)] tabular-nums">
+                        <Star className="w-3.5 h-3.5" />
+                        {doc.averageRating}/5 ({doc.reviewsCount} avis)
+                      </span>
+                    ) : (
+                      <span className="text-[var(--tp-text-muted)]">Nouveau praticien</span>
+                    )}
+                  </div>
+                </div>
+
+                <GlassLinkButton href={`/medecins/${doc.id}`} variant="primary" fullWidth size="md">
+                  Choisir ce médecin ({formatFcfa(fee)})
+                </GlassLinkButton>
+              </GlassCard>
+            );
+          })}
         </div>
       )}
     </div>
@@ -198,7 +224,13 @@ function DirectoryContent() {
 export default function DoctorsDirectoryPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-8 text-center text-sm text-[#475E52]">Chargement de l’annuaire...</div>}>
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-sm text-[var(--tp-text-secondary)]">
+            Chargement de l’annuaire...
+          </div>
+        }
+      >
         <DirectoryContent />
       </Suspense>
     </AppShell>

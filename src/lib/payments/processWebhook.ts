@@ -65,13 +65,14 @@ export async function processVerifiedPaymentWebhook(
       actorRole: 'athlete',
       action:
         outcome === 'succeeded'
-          ? 'PAYMENT_SUCCEEDED_10000_FCFA'
+          ? `PAYMENT_SUCCEEDED_${Number(payment.gross_amount_fcfa || 10000)}_FCFA`
           : `PAYMENT_${outcome.toUpperCase()}`,
       targetType: 'payment',
       targetId: payment.id,
       metadata: {
         grossAmountFcfa: payment.gross_amount_fcfa,
         doctorNetFcfa: payment.doctor_net_fcfa,
+        pricingTier: payment.pricing_tier || 'standard',
       },
     });
   }

@@ -37,6 +37,9 @@ export async function GET(
       admin.from('profiles').select('full_name').eq('id', payment.athlete_id).maybeSingle(),
     ]);
 
+    const isStudentTier =
+      payment.pricing_tier === 'student' || Number(payment.gross_amount_fcfa) === 5000;
+
     return jsonOk({
       receipt: {
         id: payment.id,
@@ -45,6 +48,7 @@ export async function GET(
         caseReference: caseRow?.reference || '',
         status: payment.status,
         paymentChannel: payment.payment_channel,
+        pricingTier: isStudentTier ? 'student' : 'standard',
         athleteName: athlete?.full_name || 'Sportif',
         doctorName: doc?.public_name || 'Médecin',
         doctorFacility: doc?.facility_name || '',
@@ -55,7 +59,9 @@ export async function GET(
         transferredAt: payment.transferred_at,
         paidAt: payment.paid_at,
         createdAt: payment.created_at,
-        demoLabel: 'REÇU DE CONSULTATION UNIQUE (10 000 FCFA TTC)',
+        demoLabel: isStudentTier
+          ? 'REÇU FORFAIT ÉTUDIANT -50 % (5 000 FCFA TTC)'
+          : 'REÇU DE CONSULTATION UNIQUE (10 000 FCFA TTC)',
       },
     });
   } catch (err) {

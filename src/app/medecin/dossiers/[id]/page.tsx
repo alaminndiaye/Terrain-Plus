@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   Activity,
   AlertTriangle,
-  ArrowLeft,
   ArrowRightLeft,
   Calendar,
   CheckCircle2,
@@ -21,6 +19,9 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { MediaUploader } from '@/components/MediaUploader';
 import { VideoCallRoom } from '@/components/VideoCallRoom';
+import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { apiFetch, formatDateFr, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -414,64 +415,74 @@ export default function DoctorCaseDetailPage() {
   return (
     <AppShell requireAuthRole="doctor">
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/medecin" className="text-sm font-semibold text-[#0D6E46] hover:text-[#063725] flex items-center gap-1 transition">
-            <ArrowLeft className="w-4 h-4" /> Retour aux dossiers
-          </Link>
-          {c && c.paymentUnlocked && !isClosed && (
-            <button
-              type="button"
-              onClick={() => setShowVideo((v) => !v)}
-              className="px-4 py-2 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white text-sm font-semibold flex items-center gap-2 transition"
-            >
-              <Video className="w-4 h-4 text-[#FBBF24]" />
-              {showVideo ? 'Masquer la salle Visio' : 'Démarrer la Visio'}
-            </button>
-          )}
-        </div>
+        <PageHeader
+          backHref="/medecin"
+          eyebrow={c ? `Dossier ${c.reference} · ${c.status}` : 'Consultation praticien'}
+          title={c ? `${c.athlete.fullName}${c.athlete.city ? ` (${c.athlete.city})` : ''}` : 'Dossier patient'}
+          rightSlot={
+            c && c.paymentUnlocked && !isClosed ? (
+              <GlassButton
+                type="button"
+                onClick={() => setShowVideo((v) => !v)}
+                variant={showVideo ? 'ghost' : 'secondary'}
+                size="md"
+              >
+                <Video className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+                <span>{showVideo ? 'Masquer la salle Visio' : 'Démarrer la Visio'}</span>
+              </GlassButton>
+            ) : undefined
+          }
+        />
 
         {notice && (
-          <div className="p-3.5 rounded-xl border border-[#C3D6CA] bg-[#ECF7F1] text-sm text-[#063725]">{notice}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-sm text-[var(--tp-status-success-text)]">
+            {notice}
+          </div>
         )}
         {error && (
-          <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-sm text-red-900">{error}</div>
+          <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
+            {error}
+          </div>
         )}
 
         {c && (
           <>
             {/* Patient header */}
-            <div className="p-5 rounded-2xl obsidian-card border-l-4 border-l-[#0D6E46] space-y-3">
+            <GlassCard variant="elevated" className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-mono tabular-nums text-[#5B7064]">
-                    {c.reference} · Statut : <span className="font-semibold text-[#063725]">{c.status}</span>
+                  <p className="text-xs font-mono tabular-nums text-[var(--tp-text-muted)]">
+                    {c.reference} · Statut :{' '}
+                    <span className="font-semibold text-[var(--tp-accent-cyan)]">{c.status}</span>
                   </p>
-                  <h1 className="font-display text-xl font-bold text-[#063725] mt-0.5">
-                    {c.athlete.fullName} {c.athlete.city ? `(${c.athlete.city})` : ''}
-                  </h1>
-                  <p className="text-xs text-[#475E52] mt-1">
-                    Sport principal : <strong>{c.athlete.primarySport || c.sportContext || 'Non précisé'}</strong> · Niveau :{' '}
-                    {c.athlete.practiceLevel || '—'} · Fréquence : {c.athlete.weeklyFrequency || '—'}
+                  <p className="text-sm text-[var(--tp-text-secondary)] mt-1">
+                    Sport principal :{' '}
+                    <strong className="text-[var(--tp-text-primary)]">
+                      {c.athlete.primarySport || c.sportContext || 'Non précisé'}
+                    </strong>{' '}
+                    · Niveau : {c.athlete.practiceLevel || '—'} · Fréquence : {c.athlete.weeklyFrequency || '—'}
                   </p>
                 </div>
                 {c.headTraumaFlagged && (
-                  <div className="px-3 py-1.5 rounded-full bg-red-100 border border-red-200 text-red-900 text-xs font-semibold flex items-center gap-1.5">
+                  <div className="tp-badge-danger px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5">
                     <AlertTriangle className="w-4 h-4" /> Choc crânien / commotion signalé
                   </div>
                 )}
               </div>
 
-              <div className="p-3.5 rounded-xl obsidian-inset text-sm text-[#063725] space-y-1">
-                <p className="text-xs font-semibold text-[#5B7064] uppercase">Motif initial du sportif</p>
-                <p>{c.initialReason}</p>
+              <div className="p-4 tp-glass-subtle text-sm text-[var(--tp-text-primary)] space-y-1.5">
+                <p className="text-xs font-semibold text-[var(--tp-accent-cyan)] uppercase tracking-wider">
+                  Motif initial du sportif
+                </p>
+                <p className="leading-relaxed">{c.initialReason}</p>
                 {(c.athlete.priorInjuries || c.athlete.allergiesConditions) && (
-                  <p className="text-xs text-[#475E52] pt-1">
+                  <p className="text-xs text-[var(--tp-text-secondary)] pt-1">
                     Antécédents : {c.athlete.priorInjuries || 'Aucun renseigné'} · Allergies/conditions :{' '}
                     {c.athlete.allergiesConditions || 'Aucune renseignée'}
                   </p>
                 )}
               </div>
-            </div>
+            </GlassCard>
 
             {showVideo && sessionUserId && (
               <VideoCallRoom
@@ -483,21 +494,23 @@ export default function DoctorCaseDetailPage() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Left 2 columns: Chat + Appointments + Referrals list */}
+              {/* Left 2 columns: Chat + Appointments + Closure + Referrals */}
               <div className="lg:col-span-2 space-y-6">
                 {/* Chat */}
-                <div className="p-5 rounded-2xl obsidian-card space-y-4">
+                <GlassCard className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-display font-bold text-[#063725]">Messagerie &amp; Médias sécurisés</h2>
+                    <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                      Messagerie &amp; Médias sécurisés
+                    </h2>
                     {isClosed && (
-                      <span className="px-2.5 py-1 rounded-full bg-[#F1F6F3] border border-[#D5E2DA] text-[#475E52] text-xs font-semibold flex items-center gap-1">
+                      <span className="px-3 py-1 rounded-[var(--tp-radius-pill)] bg-[var(--tp-glass-bg-subtle)] border border-[var(--tp-glass-border)] text-[var(--tp-text-secondary)] text-xs font-semibold flex items-center gap-1.5">
                         <Lock className="w-3.5 h-3.5" /> Lecture seule
                       </span>
                     )}
                   </div>
 
                   {!c.paymentUnlocked ? (
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">
+                    <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-sm text-[var(--tp-status-warning-text)]">
                       Ce dossier est en attente de règlement (10 000 FCFA) par le sportif. La messagerie et les médias seront débloqués dès confirmation.
                     </div>
                   ) : (
@@ -509,17 +522,17 @@ export default function DoctorCaseDetailPage() {
                           return (
                             <div
                               key={m.id}
-                              className={`p-3.5 rounded-2xl text-sm ${
+                              className={`p-3.5 rounded-[var(--tp-radius-inner)] text-sm ${
                                 isSys
-                                  ? 'bg-[#F1F6F3] border border-[#E2EBE5] text-[#475E52] text-xs text-center'
+                                  ? 'tp-glass-subtle text-[var(--tp-text-secondary)] text-xs text-center'
                                   : isDoc
-                                  ? 'bg-[#063725] text-white ml-6'
-                                  : 'obsidian-inset text-[#063725] mr-6'
+                                  ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] ml-6 shadow-[var(--tp-shadow-halo)]'
+                                  : 'tp-glass-subtle text-[var(--tp-text-primary)] mr-6'
                               }`}
                             >
                               {!isSys && (
-                                <div className={`flex items-center justify-between text-[11px] mb-1 ${isDoc ? 'text-white/75' : 'text-[#5B7064]'}`}>
-                                  <span className="font-semibold">
+                                <div className="flex items-center justify-between text-[11px] mb-1 text-[var(--tp-text-secondary)]">
+                                  <span className="font-semibold text-[var(--tp-text-primary)]">
                                     {isDoc ? 'Vous (Médecin)' : c.athlete.fullName}
                                   </span>
                                   <span>{formatDateTimeFr(m.createdAt)}</span>
@@ -532,7 +545,7 @@ export default function DoctorCaseDetailPage() {
                                     <button
                                       type="button"
                                       onClick={() => loadAttachmentUrl(att.id, att.mediaKind)}
-                                      className="px-3 py-1.5 rounded-full bg-white border border-[#D5E2DA] text-xs font-semibold text-[#0D6E46] hover:bg-[#ECF7F1] transition"
+                                      className="min-h-[44px] px-3.5 py-2 tp-btn-ghost text-xs font-semibold"
                                     >
                                       Ouvrir pièce ({att.originalName})
                                     </button>
@@ -540,20 +553,21 @@ export default function DoctorCaseDetailPage() {
                                     <img
                                       src={mediaUrls[att.id].url}
                                       alt={att.originalName}
-                                      className="max-h-60 rounded-xl border border-[#D5E2DA] mt-1"
+                                      referrerPolicy="no-referrer"
+                                      className="max-h-60 rounded-[var(--tp-radius-inner)] border border-[var(--tp-glass-border)] mt-1"
                                     />
                                   ) : mediaUrls[att.id].kind === 'video' ? (
                                     <video
                                       src={mediaUrls[att.id].url}
                                       controls
-                                      className="max-h-64 rounded-xl border border-[#D5E2DA] mt-1 w-full"
+                                      className="max-h-64 rounded-[var(--tp-radius-inner)] border border-[var(--tp-glass-border)] mt-1 w-full"
                                     />
                                   ) : (
                                     <a
                                       href={mediaUrls[att.id].url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className={`text-xs font-semibold underline ${isDoc ? 'text-[#FBBF24]' : 'text-[#0D6E46]'}`}
+                                      className="text-xs font-semibold underline text-[var(--tp-accent-cyan)]"
                                     >
                                       Télécharger le PDF ({att.originalName})
                                     </a>
@@ -566,78 +580,79 @@ export default function DoctorCaseDetailPage() {
                       </div>
 
                       {c.canMessage && (
-                        <form onSubmit={sendMessage} className="flex flex-wrap gap-2 pt-2 border-t border-[#E2EBE5]">
+                        <form onSubmit={sendMessage} className="flex flex-wrap gap-2 pt-3 border-t border-[var(--tp-divider)]">
                           <input
                             value={msgText}
                             onChange={(e) => setMsgText(e.target.value)}
                             placeholder="Répondre au sportif, préciser le créneau ou donner des consignes..."
-                            className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl border border-[#D5E2DA] text-sm"
+                            className="flex-1 min-w-[200px] min-h-[44px] px-3.5 py-2.5 text-sm"
                           />
                           <MediaUploader
                             caseId={caseId}
                             onUploaded={() => loadCase()}
                             onError={(m) => setError(m)}
                           />
-                          <button
-                            type="submit"
-                            className="px-5 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold flex items-center gap-1.5 transition"
-                          >
-                            <Send className="w-4 h-4" /> Envoyer
-                          </button>
+                          <GlassButton type="submit" variant="primary" size="md">
+                            <Send className="w-4 h-4" />
+                            <span>Envoyer</span>
+                          </GlassButton>
                         </form>
                       )}
                     </>
                   )}
-                </div>
+                </GlassCard>
 
                 {/* Appointments negotiation */}
                 {c.paymentUnlocked && (
-                  <div className="p-5 rounded-2xl obsidian-card space-y-4">
-                    <h2 className="font-display font-bold text-[#063725] flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#0D6E46]" /> Rendez-vous (Visio ou Cabinet)
+                  <GlassCard className="space-y-4">
+                    <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Rendez-vous (Visio ou Cabinet)
                     </h2>
 
                     {data.appointments.map((a) => (
                       <div
                         key={a.id}
-                        className="p-3.5 rounded-xl obsidian-inset flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="p-3.5 tp-glass-subtle flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div>
-                          <p className="font-semibold text-[#063725]">
+                          <p className="font-semibold text-[var(--tp-text-primary)]">
                             {a.appointment_type === 'video' ? 'Téléconsultation Visio' : 'Consultation Cabinet'} ·{' '}
                             {formatDateTimeFr(a.starts_at)}
                           </p>
-                          <p className="text-[#475E52]">
-                            {a.location_label} · Statut : <strong>{a.proposal_status}</strong>
+                          <p className="text-[var(--tp-text-secondary)] mt-0.5">
+                            {a.location_label} · Statut :{' '}
+                            <strong className="text-[var(--tp-accent-cyan)]">{a.proposal_status}</strong>
                           </p>
                         </div>
                         {a.proposal_status === 'proposed' && a.proposed_by !== sessionUserId && !isClosed && (
                           <div className="flex gap-2">
-                            <button
+                            <GlassButton
                               type="button"
                               onClick={() => respondAppointment(a.id, 'confirmed')}
-                              className="px-3.5 py-1.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold transition"
+                              variant="primary"
+                              size="sm"
                             >
                               Confirmer
-                            </button>
-                            <button
+                            </GlassButton>
+                            <GlassButton
                               type="button"
                               onClick={() => respondAppointment(a.id, 'declined')}
-                              className="px-3.5 py-1.5 rounded-full border border-[#D5E2DA] bg-white text-[#063725] hover:bg-[#F1F6F3] font-semibold transition"
+                              variant="ghost"
+                              size="sm"
                             >
                               Refuser
-                            </button>
+                            </GlassButton>
                           </div>
                         )}
                       </div>
                     ))}
 
                     {!isClosed && (
-                      <form onSubmit={proposeAppointment} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
+                      <form onSubmit={proposeAppointment} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2">
                         <select
                           value={apptType}
                           onChange={(e) => setApptType(e.target.value as 'video' | 'physical')}
-                          className="px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
+                          className="min-h-[44px] px-3 py-2 text-sm"
                         >
                           <option value="video">Visio</option>
                           <option value="physical">Cabinet</option>
@@ -647,301 +662,313 @@ export default function DoctorCaseDetailPage() {
                           required
                           value={apptDate}
                           onChange={(e) => setApptDate(e.target.value)}
-                          className="px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                          className="min-h-[44px] px-3 py-2 text-sm"
                         />
                         <input
                           type="time"
                           required
                           value={apptTime}
                           onChange={(e) => setApptTime(e.target.value)}
-                          className="px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm font-mono tabular-nums"
+                          className="min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums"
                         />
-                        <button
-                          type="submit"
-                          disabled={busy}
-                          className="px-3 py-2 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white text-sm font-semibold transition"
-                        >
+                        <GlassButton type="submit" disabled={busy} variant="secondary" size="md">
                           Proposer RDV
-                        </button>
+                        </GlassButton>
                         {apptType === 'physical' && (
                           <input
                             value={apptLocation}
                             onChange={(e) => setApptLocation(e.target.value)}
                             placeholder="Adresse / cabinet (optionnel)"
-                            className="sm:col-span-4 px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                            className="sm:col-span-4 min-h-[44px] px-3.5 py-2 text-sm"
                           />
                         )}
                       </form>
                     )}
-                  </div>
+                  </GlassCard>
                 )}
 
                 {/* Mandatory Closure Form */}
                 {c.paymentUnlocked && !isClosed && (
-                  <form onSubmit={handleCompleteCase} className="p-5 rounded-2xl obsidian-card-glow space-y-4">
-                    <div className="flex items-start gap-2">
-                      <ClipboardCheck className="w-5 h-5 text-[#0D6E46] shrink-0 mt-0.5" />
-                      <div>
-                        <h2 className="font-display font-bold text-[#063725]">
-                          Clôturer la consultation &amp; Mettre à jour le dossier patient
-                        </h2>
-                        <p className="text-xs text-[#475E52]">
-                          Obligatoire : vous ne pouvez clôturer ce dossier qu’après avoir rempli la synthèse et mis à jour le dossier médical partagé pour les futures consultations.
-                        </p>
+                  <GlassCard variant="elevated">
+                    <form onSubmit={handleCompleteCase} className="space-y-4">
+                      <div className="flex items-start gap-2.5">
+                        <ClipboardCheck className="w-5 h-5 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" />
+                        <div>
+                          <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                            Clôturer la consultation &amp; Mettre à jour le dossier patient
+                          </h2>
+                          <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5 leading-relaxed">
+                            Obligatoire : vous ne pouvez clôturer ce dossier qu’après avoir rempli la synthèse et mis à jour le dossier médical partagé pour les futures consultations.
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#063725] mb-1">
-                          Synthèse de cette consultation (15 caractères min.) *
-                        </label>
-                        <textarea
-                          required
-                          rows={3}
-                          value={entrySummary}
-                          onChange={(e) => setEntrySummary(e.target.value)}
-                          placeholder="Examen clinique, observations, évolution..."
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#063725] mb-1">
-                          Recommandations médicales et sportives (10 caractères min.) *
-                        </label>
-                        <textarea
-                          required
-                          rows={2}
-                          value={recommendations}
-                          onChange={(e) => setRecommendations(e.target.value)}
-                          placeholder="Charge adaptée, soins, examens complémentaires..."
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#063725] mb-1">
-                          Dossier médical longitudinal mis à jour (15 caractères min.) *
-                        </label>
-                        <textarea
-                          required
-                          rows={3}
-                          value={clinicalSummary}
-                          onChange={(e) => setClinicalSummary(e.target.value)}
-                          placeholder="Synthèse globale utile aux prochains médecins consultés sur Terrain+..."
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                        />
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-3">
                         <div>
-                          <label className="block text-xs font-semibold text-[#063725] mb-1">Contre-indications éventuelles</label>
-                          <input
-                            value={contraindications}
-                            onChange={(e) => setContraindications(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                            Synthèse de cette consultation (15 caractères min.) *
+                          </label>
+                          <textarea
+                            required
+                            rows={3}
+                            value={entrySummary}
+                            onChange={(e) => setEntrySummary(e.target.value)}
+                            placeholder="Examen clinique, observations, évolution..."
+                            className="w-full px-3.5 py-2.5 text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#063725] mb-1">Statut sportif</label>
-                          <select
-                            value={fitnessStatus}
-                            onChange={(e) => setFitnessStatus(e.target.value as typeof fitnessStatus)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-                          >
-                            <option value="reprise_progressive">Reprise progressive</option>
-                            <option value="apte_sans_restriction">Apte sans restriction</option>
-                            <option value="repos_sportif">Repos sportif temporaire</option>
-                            <option value="suivi_en_cours">Suivi en cours</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-[#063725] mb-1">Consignes de charge / reprise</label>
-                          <input
-                            value={fitnessGuidance}
-                            onChange={(e) => setFitnessGuidance(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                            Recommandations médicales et sportives (10 caractères min.) *
+                          </label>
+                          <textarea
+                            required
+                            rows={2}
+                            value={recommendations}
+                            onChange={(e) => setRecommendations(e.target.value)}
+                            placeholder="Charge adaptée, soins, examens complémentaires..."
+                            className="w-full px-3.5 py-2.5 text-sm"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#063725] mb-1">Prochain suivi conseillé (date)</label>
-                          <input
-                            type="date"
-                            value={nextFollowupDate}
-                            onChange={(e) => setNextFollowupDate(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                            Dossier médical longitudinal mis à jour (15 caractères min.) *
+                          </label>
+                          <textarea
+                            required
+                            rows={3}
+                            value={clinicalSummary}
+                            onChange={(e) => setClinicalSummary(e.target.value)}
+                            placeholder="Synthèse globale utile aux prochains médecins consultés sur Terrain+..."
+                            className="w-full px-3.5 py-2.5 text-sm"
                           />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                              Contre-indications éventuelles
+                            </label>
+                            <input
+                              value={contraindications}
+                              onChange={(e) => setContraindications(e.target.value)}
+                              className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                              Statut sportif
+                            </label>
+                            <select
+                              value={fitnessStatus}
+                              onChange={(e) => setFitnessStatus(e.target.value as typeof fitnessStatus)}
+                              className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                            >
+                              <option value="reprise_progressive">Reprise progressive</option>
+                              <option value="apte_sans_restriction">Apte sans restriction</option>
+                              <option value="repos_sportif">Repos sportif temporaire</option>
+                              <option value="suivi_en_cours">Suivi en cours</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                              Consignes de charge / reprise
+                            </label>
+                            <input
+                              value={fitnessGuidance}
+                              onChange={(e) => setFitnessGuidance(e.target.value)}
+                              className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                              Prochain suivi conseillé (date)
+                            </label>
+                            <input
+                              type="date"
+                              value={nextFollowupDate}
+                              onChange={(e) => setNextFollowupDate(e.target.value)}
+                              className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="px-6 py-2.5 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-sm font-semibold transition disabled:opacity-50"
-                    >
-                      {busy ? 'Enregistrement...' : 'Enregistrer le dossier & Clôturer la consultation'}
-                    </button>
-                  </form>
+                      <GlassButton type="submit" disabled={busy} variant="primary" size="md">
+                        {busy ? 'Enregistrement...' : 'Enregistrer le dossier & Clôturer la consultation'}
+                      </GlassButton>
+                    </form>
+                  </GlassCard>
                 )}
 
                 {/* Handoff Transfer / Referral */}
                 {c.paymentUnlocked && !isClosed && (
-                  <form onSubmit={handleCreateReferral} className="p-5 rounded-2xl obsidian-card space-y-4">
-                    <div className="flex items-start gap-2">
-                      <ArrowRightLeft className="w-5 h-5 text-purple-700 shrink-0 mt-0.5" />
-                      <div>
-                        <h2 className="font-display font-bold text-[#063725]">Transférer ou orienter vers un confrère vérifié</h2>
-                        <p className="text-xs text-[#475E52]">
-                          Si vous n’avez pas effectué la consultation, le transfert sans consultation reverse automatiquement les 10 000 FCFA (9 000 FCFA net) au médecin receveur après accord du sportif.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#063725] mb-1">Type de démarche</label>
-                        <select
-                          value={referralType}
-                          onChange={(e) =>
-                            setReferralType(e.target.value as 'handoff_transfer' | 'post_consult_referral')
-                          }
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-                        >
-                          <option value="handoff_transfer">Transfert avant consultation (reversement 10 000 FCFA)</option>
-                          <option value="post_consult_referral">Orientation après consultation (nouveau parcours)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#063725] mb-1">Confrère destinataire</label>
-                        <select
-                          required
-                          value={toDoctorId}
-                          onChange={(e) => setToDoctorId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm bg-white"
-                        >
-                          <option value="">Choisir un confrère vérifié...</option>
-                          {colleagues.map((col) => (
-                            <option key={col.id} value={col.id}>
-                              {col.publicName} ({col.specialtyName} · {col.city})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-[#063725] mb-1">Motif médical du transfert *</label>
-                      <textarea
-                        required
-                        rows={2}
-                        value={referralReason}
-                        onChange={(e) => setReferralReason(e.target.value)}
-                        placeholder="Précisez la spécialité ou l'examen requis..."
-                        className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA] text-sm"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap gap-4 text-xs text-[#475E52]">
-                      {(
-                        [
-                          ['initial_complaint', 'Motif initial'],
-                          ['medical_record', 'Dossier médical longitudinal'],
-                          ['training_trends', 'Tendances entraînement'],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <label key={k} className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={sharedFields.includes(k)}
-                            onChange={() => toggleSharedField(k)}
-                            className="accent-[#0D6E46]"
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={busy || sharedFields.length === 0}
-                      className="px-5 py-2.5 rounded-full bg-[#063725] hover:bg-[#0D6E46] text-white text-sm font-semibold transition disabled:opacity-50"
-                    >
-                      Proposer le transfert au sportif
-                    </button>
-
-                    {data.referrals.length > 0 && (
-                      <div className="pt-2 border-t border-[#E2EBE5] space-y-1.5 text-xs">
-                        {data.referrals.map((r) => (
-                          <p key={r.id} className="text-[#475E52]">
-                            → <strong>{r.toDoctorName}</strong> ({r.referralType}) : Statut{' '}
-                            <span className="font-semibold text-[#063725]">{r.status}</span>
+                  <GlassCard>
+                    <form onSubmit={handleCreateReferral} className="space-y-4">
+                      <div className="flex items-start gap-2.5">
+                        <ArrowRightLeft className="w-5 h-5 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" />
+                        <div>
+                          <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                            Transférer ou orienter vers un confrère vérifié
+                          </h2>
+                          <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5 leading-relaxed">
+                            Si vous n’avez pas effectué la consultation, le transfert sans consultation reverse automatiquement les 10 000 FCFA (9 000 FCFA net) au médecin receveur après accord du sportif.
                           </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                            Type de démarche
+                          </label>
+                          <select
+                            value={referralType}
+                            onChange={(e) =>
+                              setReferralType(e.target.value as 'handoff_transfer' | 'post_consult_referral')
+                            }
+                            className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                          >
+                            <option value="handoff_transfer">Transfert avant consultation (reversement 10 000 FCFA)</option>
+                            <option value="post_consult_referral">Orientation après consultation (nouveau parcours)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                            Confrère destinataire
+                          </label>
+                          <select
+                            required
+                            value={toDoctorId}
+                            onChange={(e) => setToDoctorId(e.target.value)}
+                            className="w-full min-h-[44px] px-3.5 py-2 text-sm"
+                          >
+                            <option value="">Choisir un confrère vérifié...</option>
+                            {colleagues.map((col) => (
+                              <option key={col.id} value={col.id}>
+                                {col.publicName} ({col.specialtyName} · {col.city})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                          Motif médical du transfert *
+                        </label>
+                        <textarea
+                          required
+                          rows={2}
+                          value={referralReason}
+                          onChange={(e) => setReferralReason(e.target.value)}
+                          placeholder="Précisez la spécialité ou l'examen requis..."
+                          className="w-full px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-4 text-xs text-[var(--tp-text-secondary)]">
+                        {(
+                          [
+                            ['initial_complaint', 'Motif initial'],
+                            ['medical_record', 'Dossier médical longitudinal'],
+                            ['training_trends', 'Tendances entraînement'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <label key={k} className="flex items-center gap-2 cursor-pointer min-h-[44px]">
+                            <input
+                              type="checkbox"
+                              checked={sharedFields.includes(k)}
+                              onChange={() => toggleSharedField(k)}
+                              className="h-4 w-4"
+                            />
+                            <span>{label}</span>
+                          </label>
                         ))}
                       </div>
-                    )}
-                  </form>
+
+                      <GlassButton type="submit" disabled={busy || sharedFields.length === 0} variant="secondary" size="md">
+                        Proposer le transfert au sportif
+                      </GlassButton>
+
+                      {data.referrals.length > 0 && (
+                        <div className="pt-3 border-t border-[var(--tp-divider)] space-y-1.5 text-xs">
+                          {data.referrals.map((r) => (
+                            <p key={r.id} className="text-[var(--tp-text-secondary)]">
+                              → <strong className="text-[var(--tp-text-primary)]">{r.toDoctorName}</strong> ({r.referralType}) : Statut{' '}
+                              <span className="font-semibold text-[var(--tp-accent-cyan)]">{r.status}</span>
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </form>
+                  </GlassCard>
                 )}
               </div>
 
               {/* Right Column: Longitudinal Record, Shared Training Trends, RTS */}
               <div className="space-y-6">
                 {/* Longitudinal Medical Record */}
-                <div className="p-5 rounded-2xl obsidian-card space-y-3">
-                  <div className="flex items-center gap-2 font-display font-bold text-[#063725]">
-                    <FileHeart className="w-4 h-4 text-[#0D6E46]" />
+                <GlassCard className="space-y-3">
+                  <div className="flex items-center gap-2 font-display font-bold text-[var(--tp-text-primary)]">
+                    <FileHeart className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
                     Dossier médical longitudinal
                   </div>
                   {data.longitudinalRecord ? (
-                    <div className="p-3.5 rounded-xl bg-[#ECF7F1] border border-[#C3D6CA] text-xs space-y-1.5">
-                      <p className="font-semibold text-[#063725]">Synthèse actuelle</p>
-                      <p className="text-[#063725] whitespace-pre-wrap">{data.longitudinalRecord.clinicalSummary}</p>
+                    <div className="p-3.5 rounded-[var(--tp-radius-inner)] bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border-active)] text-xs space-y-1.5">
+                      <p className="font-semibold text-[var(--tp-accent-cyan)]">Synthèse actuelle</p>
+                      <p className="text-[var(--tp-text-primary)] whitespace-pre-wrap leading-relaxed">
+                        {data.longitudinalRecord.clinicalSummary}
+                      </p>
                       {data.longitudinalRecord.contraindications && (
-                        <p className="text-red-900">
+                        <p className="text-[var(--tp-status-danger-text)]">
                           <strong>Contre-indications :</strong> {data.longitudinalRecord.contraindications}
                         </p>
                       )}
                       {data.longitudinalRecord.fitnessGuidance && (
-                        <p className="text-[#475E52]">
+                        <p className="text-[var(--tp-text-secondary)]">
                           <strong>Charge / aptitude :</strong> {data.longitudinalRecord.fitnessGuidance}
                         </p>
                       )}
-                      <p className="text-[11px] text-[#5B7064]">
+                      <p className="text-[11px] text-[var(--tp-text-muted)]">
                         Mis à jour le {formatDateFr(data.longitudinalRecord.updatedAt)} par{' '}
                         {data.longitudinalRecord.lastUpdatedByDoctorName || 'Médecin Terrain+'}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-[#5B7064]">
+                    <p className="text-xs text-[var(--tp-text-muted)]">
                       Aucune note médicale antérieure enregistrée pour ce sportif.
                     </p>
                   )}
 
                   {data.medicalEntries.length > 0 && (
                     <div className="space-y-2 pt-2">
-                      <p className="text-xs font-semibold text-[#475E52]">
+                      <p className="text-xs font-semibold text-[var(--tp-text-secondary)]">
                         Historique des consultations ({data.medicalEntries.length})
                       </p>
                       {data.medicalEntries.map((entry) => (
-                        <div key={entry.id} className="p-3 rounded-xl obsidian-inset text-xs space-y-1">
-                          <div className="flex justify-between font-semibold text-[#063725]">
+                        <div key={entry.id} className="p-3 tp-glass-subtle text-xs space-y-1">
+                          <div className="flex justify-between font-semibold text-[var(--tp-text-primary)]">
                             <span>{entry.doctorName}</span>
-                            <span>{formatDateFr(entry.createdAt)}</span>
+                            <span className="text-[var(--tp-text-muted)]">{formatDateFr(entry.createdAt)}</span>
                           </div>
-                          <p className="text-[#063725]">{entry.summary}</p>
-                          <p className="text-[#0D6E46] font-medium">Recommandations : {entry.recommendations}</p>
+                          <p className="text-[var(--tp-text-secondary)]">{entry.summary}</p>
+                          <p className="text-[var(--tp-accent-cyan)] font-medium">
+                            Recommandations : {entry.recommendations}
+                          </p>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </GlassCard>
 
                 {/* Shared Training & Prevention Trends */}
-                <div className="p-5 rounded-2xl obsidian-card space-y-3">
-                  <div className="flex items-center gap-2 font-display font-bold text-[#063725]">
-                    <Activity className="w-4 h-4 text-[#0D6E46]" />
+                <GlassCard className="space-y-3">
+                  <div className="flex items-center gap-2 font-display font-bold text-[var(--tp-text-primary)]">
+                    <Activity className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
                     Suivi d’entraînement partagé
                   </div>
                   {!data.sharedTrainingData ? (
-                    <p className="text-xs text-[#5B7064]">
+                    <p className="text-xs text-[var(--tp-text-muted)]">
                       Le sportif n’a pas activé le partage de son journal d’entraînement sur ce dossier.
                     </p>
                   ) : (
@@ -949,56 +976,56 @@ export default function DoctorCaseDetailPage() {
                       {data.sharedTrainingData.signals.map((sig, i) => (
                         <div
                           key={`${sig.id}-${i}`}
-                          className={`p-2.5 rounded-xl border ${
+                          className={`p-3 rounded-[var(--tp-radius-inner)] border ${
                             sig.severity === 'attention'
-                              ? 'border-amber-200 bg-amber-50 text-amber-950'
-                              : 'border-[#C3D6CA] bg-[#ECF7F1] text-[#063725]'
+                              ? 'border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] text-[var(--tp-status-warning-text)]'
+                              : 'border-[var(--tp-status-success-border)] bg-[var(--tp-status-success-bg)] text-[var(--tp-status-success-text)]'
                           }`}
                         >
                           <p className="font-semibold">{sig.title}</p>
-                          <p className="mt-0.5">{sig.message}</p>
+                          <p className="mt-0.5 opacity-90">{sig.message}</p>
                         </div>
                       ))}
-                      <p className="font-semibold text-[#063725] pt-1">
+                      <p className="font-semibold text-[var(--tp-text-primary)] pt-1">
                         Dernières séances ({data.sharedTrainingData.logs.length})
                       </p>
                       {data.sharedTrainingData.logs.slice(0, 6).map((l) => (
-                        <div key={l.id} className="p-2.5 rounded-xl obsidian-inset flex justify-between">
-                          <span className="text-[#063725]">
+                        <div key={l.id} className="p-2.5 tp-glass-subtle flex justify-between gap-2">
+                          <span className="text-[var(--tp-text-primary)]">
                             {l.session_date} · {l.sport} ({l.duration_minutes} min)
                           </span>
-                          <span className="font-semibold font-mono tabular-nums text-[#0D6E46]">
+                          <span className="font-semibold font-mono tabular-nums text-[var(--tp-accent-cyan)]">
                             RPE {l.rpe_intensity}/10 {l.has_discomfort ? `· Gêne (${l.body_part || 'zone'})` : ''}
                           </span>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </GlassCard>
 
                 {/* Return to sport */}
                 {c.paymentUnlocked && (
-                  <div className="p-5 rounded-2xl obsidian-card space-y-3">
-                    <div className="flex items-center gap-2 font-display font-bold text-[#063725]">
-                      <ShieldCheck className="w-4 h-4 text-[#0D6E46]" />
+                  <GlassCard className="space-y-3">
+                    <div className="flex items-center gap-2 font-display font-bold text-[var(--tp-text-primary)]">
+                      <ShieldCheck className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
                       Retour après blessure (validation médicale)
                     </div>
                     {data.returnToSportPlan ? (
-                      <div className="space-y-2 text-xs">
-                        <p className="font-semibold text-[#063725]">
+                      <div className="space-y-2.5 text-xs">
+                        <p className="font-semibold text-[var(--tp-text-primary)]">
                           {data.returnToSportPlan.title} ·{' '}
-                          <span className="text-[#0D6E46]">{data.returnToSportPlan.status}</span>
+                          <span className="text-[var(--tp-accent-cyan)]">{data.returnToSportPlan.status}</span>
                         </p>
                         {data.returnToSportPlan.steps.map((st, idx) => (
-                          <div key={st.id} className="p-2.5 rounded-xl obsidian-inset space-y-1">
+                          <div key={st.id} className="p-3 tp-glass-subtle space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-[#063725]">
+                              <span className="font-semibold text-[var(--tp-text-primary)]">
                                 Étape {st.step_order} : {st.label}
                               </span>
                               {st.doctor_validated_at ? (
-                                <CheckCircle2 className="w-4 h-4 text-[#0D6E46] shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-[var(--tp-status-success-text)] shrink-0" />
                               ) : !isClosed ? (
-                                <button
+                                <GlassButton
                                   type="button"
                                   onClick={() =>
                                     handleValidateRtsStep(
@@ -1006,15 +1033,16 @@ export default function DoctorCaseDetailPage() {
                                       idx === data.returnToSportPlan!.steps.length - 1
                                     )
                                   }
-                                  className="px-3 py-1 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white text-[11px] font-semibold shrink-0 transition"
+                                  variant="primary"
+                                  size="sm"
                                 >
                                   {idx === data.returnToSportPlan!.steps.length - 1
                                     ? 'Valider reprise finale'
                                     : 'Valider étape'}
-                                </button>
+                                </GlassButton>
                               ) : null}
                             </div>
-                            <p className="text-[#5B7064]">
+                            <p className="text-[var(--tp-text-muted)]">
                               Sportif : {st.athlete_done_at ? 'Signalé fait' : 'En cours'} · Médecin :{' '}
                               {st.doctor_validated_at ? 'Validé' : 'En attente'}
                             </p>
@@ -1022,31 +1050,28 @@ export default function DoctorCaseDetailPage() {
                         ))}
                       </div>
                     ) : !isClosed ? (
-                      <form onSubmit={handleCreateRtsPlan} className="space-y-2 text-xs">
+                      <form onSubmit={handleCreateRtsPlan} className="space-y-2.5 text-xs">
                         <input
                           required
                           value={rtsTitle}
                           onChange={(e) => setRtsTitle(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                          className="w-full min-h-[44px] px-3.5 py-2 text-xs"
                         />
                         <textarea
                           rows={4}
                           value={rtsStepsText}
                           onChange={(e) => setRtsStepsText(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-[#D5E2DA]"
+                          className="w-full px-3.5 py-2.5 text-xs"
                         />
-                        <button
-                          type="submit"
-                          disabled={busy}
-                          className="px-4 py-2 rounded-full bg-[#0D6E46] hover:bg-[#095637] text-white font-semibold flex items-center gap-1.5 transition"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Créer le protocole de reprise
-                        </button>
+                        <GlassButton type="submit" disabled={busy} variant="primary" size="md">
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Créer le protocole de reprise</span>
+                        </GlassButton>
                       </form>
                     ) : (
-                      <p className="text-xs text-[#5B7064]">Aucun protocole de reprise actif.</p>
+                      <p className="text-xs text-[var(--tp-text-muted)]">Aucun protocole de reprise actif.</p>
                     )}
-                  </div>
+                  </GlassCard>
                 )}
               </div>
             </div>
