@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { validateStudentInstitutionEmail } from '@/lib/config';
 import { getFixedConsultationBreakdown, signSandboxWebhook, verifyWebhookSignature } from '@/lib/adapters/payment';
 import { assertNeutralNotificationText, NEUTRAL_TEMPLATES } from '@/lib/adapters/notifications';
 import { detectHeadTraumaKeywords, evaluatePreventionSignals } from '@/lib/prevention/alerts';
@@ -163,5 +164,24 @@ describe('Domain Security, Age Gate, Encryption & Media Validation', () => {
 
     expect(detectHeadTraumaKeywords('Choc à la tête lors du duel')).toBe(true);
     expect(detectHeadTraumaKeywords('Simple tiraillement mollet')).toBe(false);
+  });
+
+  it('validates Senegalese university student email domains (UCAD, UIDT, UGB, etc.)', () => {
+    expect(
+      validateStudentInstitutionEmail('moussa.diop@univ-ucad.sn', 'UCAD · Université Cheikh Anta Diop (Dakar)').valid
+    ).toBe(true);
+    expect(
+      validateStudentInstitutionEmail('fatou.diop@univ-thies.sn', 'UIDT · Université Iba Der Thiam de Thiès').valid
+    ).toBe(true);
+    expect(
+      validateStudentInstitutionEmail('awa.sall@ugb.edu.sn', 'UGB · Université Gaston Berger (Saint-Louis)').valid
+    ).toBe(true);
+    expect(
+      validateStudentInstitutionEmail('moussa@gmail.com', 'UCAD · Université Cheikh Anta Diop (Dakar)').valid
+    ).toBe(false);
+    expect(
+      validateStudentInstitutionEmail('fatou@univ-thies.sn', 'UCAD · Université Cheikh Anta Diop (Dakar)').valid
+    ).toBe(false);
+    expect(validateStudentInstitutionEmail('perso@yahoo.fr').valid).toBe(false);
   });
 });

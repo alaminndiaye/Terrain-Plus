@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'motion', 'recharts'],
+  },
   async headers() {
     return [
       {

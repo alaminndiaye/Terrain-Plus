@@ -34,16 +34,16 @@ export function PageHeader({
             aria-label="Retour"
             className="h-11 w-11 shrink-0 rounded-full tp-glass-subtle tp-glass-interactive inline-flex items-center justify-center text-[var(--tp-text-primary)]"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
           </Link>
         ) : onBack ? (
           <button
             type="button"
             onClick={onBack}
             aria-label="Retour"
-            className="h-11 w-11 shrink-0 rounded-full tp-glass-subtle tp-glass-interactive inline-flex items-center justify-center text-[var(--tp-text-primary)]"
+            className="h-11 w-11 shrink-0 rounded-full tp-glass-subtle tp-glass-interactive inline-flex items-center justify-center text-[var(--tp-text-primary)] cursor-pointer"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
           </button>
         ) : null}
 
@@ -57,7 +57,7 @@ export function PageHeader({
             {title}
           </h1>
           {subtitle && (
-            <p className="text-sm text-[var(--tp-text-secondary)] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-sm text-[var(--tp-text-secondary)] mt-1.5 max-w-2xl leading-relaxed">
               {subtitle}
             </p>
           )}
@@ -71,11 +71,11 @@ export function PageHeader({
               type="button"
               onClick={onNotificationsClick}
               aria-label="Notifications"
-              className="relative h-11 w-11 rounded-full tp-glass-subtle tp-glass-interactive inline-flex items-center justify-center text-[var(--tp-text-primary)]"
+              className="relative h-11 w-11 rounded-full tp-glass-subtle tp-glass-interactive inline-flex items-center justify-center text-[var(--tp-text-primary)] cursor-pointer"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-5 w-5" strokeWidth={1.75} />
               {notificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tp-accent-cyan)] text-[var(--tp-accent-cyan-ink)] text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {notificationsCount}
                 </span>
               )}

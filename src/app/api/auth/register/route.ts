@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getAppConfig } from '@/lib/config';
+import { getAppConfig, validateStudentInstitutionEmail } from '@/lib/config';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { consumeRateLimit } from '@/lib/auth/session';
@@ -66,17 +66,27 @@ export async function POST(req: Request) {
       throw new AppError(
         400,
         'STUDENT_INSTITUTION_REQUIRED',
-        'Veuillez préciser votre université ou établissement supérieur pour activer le forfait étudiant (5 000 FCFA).'
+        'Veuillez préciser votre université ou établissement supérieur.'
       );
     }
 
     const rawStudentEmail = (input.studentEmail || input.email || (EMAIL_REGEX.test(input.studentCardNumber) ? input.studentCardNumber : '')).trim().toLowerCase();
-    if (input.role === 'athlete' && input.isStudent && !EMAIL_REGEX.test(rawStudentEmail)) {
-      throw new AppError(
-        400,
-        'STUDENT_EMAIL_REQUIRED',
-        'Une adresse e-mail étudiante valide est obligatoire pour recevoir votre code OTP et activer le forfait étudiant.'
-      );
+    if (input.role === 'athlete' && input.isStudent) {
+      if (!EMAIL_REGEX.test(rawStudentEmail)) {
+        throw new AppError(
+          400,
+          'STUDENT_EMAIL_REQUIRED',
+          'Une adresse e-mail étudiante valide est obligatoire pour recevoir votre code OTP et activer l’accès campus.'
+        );
+      }
+      const domainCheck = validateStudentInstitutionEmail(rawStudentEmail, input.studentInstitution);
+      if (!domainCheck.valid) {
+        throw new AppError(
+          400,
+          'INVALID_STUDENT_EMAIL_DOMAIN',
+          domainCheck.reason || 'Adresse e-mail universitaire non reconnue.'
+        );
+      }
     }
 
     const cleanEmail = (input.email || (input.isStudent ? rawStudentEmail : '')).trim().toLowerCase();

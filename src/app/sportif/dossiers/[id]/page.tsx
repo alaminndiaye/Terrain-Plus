@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Calendar, Lock, Send, Star, Video } from 'lucide-react';
+import { ArrowRight, Calendar, Lock, Send, Star, Video } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MediaUploader } from '@/components/MediaUploader';
 import { VideoCallRoom } from '@/components/VideoCallRoom';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -71,20 +72,29 @@ export default function AthleteCaseDetailPage() {
   const { id: caseId } = useParams<{ id: string }>();
   const router = useRouter();
   const [data, setData] = useState<CasePayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [msgText, setMsgText] = useState('');
   const [showVideo, setShowVideo] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, { url: string; kind: string }>>({});
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadCase = useCallback(async () => {
-    const res = await apiFetch<CasePayload>(`/api/cases/${caseId}`);
-    setData(res);
+    try {
+      const res = await apiFetch<CasePayload>(`/api/cases/${caseId}`);
+      setData(res);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur de chargement du dossier.');
+    } finally {
+      setLoading(false);
+    }
   }, [caseId]);
 
   useEffect(() => {
-    loadCase().catch((err) => setError(err instanceof Error ? err.message : 'Erreur chargement.'));
+    loadCase();
 
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
@@ -92,12 +102,12 @@ export default function AthleteCaseDetailPage() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'case_messages', filter: `case_id=eq.${caseId}` },
-        () => loadCase().catch(() => {})
+        () => loadCase()
       )
       .subscribe();
 
     const poll = setInterval(() => {
-      if (!document.hidden) loadCase().catch(() => {});
+      if (!document.hidden) loadCase();
     }, 6000);
 
     return () => {
@@ -118,51 +128,83 @@ export default function AthleteCaseDetailPage() {
       setData((prev) => (prev ? { ...prev, messages: [...prev.messages, res.message] } : prev));
       setMsgText('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’envoyer.');
+      setError(err instanceof Error ? err.message : 'Impossible d’envoyer ce message.');
     }
   }
 
   async function openAttachment(att: AttachmentItem) {
-    const res = await apiFetch<{ signedUrl: string; mediaKind: string }>(`/api/cases/${caseId}/attachments/${att.id}`);
-    setMediaUrls((prev) => ({ ...prev, [att.id]: { url: res.signedUrl, kind: res.mediaKind } }));
+    setError(null);
+    try {
+      const res = await apiFetch<{ signedUrl: string; mediaKind: string }>(`/api/cases/${caseId}/attachments/${att.id}`);
+      setMediaUrls((prev) => ({ ...prev, [att.id]: { url: res.signedUrl, kind: res.mediaKind } }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’ouvrir la pièce jointe.');
+    }
   }
 
   async function respondAppointment(apptId: string, decision: 'confirmed' | 'declined') {
-    await apiFetch(`/api/cases/${caseId}/appointments/${apptId}/respond`, {
-      method: 'POST',
-      body: { decision },
-    });
-    await loadCase();
+    setError(null);
+    try {
+      await apiFetch(`/api/cases/${caseId}/appointments/${apptId}/respond`, {
+        method: 'POST',
+        body: { decision },
+      });
+      setNotice(decision === 'confirmed' ? 'Rendez-vous confirmé.' : 'Rendez-vous décliné.');
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de mettre à jour le rendez-vous.');
+    }
   }
 
   async function respondReferral(refId: string, decision: 'accepted' | 'refused') {
-    const res = await apiFetch<{ status: string; targetCaseId: string | null }>(
-      `/api/cases/${caseId}/referrals/${refId}/respond`,
-      { method: 'POST', body: { decision } }
-    );
-    if (res.status === 'accepted' && res.targetCaseId) {
-      router.push(`/sportif/dossiers/${res.targetCaseId}`);
-      return;
+    setError(null);
+    try {
+      const res = await apiFetch<{ status: string; targetCaseId: string | null }>(
+        `/api/cases/${caseId}/referrals/${refId}/respond`,
+        { method: 'POST', body: { decision } }
+      );
+      if (res.status === 'accepted' && res.targetCaseId) {
+        router.push(`/sportif/dossiers/${res.targetCaseId}`);
+        return;
+      }
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de traiter l’orientation.');
     }
-    await loadCase();
   }
 
   async function toggleTrendsShare() {
     if (!data) return;
-    await apiFetch(`/api/cases/${caseId}`, {
-      method: 'PATCH',
-      body: { shareTrainingTrends: !data.case.shareTrainingTrends },
-    });
-    await loadCase();
+    setError(null);
+    try {
+      await apiFetch(`/api/cases/${caseId}`, {
+        method: 'PATCH',
+        body: { shareTrainingTrends: !data.case.shareTrainingTrends },
+      });
+      setNotice(
+        !data.case.shareTrainingTrends
+          ? 'Tendances d’entraînement partagées avec ce médecin.'
+          : 'Accès aux tendances d’entraînement révoqué.'
+      );
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de modifier le consentement.');
+    }
   }
 
   async function submitReview(e: React.FormEvent) {
     e.preventDefault();
-    await apiFetch(`/api/cases/${caseId}/reviews`, {
-      method: 'POST',
-      body: { rating, comment: reviewComment },
-    });
-    await loadCase();
+    setError(null);
+    try {
+      await apiFetch(`/api/cases/${caseId}/reviews`, {
+        method: 'POST',
+        body: { rating, comment: reviewComment },
+      });
+      setNotice('Avis publié.');
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de publier votre avis.');
+    }
   }
 
   const c = data?.case;
@@ -170,10 +212,15 @@ export default function AthleteCaseDetailPage() {
 
   return (
     <AppShell requireAuthRole="athlete">
-      {!c ? (
-        <GlassCard className="text-sm text-[var(--tp-text-secondary)]">
-          {error || 'Chargement de la consultation...'}
-        </GlassCard>
+      {loading && !c ? (
+        <div className="max-w-4xl mx-auto space-y-4">
+          <SkeletonCard rows={2} />
+          <SkeletonCard rows={4} />
+        </div>
+      ) : !c ? (
+        <div className="max-w-4xl mx-auto">
+          <ErrorBanner message={error || 'Dossier introuvable.'} onRetry={loadCase} />
+        </div>
       ) : (
         <div className="max-w-4xl mx-auto space-y-5">
           <PageHeader
@@ -183,27 +230,28 @@ export default function AthleteCaseDetailPage() {
             rightSlot={
               c.paymentUnlocked && c.canMessage ? (
                 <GlassButton type="button" variant="secondary" size="md" onClick={() => setShowVideo((v) => !v)}>
-                  <Video className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
-                  <span>{showVideo ? 'Masquer la visio' : 'Démarrer / Rejoindre Visio'}</span>
+                  <Video className="w-4 h-4" strokeWidth={1.75} />
+                  <span>{showVideo ? 'Masquer la visio' : 'Rejoindre la visio'}</span>
                 </GlassButton>
               ) : undefined
             }
           />
 
-          {error && <div className="tp-badge-danger rounded-[var(--tp-radius-inner)] p-3.5 text-sm">{error}</div>}
+          {error && <ErrorBanner message={error} onRetry={loadCase} />}
+          {notice && <SuccessBanner message={notice} onDismiss={() => setNotice(null)} />}
 
           {!c.paymentUnlocked && (
-            <GlassCard variant="elevated" className="flex flex-wrap items-center justify-between gap-3">
+            <GlassCard className="flex flex-wrap items-center justify-between gap-3 border-[var(--tp-status-warning-border)]">
               <div>
                 <p className="font-bold text-[var(--tp-status-warning-text)] flex items-center gap-2">
-                  <Lock className="w-4 h-4" /> Consultation verrouillée avant paiement
+                  <Lock className="w-4 h-4" strokeWidth={1.75} /> Consultation en attente de règlement
                 </p>
                 <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">
-                  Réglez les 10 000 FCFA pour discuter, partager images/vidéos et fixer votre RDV.
+                  Réglez la consultation pour ouvrir la messagerie, partager des médias et fixer votre rendez-vous.
                 </p>
               </div>
               <GlassLinkButton href={`/sportif/paiement/${c.id}`} variant="primary" size="sm">
-                Payer 10 000 FCFA
+                Régler la consultation
               </GlassLinkButton>
             </GlassCard>
           )}
@@ -217,10 +265,9 @@ export default function AthleteCaseDetailPage() {
             />
           )}
 
-          {/* Consentement partage tendances */}
           <GlassCard as="section" padding="sm" className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-[var(--tp-text-primary)]">
-              <strong>Partage de vos tendances d’entraînement (Suivi &amp; Prévention) :</strong>{' '}
+              <strong>Partage de vos tendances d’entraînement :</strong>{' '}
               <span className="text-[var(--tp-text-secondary)]">
                 {c.shareTrainingTrends ? 'Autorisé pour ce médecin' : 'Masqué (privé)'}
               </span>
@@ -230,9 +277,8 @@ export default function AthleteCaseDetailPage() {
             </GlassButton>
           </GlassCard>
 
-          {/* Transfert ou orientation proposée */}
           {pendingRef && (
-            <GlassCard as="section" variant="elevated" className="space-y-3">
+            <GlassCard as="section" className="space-y-3 border-[var(--tp-status-warning-border)]">
               <h2 className="font-display font-bold text-base text-[var(--tp-status-warning-text)]">
                 {pendingRef.referralType === 'handoff_transfer'
                   ? 'Transfert proposé vers un confrère (sans frais supplémentaires)'
@@ -245,9 +291,8 @@ export default function AthleteCaseDetailPage() {
                 <strong className="text-[var(--tp-text-primary)]">Motif :</strong> {pendingRef.reason}
               </p>
               {pendingRef.referralType === 'handoff_transfer' && (
-                <div className="tp-badge-success rounded-[var(--tp-radius-inner)] p-3 text-xs font-semibold">
-                  Le médecin initial n’a pas effectué la consultation : si vous acceptez, vos 10 000 FCFA déjà payés
-                  sont automatiquement transférés au médecin destinataire sans rien repayer.
+                <div className="tp-badge-success p-3 text-xs font-semibold">
+                  La consultation initiale n’a pas encore eu lieu : vos frais déjà réglés sont automatiquement transférés au confrère.
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
@@ -261,11 +306,10 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
-          {/* Rendez-vous proposés / confirmés */}
           {data.appointments.length > 0 && (
             <GlassCard as="section" className="space-y-3">
               <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Rendez-vous du dossier
+                <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} /> Rendez-vous du dossier
               </h2>
               {data.appointments.map((a) => (
                 <GlassCard
@@ -277,15 +321,13 @@ export default function AthleteCaseDetailPage() {
                   <div className="text-sm text-[var(--tp-text-primary)]">
                     <strong>{a.appointment_type === 'video' ? 'Visio' : 'Cabinet'}</strong> ·{' '}
                     <span className="font-mono tabular-nums">{formatDateTimeFr(a.starts_at)}</span> ·{' '}
-                    <span className="text-[var(--tp-text-secondary)]">{a.location_label}</span>
-                    <span className="tp-badge-cyan ml-2 text-xs font-semibold px-2.5 py-0.5">
-                      {a.proposal_status}
-                    </span>
+                    <span className="text-[var(--tp-text-secondary)]">{a.location_label}</span> ·{' '}
+                    <span className="text-xs font-semibold text-[var(--tp-accent-cyan)]">{a.proposal_status}</span>
                   </div>
                   {a.proposal_status === 'proposed' && a.proposed_by !== c.athlete.id && (
                     <div className="flex gap-2">
                       <GlassButton type="button" variant="primary" size="sm" onClick={() => respondAppointment(a.id, 'confirmed')}>
-                        Confirmer ce RDV
+                        Confirmer
                       </GlassButton>
                       <GlassButton type="button" variant="ghost" size="sm" onClick={() => respondAppointment(a.id, 'declined')}>
                         Décliner
@@ -297,15 +339,14 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
-          {/* Messagerie privée + Images & Vidéos */}
           <GlassCard as="section" className="space-y-4">
             <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
-              Messagerie privée (texte, images, vidéos)
+              Messagerie privée
             </h2>
             <div className="space-y-3 max-h-[420px] overflow-y-auto tp-glass-subtle p-4">
               {data.messages.length === 0 ? (
                 <p className="text-xs text-[var(--tp-text-muted)]">
-                  Aucun message. Commencez l’échange avec votre médecin.
+                  Aucun message pour l’instant. Décrivez votre situation pour démarrer l’échange.
                 </p>
               ) : (
                 data.messages.map((m) => {
@@ -315,7 +356,7 @@ export default function AthleteCaseDetailPage() {
                       <div
                         className={`max-w-[85%] rounded-[var(--tp-radius-inner)] px-4 py-3 text-sm space-y-2 ${
                           mine
-                            ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
+                            ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)]'
                             : 'tp-glass text-[var(--tp-text-primary)]'
                         }`}
                       >
@@ -369,34 +410,37 @@ export default function AthleteCaseDetailPage() {
                   value={msgText}
                   onChange={(e) => setMsgText(e.target.value)}
                   placeholder="Écrire au médecin..."
-                  className="flex-1 min-w-[180px] px-4 py-2.5 text-sm min-h-[44px]"
+                  className="min-w-0 w-full sm:w-auto sm:flex-1 px-4 py-2.5 text-sm min-h-[44px]"
                 />
                 <GlassButton type="submit" variant="primary" size="md" aria-label="Envoyer">
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4" strokeWidth={1.75} />
                 </GlassButton>
               </form>
             ) : (
               <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  Cette consultation est clôturée (lecture seule). Pour un nouveau besoin ou suivi, démarrez une nouvelle consultation (10 000 FCFA).
+                  Cette consultation est clôturée en lecture seule. Pour un nouveau besoin, démarrez une nouvelle consultation.
                 </span>
-                <Link href={`/medecins/${c.doctor.id}`} className="font-bold text-[var(--tp-accent-cyan)] hover:underline">
-                  Nouvelle consultation →
+                <Link
+                  href={`/medecins/${c.doctor.id}`}
+                  className="font-bold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Nouvelle consultation</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </Link>
               </GlassCard>
             )}
           </GlassCard>
 
-          {/* Notation & avis après clôture */}
           {c.canReview && (
-            <GlassCard as="section" variant="elevated" className="space-y-3">
+            <GlassCard as="section" className="space-y-3">
               <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
-                <Star className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
+                <Star className="w-5 h-5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
                 Noter votre consultation avec {c.doctor.publicName}
               </h2>
               <form onSubmit={submitReview} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Note</label>
+                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Note sur 5</label>
                   <select
                     value={rating}
                     onChange={(e) => setRating(Number(e.target.value))}
@@ -404,7 +448,7 @@ export default function AthleteCaseDetailPage() {
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
-                        {n} ★
+                        {n} / 5
                       </option>
                     ))}
                   </select>
@@ -429,8 +473,11 @@ export default function AthleteCaseDetailPage() {
           )}
 
           {data.review && (
-            <div className="tp-badge-success rounded-[var(--tp-radius-card)] p-4 text-sm">
-              <strong>Votre avis publié ({data.review.rating}/5 ★) :</strong> {data.review.comment}
+            <div className="tp-badge-success p-4 text-sm flex items-start gap-2">
+              <Star className="h-4 w-4 shrink-0 mt-0.5 fill-current" strokeWidth={1.75} />
+              <div>
+                <strong>Votre avis publié ({data.review.rating}/5) :</strong> {data.review.comment}
+              </div>
             </div>
           )}
         </div>

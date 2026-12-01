@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -12,13 +12,16 @@ import {
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
+import heroBasketImg from '@/assets/images/senegal_basketball_1796087661277.jpg';
 import { AppShell } from '@/components/AppShell';
 import { GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { MediaShowcaseCard } from '@/components/ui/MediaShowcaseCard';
 import { MetricBubble } from '@/components/ui/MetricBubble';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { apiFetch, formatDateFr, formatFcfa } from '@/lib/apiClient';
-import { CONSULTATION_PRICE_FCFA, STUDENT_CONSULTATION_PRICE_FCFA } from '@/lib/config';
+import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
+import { apiFetch, formatDateFr } from '@/lib/apiClient';
+import { getCachedSession } from '@/lib/sessionCache';
 
 interface CaseSummary {
   id: string;
@@ -34,151 +37,256 @@ export default function AthleteDashboardPage() {
   const [nextFollowup, setNextFollowup] = useState<string | null>(null);
   const [signalsCount, setSignalsCount] = useState(0);
   const [logsCount, setLogsCount] = useState(0);
+  const [firstName, setFirstName] = useState('');
   const [isStudent, setIsStudent] = useState(false);
   const [studentInstitution, setStudentInstitution] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    Promise.all([
-      apiFetch<{ cases: CaseSummary[] }>('/api/athlete/cases').catch(() => ({ cases: [] })),
-      apiFetch<{ medicalRecord: { nextFollowupAt?: string | null } | null }>('/api/athlete/followup').catch(() => ({
-        medicalRecord: null,
-      })),
-      apiFetch<{ logs: Array<unknown>; signals: Array<unknown> }>('/api/athlete/training-logs').catch(() => ({
-        logs: [],
-        signals: [],
-      })),
-      apiFetch<{ user: { isStudent?: boolean; studentInstitution?: string } | null }>('/api/auth/session').catch(() => ({
-        user: null,
-      })),
-    ]).then(([cRes, fRes, tRes, sRes]) => {
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [cRes, fRes, tRes, sRes] = await Promise.all([
+        apiFetch<{ cases: CaseSummary[] }>('/api/athlete/cases'),
+        apiFetch<{ medicalRecord: { nextFollowupAt?: string | null } | null }>('/api/athlete/followup'),
+        apiFetch<{ logs: Array<unknown>; signals: Array<unknown> }>('/api/athlete/training-logs'),
+        getCachedSession(),
+      ]);
       setCases(cRes.cases || []);
       setNextFollowup(fRes.medicalRecord?.nextFollowupAt || null);
       setSignalsCount((tRes.signals || []).length);
       setLogsCount((tRes.logs || []).length);
+      setFirstName(sRes.user?.firstName || '');
       setIsStudent(Boolean(sRes.user?.isStudent));
       setStudentInstitution(sRes.user?.studentInstitution || '');
-    });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de charger votre tableau de suivi.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const feeFcfa = isStudent ? STUDENT_CONSULTATION_PRICE_FCFA : CONSULTATION_PRICE_FCFA;
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   return (
     <AppShell requireAuthRole="athlete">
       <div className="space-y-6">
         <PageHeader
-          eyebrow={isStudent ? 'Espace Sportif Étudiant · -50 %' : 'Espace Sportif · Sénégal 18+'}
-          title="Mon suivi médical & sportif"
+          eyebrow={isStudent ? 'Espace étudiant · Campus Sénégal' : 'Bonjour,'}
+          title={firstName || 'Votre suivi sportif'}
           subtitle={
             isStudent
-              ? `Forfait Étudiant actif (${studentInstitution || 'Campus Sénégal'}) : consultez un spécialiste vérifié à ${formatFcfa(feeFcfa)} TTC au lieu de ${formatFcfa(CONSULTATION_PRICE_FCFA)}.`
-              : `Consultez un spécialiste vérifié (${formatFcfa(feeFcfa)}), enregistrez vos séances et gardez votre dossier partagé à jour.`
+              ? `${studentInstitution || 'Campus Sénégal'} : accès campus vérifié et journal d’entraînement gratuit.`
+              : 'Consultations avec des médecins vérifiés ONMSN et journal d’entraînement gratuit.'
           }
           rightSlot={
             <GlassLinkButton href="/medecins" variant="primary" size="md">
-              <Search className="w-4 h-4" />
-              <span>Consulter un médecin ({formatFcfa(feeFcfa)})</span>
+              <Search className="w-4 h-4" strokeWidth={1.75} />
+              <span>Choisir un médecin</span>
             </GlassLinkButton>
           }
         />
 
-        {isStudent && (
-          <GlassCard variant="elevated" padding="sm" className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="h-9 w-9 rounded-full bg-[var(--tp-accent-cyan)] text-[var(--tp-accent-cyan-ink)] inline-flex items-center justify-center shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </span>
-              <div className="text-xs">
-                <p className="font-bold text-[var(--tp-text-primary)]">
-                  Cadre Étudiant Sécurisé actif · {formatFcfa(STUDENT_CONSULTATION_PRICE_FCFA)} TTC / consultation
-                </p>
-                <p className="text-[var(--tp-text-secondary)]">
-                  {studentInstitution || 'Établissement supérieur Sénégal'} · Suivi &amp; Prévention 100 % gratuit
-                </p>
+        {error && <ErrorBanner message={error} onRetry={loadDashboard} />}
+
+        {loading ? (
+          <div className="space-y-4">
+            <SkeletonCard rows={4} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <SkeletonCard rows={2} />
+              <SkeletonCard rows={2} />
+              <SkeletonCard rows={2} />
+            </div>
+          </div>
+        ) : (
+          <>
+            {isStudent && (
+              <GlassCard
+                padding="sm"
+                className="flex flex-wrap items-center justify-between gap-3 border-[var(--tp-glass-border-active)]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="h-9 w-9 rounded-full bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] inline-flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
+                  </span>
+                  <div className="text-xs">
+                    <p className="font-bold text-[var(--tp-text-primary)]">
+                      Compte étudiant universitaire vérifié
+                    </p>
+                    <p className="text-[var(--tp-text-secondary)]">
+                      {studentInstitution || 'Établissement supérieur Sénégal'} · Journal de suivi sans frais
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/sportif/profil"
+                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 min-h-[36px]"
+                >
+                  <span>Gérer mon statut</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Link>
+              </GlassCard>
+            )}
+
+            {/* Screen 5 Featured Hero Media Card */}
+            <MediaShowcaseCard
+              imageUrl={heroBasketImg.src}
+              imageAlt="Basketteur sénégalais à l’entraînement"
+              badge="Suivi & Bilan sportif"
+              title="Prêt pour votre suivi de la semaine ?"
+              subtitle={
+                nextFollowup
+                  ? `Prochain bilan médical recommandé le ${formatDateFr(nextFollowup)}.`
+                  : 'Choisissez un praticien vérifié ONMSN pour consulter son profil et planifier un échange.'
+              }
+              metaItems={[
+                {
+                  icon: <CalendarClock className="h-3.5 w-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
+                  text: nextFollowup ? formatDateFr(nextFollowup) : 'Aucun bilan prévu',
+                },
+                {
+                  icon: <Stethoscope className="h-3.5 w-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
+                  text: 'Visio ou Cabinet',
+                },
+              ]}
+              aspectClass="min-h-[240px] sm:min-h-[270px]"
+              footerSlot={
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <GlassLinkButton href="/medecins" variant="secondary" size="md">
+                    <Stethoscope className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Voir les médecins</span>
+                  </GlassLinkButton>
+                </div>
+              }
+            />
+
+            {/* Screen 5 3-column Daily Activity Metrics with highlighted solid Amber-Gold center card */}
+            <section aria-label="Activités récentes" className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)]">
+                  Activités &amp; indicateurs
+                </h2>
+                <Link
+                  href="/sportif/suivi"
+                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Voir le rapport</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Link>
               </div>
-            </div>
-            <Link href="/sportif/profil" className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline">
-              Gérer mon statut →
-            </Link>
-          </GlassCard>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <MetricBubble
+                  icon={<Activity className="w-4 h-4" strokeWidth={1.75} />}
+                  value={logsCount}
+                  unit="séances"
+                  label="Journal d’entraînement"
+                />
+                <MetricBubble
+                  highlighted
+                  icon={<FolderHeart className="w-4 h-4" strokeWidth={1.75} />}
+                  value={cases.length}
+                  unit="dossiers"
+                  label="Consultations enregistrées"
+                />
+                <MetricBubble
+                  icon={<Sparkles className="w-4 h-4" strokeWidth={1.75} />}
+                  value={signalsCount}
+                  unit={signalsCount > 1 ? 'signaux' : 'signal'}
+                  label="Vigilance charge et fatigue"
+                />
+              </div>
+            </section>
+
+            {/* Screen 5 Compact Media List Cards (Episode-style horizontal thumbnails + circular action button) */}
+            <section aria-label="Accès rapides" className="space-y-3">
+              <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] px-1">
+                Votre espace terrain
+              </h2>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                <Link
+                  href="/sportif/suivi"
+                  className="tp-glass tp-glass-interactive p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5"
+                >
+                  <img
+                    src="/images/sports/football.jpg"
+                    alt="Suivi de charge football"
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-14 sm:h-16 sm:w-16 rounded-[var(--tp-radius-inner)] object-cover shrink-0 border border-[var(--tp-glass-border-subtle)]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-display font-bold text-sm text-[var(--tp-text-primary)] truncate">
+                        Journal &amp; prévention
+                      </p>
+                      {signalsCount > 0 && (
+                        <span className="tp-badge-warning text-[10px] font-bold px-2 py-0.5 tabular-nums shrink-0">
+                          {signalsCount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5 line-clamp-2">
+                      Séances, courbes de récupération et étapes de reprise.
+                    </p>
+                  </div>
+                  <span className="h-10 w-10 rounded-full bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] inline-flex items-center justify-center shrink-0">
+                    <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/sportif/dossiers"
+                  className="tp-glass tp-glass-interactive p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5"
+                >
+                  <img
+                    src="/images/sports/athletisme.jpg"
+                    alt="Dossiers et téléconsultation"
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-14 sm:h-16 sm:w-16 rounded-[var(--tp-radius-inner)] object-cover shrink-0 border border-[var(--tp-glass-border-subtle)]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-bold text-sm text-[var(--tp-text-primary)] truncate">
+                      Mes consultations ({cases.length})
+                    </p>
+                    <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5 line-clamp-2">
+                      Messagerie chiffrée, pièces jointes et salle vidéo WebRTC.
+                    </p>
+                  </div>
+                  <span className="h-10 w-10 rounded-full bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] inline-flex items-center justify-center shrink-0">
+                    <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                  </span>
+                </Link>
+
+                <Link
+                  href="/prevention"
+                  className="tp-glass tp-glass-interactive p-3 sm:p-3.5 flex items-center gap-3 sm:gap-3.5"
+                >
+                  <img
+                    src="/images/sports/fitness.jpg"
+                    alt="Guides de préparation et prévention"
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-14 sm:h-16 sm:w-16 rounded-[var(--tp-radius-inner)] object-cover shrink-0 border border-[var(--tp-glass-border-subtle)]"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display font-bold text-sm text-[var(--tp-text-primary)] truncate">
+                      Guides prévention
+                    </p>
+                    <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5 line-clamp-2">
+                      Fiches pratiques relues par nos praticiens ONMSN.
+                    </p>
+                  </div>
+                  <span className="h-10 w-10 rounded-full bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] inline-flex items-center justify-center shrink-0">
+                    <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                  </span>
+                </Link>
+              </div>
+            </section>
+          </>
         )}
-
-        <section aria-label="Indicateurs rapides" className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-          <MetricBubble
-            icon={<FolderHeart className="w-5 h-5" />}
-            value={cases.length}
-            unit="dossiers"
-            label="Consultations enregistrées"
-          />
-          <MetricBubble
-            highlighted
-            icon={<Activity className="w-5 h-5" />}
-            value={logsCount}
-            unit="séances"
-            label="Journal Suivi & Prévention"
-          />
-          <MetricBubble
-            icon={<Sparkles className="w-5 h-5" />}
-            value={signalsCount}
-            unit={signalsCount > 1 ? 'signaux' : 'signal'}
-            label="Vigilance charge & fatigue"
-          />
-        </section>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link href="/sportif/suivi" className="tp-glass tp-glass-interactive p-5 sm:p-6 space-y-3 block">
-            <div className="flex items-center justify-between">
-              <span className="h-10 w-10 rounded-full bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border)] text-[var(--tp-accent-cyan)] inline-flex items-center justify-center">
-                <Activity className="w-5 h-5" />
-              </span>
-              {signalsCount > 0 && (
-                <span className="tp-badge-warning text-xs font-bold px-2.5 py-1 tabular-nums">
-                  {signalsCount} signal{signalsCount > 1 ? 'x' : ''} vigilance
-                </span>
-              )}
-            </div>
-            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Suivi &amp; Prévention</h2>
-            <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
-              Journal d’entraînement, courbes de fatigue, retour après blessure et dossier médical.
-            </p>
-            <span className="text-xs font-bold text-[var(--tp-accent-cyan)] inline-flex items-center gap-1">
-              Ouvrir <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </Link>
-
-          <Link href="/sportif/dossiers" className="tp-glass tp-glass-interactive p-5 sm:p-6 space-y-3 block">
-            <span className="h-10 w-10 rounded-full bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border)] text-[var(--tp-accent-cyan)] inline-flex items-center justify-center">
-              <FolderHeart className="w-5 h-5" />
-            </span>
-            <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
-              Mes consultations ({cases.length})
-            </h2>
-            <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
-              Messagerie temps réel, partage images/vidéos, visio WebRTC et avis médecins.
-            </p>
-            <span className="text-xs font-bold text-[var(--tp-accent-cyan)] inline-flex items-center gap-1">
-              Voir mes dossiers <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </Link>
-
-          <GlassCard variant="elevated" className="space-y-3 flex flex-col justify-between">
-            <div className="space-y-2.5">
-              <span className="h-10 w-10 rounded-full bg-[var(--tp-accent-cyan)] text-[var(--tp-accent-cyan-ink)] inline-flex items-center justify-center shadow-[var(--tp-shadow-halo-cyan)]">
-                <CalendarClock className="w-5 h-5" />
-              </span>
-              <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Prochain suivi recommandé</h2>
-              <p className="text-sm font-semibold text-[var(--tp-accent-cyan)] tabular-nums">
-                {nextFollowup ? formatDateFr(nextFollowup) : 'Aucun bilan planifié'}
-              </p>
-            </div>
-            <Link
-              href="/medecins"
-              className="text-xs font-bold text-[var(--tp-text-primary)] hover:text-[var(--tp-accent-cyan)] inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Stethoscope className="w-4 h-4 text-[var(--tp-accent-cyan)]" /> Planifier une consultation (
-              {formatFcfa(feeFcfa)})
-            </Link>
-          </GlassCard>
-        </div>
       </div>
     </AppShell>
   );

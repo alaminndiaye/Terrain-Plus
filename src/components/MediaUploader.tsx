@@ -83,15 +83,15 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
         type="button"
         disabled={disabled || uploading}
         onClick={() => inputRef.current?.click()}
-        title="Partager une image, vidéo ou PDF (stockage privé sécurisé)"
-        className="tp-btn-ghost px-4 py-2.5 min-h-[44px] text-sm font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+        title="Joindre une image, vidéo ou un document PDF"
+        className="tp-btn-ghost px-4 py-2.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
       >
         {uploading ? (
-          <Upload className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+          <Upload className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
         ) : (
-          <Paperclip className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+          <Paperclip className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
         )}
-        <span className="hidden sm:inline">{uploading ? 'Envoi...' : 'Image / Vidéo'}</span>
+        <span className="hidden sm:inline">{uploading ? 'Envoi...' : 'Joindre un fichier'}</span>
       </button>
     </>
   );

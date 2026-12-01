@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
 const plusJakarta = localFont({
@@ -24,18 +25,25 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Terrain+ · Suivi médical & prévention sportive',
+  title: 'Terrain+ | Médecine du sport & suivi terrain',
   description:
-    'Mise en relation entre sportifs majeurs (18+) et médecins vérifiés avec suivi médical régulier, visio, partage sécurisé et suivi & prévention.',
+    'Consultations vidéo et suivi médical pour sportifs majeurs (18+) au Sénégal : médecins vérifiés ONMSN, journal de charge et prévention.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/pwa-192x192.png',
+    icon: '/icon.svg',
     apple: '/apple-touch-icon.png',
+  },
+  openGraph: {
+    title: 'Terrain+ | Médecine du sport & suivi terrain',
+    description:
+      'Consultations vidéo avec des médecins vérifiés, journal d’entraînement et suivi de reprise sportive au Sénégal.',
+    type: 'website',
+    locale: 'fr_SN',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#020B2D',
+  themeColor: '#F7F3EA',
   width: 'device-width',
   initialScale: 1,
 };
@@ -48,7 +56,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}>
       <body className={`${dmSans.className} min-h-screen antialiased tp-ambient`}>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

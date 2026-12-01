@@ -1,111 +1,118 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Background vertical gradient: night blue -> electric blue */
-  --tp-bg-night: #020b2d;
-  --tp-bg-mid: #061d68;
-  --tp-bg-electric: #0b3bd6;
-  --tp-bg-canvas: linear-gradient(
-    180deg,
-    var(--tp-bg-night) 0%,
-    var(--tp-bg-mid) 52%,
-    var(--tp-bg-electric) 100%
-  );
+  /* Terrain+ Light Brand Palette (from terrain-mark-light & terrain-logo): Warm Ivory (#F7F3EA), Crisp White (#FFFFFF), Deep Pine (#053320), Amber Gold (#F59B0A) */
+  --tp-bg-night: #f7f3ea;
+  --tp-bg-mid: #faf7f0;
+  --tp-bg-electric: #ffffff;
+  --tp-bg-canvas: #f7f3ea;
 
-  /* Frosted glass surfaces */
-  --tp-glass-bg: rgba(255, 255, 255, 0.08);
-  --tp-glass-bg-elevated: rgba(255, 255, 255, 0.11);
-  --tp-glass-bg-subtle: rgba(255, 255, 255, 0.055);
-  --tp-glass-bg-hover: rgba(255, 255, 255, 0.14);
-  --tp-glass-bg-strong: rgba(5, 19, 71, 0.78);
-  --tp-glass-bg-fallback: #081a54;
-  --tp-glass-elevated-fallback: #0d2572;
-  --tp-glass-blur: blur(20px);
-  --tp-glass-blur-sm: blur(16px);
-  --tp-glass-blur-lg: blur(24px);
+  /* Crisp structural surfaces (<= 7% delta from canvas; blur reserved strictly for pill nav & focal hero) */
+  --tp-surface-base: #ffffff;
+  --tp-surface-elevated: #fffdf8;
+  --tp-surface-subtle: #efeae0;
+  --tp-surface-hover: #e7e0d0;
 
-  /* Hairline glass borders */
-  --tp-glass-border: rgba(255, 255, 255, 0.18);
-  --tp-glass-border-subtle: rgba(255, 255, 255, 0.13);
-  --tp-glass-border-active: rgba(46, 200, 255, 0.55);
-  --tp-divider: rgba(255, 255, 255, 0.14);
+  --tp-glass-bg: #ffffff;
+  --tp-glass-bg-elevated: rgba(255, 255, 255, 0.92);
+  --tp-glass-bg-subtle: #efeae0;
+  --tp-glass-bg-hover: #e7e0d0;
+  --tp-glass-bg-strong: rgba(255, 255, 255, 0.94);
+  --tp-glass-bg-fallback: #ffffff;
+  --tp-glass-elevated-fallback: #fffdf8;
+  --tp-glass-blur: blur(14px);
+  --tp-glass-blur-sm: blur(10px);
+  --tp-glass-blur-lg: blur(16px);
 
-  /* Electric blue & cyan accents */
-  --tp-accent-primary: #1e5bff;
-  --tp-accent-primary-hover: #366dff;
-  --tp-accent-primary-soft: rgba(30, 91, 255, 0.24);
-  --tp-accent-cyan: #2ec8ff;
-  --tp-accent-cyan-soft: rgba(46, 200, 255, 0.18);
-  --tp-accent-cyan-ink: #020b2d;
+  /* Crisp 1px structural borders */
+  --tp-glass-border: rgba(5, 51, 32, 0.11);
+  --tp-glass-border-subtle: rgba(5, 51, 32, 0.08);
+  --tp-glass-border-active: rgba(217, 119, 6, 0.55);
+  --tp-divider: rgba(5, 51, 32, 0.1);
 
-  /* Primary CTA (white surface, dark ink) */
-  --tp-cta-primary-bg: #ffffff;
-  --tp-cta-primary-hover: #e7f0ff;
-  --tp-cta-primary-ink: #020b2d;
+  /* Signature Brand Accent: Logo Amber Gold (#F59B0A) & Deep Forest Pine (#053320) */
+  --tp-accent-gold: #f59b0a;
+  --tp-accent-forest: #053320;
+  --tp-accent-forest-bright: #059669;
+  /* Soft amber surface used for sent chat bubbles / subtle highlights paired with dark text */
+  --tp-accent-primary: #fef3c7;
+  --tp-accent-primary-hover: #fde68a;
+  --tp-accent-primary-soft: rgba(245, 155, 10, 0.15);
+  /* Rich golden-ochre for crisp >= 4.5:1 text accents on light ivory/white surfaces */
+  --tp-accent-cyan: #9a4506;
+  --tp-accent-cyan-soft: rgba(245, 155, 10, 0.15);
+  --tp-accent-cyan-ink: #053320;
+  --tp-accent-sky: #059669;
 
-  /* Text hierarchy (all >= 4.5:1 against #020B2D .. #0B3BD6) */
-  --tp-text-primary: #ffffff;
-  --tp-text-secondary: rgba(255, 255, 255, 0.76);
-  --tp-text-muted: rgba(255, 255, 255, 0.66);
+  /* Primary CTA (deep forest pine matching Terrain+ wordmark) */
+  --tp-cta-primary-bg: #053320;
+  --tp-cta-primary-hover: #0a4a30;
+  --tp-cta-primary-ink: #faf7f0;
 
-  /* Semantic statuses */
-  --tp-status-success-bg: rgba(16, 185, 129, 0.18);
-  --tp-status-success-border: rgba(52, 211, 153, 0.42);
-  --tp-status-success-text: #a7f3d0;
-  --tp-status-warning-bg: rgba(245, 158, 11, 0.2);
-  --tp-status-warning-border: rgba(251, 191, 36, 0.45);
-  --tp-status-warning-text: #fde68a;
-  --tp-status-danger-bg: rgba(239, 68, 68, 0.22);
-  --tp-status-danger-border: rgba(248, 113, 113, 0.48);
-  --tp-status-danger-text: #fecaca;
+  /* Text hierarchy (>= 4.5:1 on #FFFFFF and #F7F3EA) */
+  --tp-text-primary: #053320;
+  --tp-text-secondary: #2b503e;
+  --tp-text-muted: #527062;
+
+  /* Explicit high-contrast colors when sitting on dark photo scrims */
+  --tp-on-media-primary: #faf7f0;
+  --tp-on-media-secondary: #dce7df;
+
+  /* Semantic statuses (paired with icons/borders, >= 4.5:1 on light surfaces) */
+  --tp-status-success-bg: rgba(5, 150, 105, 0.11);
+  --tp-status-success-border: rgba(5, 150, 105, 0.32);
+  --tp-status-success-text: #047857;
+  --tp-status-warning-bg: rgba(217, 119, 6, 0.12);
+  --tp-status-warning-border: rgba(217, 119, 6, 0.36);
+  --tp-status-warning-text: #9a4506;
+  --tp-status-danger-bg: rgba(220, 38, 38, 0.1);
+  --tp-status-danger-border: rgba(220, 38, 38, 0.32);
+  --tp-status-danger-text: #b91c1c;
   --tp-status-danger-solid: #dc2626;
   --tp-status-danger-solid-hover: #b91c1c;
 
   /* Inputs & native select controls */
-  --tp-input-bg: rgba(3, 13, 52, 0.72);
-  --tp-input-solid: #061856;
-  --tp-input-border: rgba(255, 255, 255, 0.22);
-  --tp-input-placeholder: rgba(255, 255, 255, 0.56);
+  --tp-input-bg: #ffffff;
+  --tp-input-solid: #ffffff;
+  --tp-input-border: rgba(5, 51, 32, 0.18);
+  --tp-input-placeholder: #6b8578;
 
-  /* Radii */
-  --tp-radius-card: 24px;
-  --tp-radius-card-lg: 28px;
-  --tp-radius-inner: 20px;
+  /* Strict Radii Scale (12px / 20px + pill) */
+  --tp-radius-card: 20px;
+  --tp-radius-card-lg: 24px;
+  --tp-radius-inner: 12px;
   --tp-radius-pill: 999px;
 
-  /* Halos & elevation shadows */
-  --tp-shadow-halo: 0 18px 46px -12px rgba(30, 91, 255, 0.34), 0 6px 20px rgba(2, 11, 45, 0.45);
-  --tp-shadow-halo-cyan: 0 14px 36px -10px rgba(46, 200, 255, 0.32), 0 4px 16px rgba(2, 11, 45, 0.4);
-  --tp-shadow-pill: 0 14px 36px rgba(2, 11, 45, 0.62), 0 0 28px rgba(30, 91, 255, 0.28);
-  --tp-shadow-cta: 0 10px 28px rgba(255, 255, 255, 0.16), 0 4px 14px rgba(2, 11, 45, 0.35);
+  /* Single restrained shadow token */
+  --tp-shadow-surface: 0 8px 24px -14px rgba(5, 51, 32, 0.14);
+  --tp-shadow-halo: var(--tp-shadow-surface);
+  --tp-shadow-halo-cyan: var(--tp-shadow-surface);
+  --tp-shadow-pill: 0 12px 30px -10px rgba(5, 51, 32, 0.2);
+  --tp-shadow-cta: 0 4px 14px -4px rgba(5, 51, 32, 0.22);
 
-  /* Scrims */
+  /* Scrims in deep canopy pine for photo legibility */
   --tp-scrim-hero: linear-gradient(
     180deg,
-    rgba(2, 11, 45, 0.42) 0%,
-    rgba(2, 11, 45, 0.72) 55%,
-    rgba(2, 11, 45, 0.96) 100%
+    rgba(4, 26, 16, 0.2) 0%,
+    rgba(4, 26, 16, 0.66) 54%,
+    rgba(4, 26, 16, 0.94) 100%
   );
   --tp-scrim-media: linear-gradient(
     180deg,
-    rgba(2, 11, 45, 0.12) 0%,
-    rgba(2, 11, 45, 0.48) 50%,
-    rgba(2, 11, 45, 0.94) 100%
+    rgba(4, 26, 16, 0.12) 0%,
+    rgba(4, 26, 16, 0.5) 50%,
+    rgba(4, 26, 16, 0.92) 100%
   );
 
-  /* Focus ring & motion */
-  --tp-focus-ring: 0 0 0 2px var(--tp-bg-night), 0 0 0 4px var(--tp-accent-cyan);
-  --tp-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  --tp-transition-fast: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Focus ring & restrained motion (150-250ms) */
+  --tp-focus-ring: 0 0 0 2px var(--tp-bg-night), 0 0 0 4px var(--tp-accent-gold);
+  --tp-transition: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  --tp-transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Fallback when backdrop-filter is not supported */
-@supports not ((backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px))) {
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   :root {
-    --tp-glass-bg: var(--tp-glass-bg-fallback);
     --tp-glass-bg-elevated: var(--tp-glass-elevated-fallback);
-    --tp-glass-bg-subtle: var(--tp-glass-bg-fallback);
-    --tp-glass-bg-hover: var(--tp-glass-elevated-fallback);
     --tp-glass-bg-strong: var(--tp-glass-bg-fallback);
   }
 }

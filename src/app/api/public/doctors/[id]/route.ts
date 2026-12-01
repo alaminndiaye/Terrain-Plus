@@ -1,4 +1,5 @@
-import { getAuthContext } from '@/lib/auth/session';
+import { validateStudentInstitutionEmail } from '@/lib/config';
+import { requireVerifiedPhoneAuth } from '@/lib/auth/session';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -8,6 +9,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireVerifiedPhoneAuth();
     const { id: doctorId } = await context.params;
     const admin = getSupabaseAdmin();
 
@@ -48,8 +50,7 @@ export async function GET(
     let unlockedContact: { phone: string; facilityAddress: string } | null = null;
     let isStudentViewer = false;
 
-    const auth = await getAuthContext();
-    if (auth?.user.role === 'athlete') {
+    if (auth.user.role === 'athlete') {
       const [{ data: paidCase }, { data: ap }] = await Promise.all([
         admin
           .from('cases')
@@ -61,12 +62,13 @@ export async function GET(
           .maybeSingle(),
         admin
           .from('athlete_profiles')
-          .select('is_student')
+          .select('is_student, student_card_number')
           .eq('user_id', auth.user.id)
           .maybeSingle(),
       ]);
 
-      isStudentViewer = Boolean(ap?.is_student);
+      const storedStudentEmail = String(ap?.student_card_number || auth.user.email || '').trim();
+      isStudentViewer = Boolean(ap?.is_student) && validateStudentInstitutionEmail(storedStudentEmail).valid;
 
       if (paidCase) {
         contactUnlocked = true;
@@ -100,7 +102,7 @@ export async function GET(
         supportsVideo: Boolean(doc.supports_video),
         supportsPhysical: Boolean(doc.supports_physical),
         consultationFeeFcfa: 10000,
-        studentConsultationFeeFcfa: 5000,
+        ...(isStudentViewer ? { studentConsultationFeeFcfa: 5000 } : {}),
         applicableFeeFcfa: pricing.grossAmountFcfa,
         isStudentViewer,
         verifiedBadge: 'Médecin vérifié',

@@ -3,9 +3,10 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
-  ArrowRight,
+  Check,
   GraduationCap,
   KeyRound,
   LogIn,
@@ -13,21 +14,19 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import footballImg from '@/assets/images/senegal_football_1796087660405.jpg';
-import basketballImg from '@/assets/images/senegal_basketball_1796087661277.jpg';
-import lutteImg from '@/assets/images/senegal_lutte_1796087661801.jpg';
-import athletismeImg from '@/assets/images/senegal_athletisme_1796087662063.jpg';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
-import heroStadiumImg from '@/assets/images/senegal_hero_stadium_1796087661068.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
+import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { apiFetch, formatFcfa } from '@/lib/apiClient';
+import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
+import { apiFetch } from '@/lib/apiClient';
+import { invalidateSessionCache } from '@/lib/sessionCache';
 import {
-  CONSULTATION_PRICE_FCFA,
+  getUniversityDomainInfo,
   SENEGAL_CITIES,
   SENEGAL_UNIVERSITIES,
-  STUDENT_CONSULTATION_PRICE_FCFA,
+  validateStudentInstitutionEmail,
 } from '@/lib/config';
 
 interface SpecialtyOption {
@@ -35,41 +34,8 @@ interface SpecialtyOption {
   name: string;
 }
 
-type AuthView = 'welcome' | 'login' | 'register' | 'otp' | 'forgot';
-type AccountChoice = 'athlete_student' | 'athlete_standard' | 'doctor';
-
-const SPORTS_GALLERY = [
-  {
-    src: footballImg.src,
-    alt: 'Football au Sénégal',
-    label: 'Football',
-  },
-  {
-    src: basketballImg.src,
-    alt: 'Basketball sénégalais',
-    label: 'Basketball',
-  },
-  {
-    src: lutteImg.src,
-    alt: 'Lutte sénégalaise',
-    label: 'Lutte',
-  },
-  {
-    src: athletismeImg.src,
-    alt: 'Athlétisme à Dakar',
-    label: 'Athlétisme',
-  },
-  {
-    src: heroStadiumImg.src,
-    alt: 'Sport universitaire au Sénégal',
-    label: 'Campus · 5 000 F',
-  },
-  {
-    src: sportsDoctorImg.src,
-    alt: 'Médecin du sport ONMSN',
-    label: 'Médecins ONMSN',
-  },
-];
+type AuthView = 'login' | 'register' | 'otp' | 'forgot';
+type AccountChoice = 'athlete_standard' | 'athlete_student' | 'doctor';
 
 function AuthPageContent() {
   const searchParams = useSearchParams();
@@ -80,11 +46,9 @@ function AuthPageContent() {
   const initialView: AuthView =
     paramStep === 'otp'
       ? 'otp'
-      : paramTab === 'login'
-      ? 'login'
       : paramTab === 'register'
       ? 'register'
-      : 'welcome';
+      : 'login';
 
   const initialPlanStudent = searchParams.get('plan') === 'student';
 
@@ -93,7 +57,6 @@ function AuthPageContent() {
     initialPlanStudent ? 'athlete_student' : 'athlete_standard'
   );
   const [specialties, setSpecialties] = useState<SpecialtyOption[]>([]);
-  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
@@ -130,25 +93,33 @@ function AuthPageContent() {
 
   const role: 'athlete' | 'doctor' = accountChoice === 'doctor' ? 'doctor' : 'athlete';
   const isStudent = accountChoice === 'athlete_student';
+  const selectedUniInfo = getUniversityDomainInfo(studentInstitution);
 
   useEffect(() => {
     const step = searchParams.get('step');
     const tab = searchParams.get('tab');
+    const plan = searchParams.get('plan');
     if (step === 'otp') setView('otp');
-    else if (tab === 'login') setView('login');
     else if (tab === 'register') setView('register');
+    else if (tab === 'login') setView('login');
+    if (plan === 'student') setAccountChoice('athlete_student');
   }, [searchParams]);
 
   useEffect(() => {
-    Promise.all([
-      apiFetch<{ specialties: SpecialtyOption[] }>('/api/public/specialties').catch(() => ({ specialties: [] })),
-      apiFetch<{ demoMode?: boolean }>('/api/auth/session').catch(() => ({ demoMode: false })),
-    ]).then(([spRes, sessRes]) => {
-      setSpecialties(spRes.specialties || []);
-      if (spRes.specialties?.[0]?.id) setSpecialtyId(spRes.specialties[0].id);
-      setDemoMode(Boolean(sessRes?.demoMode));
-    });
-  }, []);
+    router.prefetch('/sportif');
+    router.prefetch('/sportif/onboarding');
+    router.prefetch('/medecin');
+  }, [router]);
+
+  useEffect(() => {
+    if (view !== 'register' || specialties.length > 0) return;
+    apiFetch<{ specialties: SpecialtyOption[] }>('/api/public/specialties')
+      .then((spRes) => {
+        setSpecialties(spRes.specialties || []);
+        if (spRes.specialties?.[0]?.id) setSpecialtyId(spRes.specialties[0].id);
+      })
+      .catch(() => {});
+  }, [view, specialties.length]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -161,6 +132,7 @@ function AuthPageContent() {
         method: 'POST',
         body: { identifier, password: loginPassword },
       });
+      invalidateSessionCache();
       if (!res.user.phoneVerified) {
         if (res.user.email) setOtpTargetEmail(res.user.email);
         setView('otp');
@@ -183,9 +155,21 @@ function AuthPageContent() {
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setFeedback(null);
     const effectiveEmail = (isStudent ? studentEmail : email).trim();
+
+    if (role === 'athlete' && isStudent) {
+      const domainCheck = validateStudentInstitutionEmail(effectiveEmail, studentInstitution);
+      if (!domainCheck.valid) {
+        setFeedback({
+          type: 'err',
+          msg: domainCheck.reason || 'Adresse e-mail universitaire non reconnue.',
+        });
+        return;
+      }
+    }
+
+    setLoading(true);
     try {
       const res = await apiFetch<{ sandboxOtpCode?: string; otpTargetEmail?: string }>('/api/auth/register', {
         method: 'POST',
@@ -209,6 +193,7 @@ function AuthPageContent() {
             : { specialtyId, orderNumber, facilityName }),
         },
       });
+      invalidateSessionCache();
       if (res.sandboxOtpCode) {
         setSandboxOtpHint(res.sandboxOtpCode);
       }
@@ -216,7 +201,7 @@ function AuthPageContent() {
       setView('otp');
       setFeedback({
         type: 'ok',
-        msg: 'Compte créé ! Saisissez le code OTP envoyé par e-mail pour activer votre accès.',
+        msg: 'Compte créé. Saisissez le code à 6 chiffres envoyé par e-mail.',
       });
     } catch (err) {
       setFeedback({ type: 'err', msg: err instanceof Error ? err.message : 'Erreur d’inscription.' });
@@ -234,6 +219,7 @@ function AuthPageContent() {
         method: 'POST',
         body: { code: otpCode },
       });
+      invalidateSessionCache();
       if (res.role === 'athlete') {
         router.push(res.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
       } else if (res.role === 'doctor') {
@@ -286,720 +272,672 @@ function AuthPageContent() {
         setView('login');
       }
     } catch (err) {
-      setFeedback({ type: 'err', msg: err instanceof Error ? err.message : 'Erreur réinitialisation.' });
+      setFeedback({ type: 'err', msg: err instanceof Error ? err.message : 'Erreur de réinitialisation.' });
     } finally {
       setLoading(false);
     }
   }
 
-  function fillDemoAccount(demoId: string, demoPwd: string) {
-    setView('login');
-    setIdentifier(demoId);
-    setLoginPassword(demoPwd);
-    setFeedback({ type: 'ok', msg: `Identifiants pré-remplis (${demoId}).` });
-  }
-
   return (
-    <main className="min-h-screen tp-ambient flex items-center justify-center px-4 py-8">
-      {/* VUE 1 DE PAGE 3 : 1 seul bloc avec photos de sport + titre + description + 2 boutons */}
-      {view === 'welcome' && (
-        <GlassCard variant="elevated" padding="none" className="w-full max-w-xl overflow-hidden">
-          <div className="p-4 sm:p-5 bg-[var(--tp-glass-bg-subtle)] border-b border-[var(--tp-divider)]">
-            <div className="grid grid-cols-3 gap-2.5">
-              {SPORTS_GALLERY.map((item) => (
+    <main className="min-h-screen tp-ambient flex flex-col justify-center px-4 py-6 sm:py-10 overflow-x-hidden">
+      <div className="max-w-5xl w-full mx-auto space-y-5">
+        {/* Top bar connecting Screen 2 (Introduction) <-> Screen 3 (Auth) */}
+        <header className="flex items-center justify-between gap-3">
+          <Link
+            href="/presentation"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] px-2 -ml-2"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>Introduction</span>
+          </Link>
+
+          <span className="text-xs font-mono text-[var(--tp-text-muted)]">3 / 3</span>
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Desktop Brand Side Panel (hidden on compact mobile to prioritize thumb-ready auth form) */}
+          <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden rounded-[var(--tp-radius-card-lg)] border border-[var(--tp-glass-border)] shadow-[var(--tp-shadow-surface)] min-h-[540px] flex-col justify-between">
+            <img
+              src={sportsDoctorImg.src}
+              alt="Médecin du sport sénégalais en consultation"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 tp-hero-scrim" aria-hidden="true" />
+
+            <div className="relative z-10 p-6 flex items-center justify-between">
+              <BrandLockup size="md" tone="on-dark" />
+              <div className="rounded-full bg-[#041A10]/85 border border-[#FAF7F0]/20 px-3 py-1.5">
+                <OnmsnSeal tone="on-dark" />
+              </div>
+            </div>
+
+            <div className="relative z-10 p-6 space-y-4">
+              <h2 className="font-display text-2xl font-extrabold leading-tight text-[#FAF7F0]">
+                Accès sécurisé sportifs, étudiants et médecins.
+              </h2>
+              <ul className="space-y-2 text-xs text-[#DCE7DF]">
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0" strokeWidth={1.75} />
+                  <span>Vérification par code OTP envoyé par e-mail</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0" strokeWidth={1.75} />
+                  <span>Journal d’entraînement privé sans partage forcé</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0" strokeWidth={1.75} />
+                  <span>Espace étudiant vérifié via adresse universitaire</span>
+                </li>
+              </ul>
+            </div>
+          </aside>
+
+          {/* Main Auth Card */}
+          <div className="lg:col-span-7 w-full">
+            <GlassCard variant="default" padding="lg" className="w-full space-y-5">
+              {/* Mobile lockup */}
+              <div className="flex items-center justify-between gap-3 lg:hidden">
+                <BrandLockup size="sm" />
+                <OnmsnSeal label="ONMSN" />
+              </div>
+
+              {/* Segmented tab switcher between Connexion and Inscription */}
+              {(view === 'login' || view === 'register') && (
                 <div
-                  key={item.label}
-                  className="relative aspect-[16/10] overflow-hidden rounded-[var(--tp-radius-inner)] border border-[var(--tp-glass-border)]"
+                  role="tablist"
+                  aria-label="Choix connexion ou inscription"
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-[var(--tp-radius-inner)] bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)]"
                 >
-                  <img
-                    src={item.src}
-                    alt={item.alt}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover object-center"
-                  />
-                  <div className="absolute inset-0 tp-media-scrim" aria-hidden="true" />
-                  <span className="absolute bottom-1.5 left-2 right-2 text-[10px] sm:text-[11px] font-bold text-[var(--tp-text-primary)] truncate">
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between gap-2">
-              <BrandLockup size="sm" />
-              <span className="font-mono text-[11px] font-semibold text-[var(--tp-accent-cyan)]">
-                Étape 3 / 3
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight text-[var(--tp-text-primary)]">
-                Rejoignez Terrain+ Sénégal
-              </h1>
-              <p className="text-sm text-[var(--tp-text-secondary)] leading-relaxed">
-                Créez votre compte pour suivre vos entraînements gratuitement et consulter un médecin du sport ONMSN à{' '}
-                <strong className="text-[var(--tp-text-primary)] font-mono">
-                  {formatFcfa(CONSULTATION_PRICE_FCFA)}
-                </strong>{' '}
-                ou{' '}
-                <strong className="text-[var(--tp-accent-cyan)] font-mono">
-                  {formatFcfa(STUDENT_CONSULTATION_PRICE_FCFA)} en forfait étudiant
-                </strong>
-                .
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <GlassButton
-                type="button"
-                variant="primary"
-                size="lg"
-                fullWidth
-                onClick={() => {
-                  setFeedback(null);
-                  setView('register');
-                }}
-              >
-                <UserPlus className="h-4 w-4 shrink-0" />
-                <span>Créer un compte</span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </GlassButton>
-
-              <GlassButton
-                type="button"
-                variant="secondary"
-                size="lg"
-                fullWidth
-                onClick={() => {
-                  setFeedback(null);
-                  setView('login');
-                }}
-              >
-                <LogIn className="h-4 w-4 shrink-0" />
-                <span>Se connecter</span>
-              </GlassButton>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-[var(--tp-text-muted)] pt-1">
-              <Link href="/presentation" className="hover:text-[var(--tp-accent-cyan)] font-semibold">
-                ← Retour présentation
-              </Link>
-              <span>Adultes 18+ · OTP par e-mail</span>
-            </div>
-          </div>
-        </GlassCard>
-      )}
-
-      {/* VUE CONNEXION : 1 seul bloc centré */}
-      {view === 'login' && (
-        <GlassCard variant="elevated" padding="lg" className="w-full max-w-md space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setView('welcome');
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[36px] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Retour</span>
-            </button>
-            <BrandLockup size="sm" />
-          </div>
-
-          <div>
-            <h1 className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)]">
-              Se connecter
-            </h1>
-            <p className="text-sm text-[var(--tp-text-secondary)] mt-1">
-              Saisissez votre e-mail (ou téléphone) et votre mot de passe.
-            </p>
-          </div>
-
-          {feedback && (
-            <div
-              className={`rounded-[var(--tp-radius-inner)] p-3 text-sm font-medium ${
-                feedback.type === 'ok' ? 'tp-badge-success' : 'tp-badge-danger'
-              }`}
-            >
-              {feedback.msg}
-            </div>
-          )}
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
-                E-mail ou téléphone (+221...) *
-              </label>
-              <input
-                type="text"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="nom@exemple.sn ou +221771111111"
-                className="w-full px-4 py-3 text-sm min-h-[46px]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
-                Mot de passe *
-              </label>
-              <input
-                type="password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full px-4 py-3 text-sm min-h-[46px]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedback(null);
-                  setView('forgot');
-                }}
-                className="text-[var(--tp-accent-cyan)] hover:underline font-semibold cursor-pointer min-h-[36px]"
-              >
-                Mot de passe oublié ?
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedback(null);
-                  setView('register');
-                }}
-                className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] font-semibold cursor-pointer min-h-[36px]"
-              >
-                Créer un compte →
-              </button>
-            </div>
-
-            <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
-              {loading ? 'Connexion en cours...' : 'Se connecter'}
-            </GlassButton>
-          </form>
-
-          {demoMode && (
-            <div className="pt-3 border-t border-[var(--tp-divider)] space-y-2">
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--tp-accent-cyan)]">
-                Comptes démo (sandbox)
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('etudiant@terrainplus.sn', 'Demo1234!')}
-                  className="min-h-[38px] px-2.5 py-1.5 tp-glass-subtle hover:bg-[var(--tp-glass-bg-hover)] text-left text-[11px] cursor-pointer"
-                >
-                  <strong className="block text-[var(--tp-accent-cyan)]">Étudiant (5 000 F)</strong>
-                  <span className="text-[var(--tp-text-muted)] font-mono">UIDT Thiès</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('sportif@terrainplus.sn', 'Demo1234!')}
-                  className="min-h-[38px] px-2.5 py-1.5 tp-glass-subtle hover:bg-[var(--tp-glass-bg-hover)] text-left text-[11px] cursor-pointer"
-                >
-                  <strong className="block text-[var(--tp-text-primary)]">Sportif (10 000 F)</strong>
-                  <span className="text-[var(--tp-text-muted)] font-mono">Dakar</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('medecin@terrainplus.sn', 'Demo1234!')}
-                  className="min-h-[38px] px-2.5 py-1.5 tp-glass-subtle hover:bg-[var(--tp-glass-bg-hover)] text-left text-[11px] cursor-pointer"
-                >
-                  <strong className="block text-[var(--tp-text-primary)]">Médecin ONMSN</strong>
-                  <span className="text-[var(--tp-text-muted)] font-mono">Vérifié</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('admin@terrainplus.sn', 'Admin1234!')}
-                  className="min-h-[38px] px-2.5 py-1.5 tp-glass-subtle hover:bg-[var(--tp-glass-bg-hover)] text-left text-[11px] cursor-pointer"
-                >
-                  <strong className="block text-[var(--tp-text-primary)]">Administration</strong>
-                  <span className="text-[var(--tp-text-muted)] font-mono">Admin</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </GlassCard>
-      )}
-
-      {/* VUE CRÉATION DE COMPTE : 1 seul bloc centré */}
-      {view === 'register' && (
-        <GlassCard variant="elevated" padding="lg" className="w-full max-w-2xl space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setView('welcome');
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[36px] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Retour</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFeedback(null);
-                setView('login');
-              }}
-              className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline cursor-pointer min-h-[36px]"
-            >
-              Déjà inscrit ? Se connecter
-            </button>
-          </div>
-
-          <div>
-            <h1 className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)]">
-              Créer un compte Terrain+
-            </h1>
-            <p className="text-sm text-[var(--tp-text-secondary)] mt-1">
-              Renseignez vos informations et votre profil ; un code OTP vous sera envoyé par e-mail.
-            </p>
-          </div>
-
-          {feedback && (
-            <div
-              className={`rounded-[var(--tp-radius-inner)] p-3 text-sm font-medium ${
-                feedback.type === 'ok' ? 'tp-badge-success' : 'tp-badge-danger'
-              }`}
-            >
-              {feedback.msg}
-            </div>
-          )}
-
-          <form onSubmit={handleRegister} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAccountChoice('athlete_student')}
-                className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
-                  accountChoice === 'athlete_student'
-                    ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
-                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-                }`}
-              >
-                <GraduationCap className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
-                <span>Étudiant · 5 000 F</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAccountChoice('athlete_standard')}
-                className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
-                  accountChoice === 'athlete_standard'
-                    ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
-                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-                }`}
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>Sportif · 10 000 F</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAccountChoice('doctor')}
-                className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
-                  accountChoice === 'doctor'
-                    ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
-                    : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Médecin ONMSN</span>
-              </button>
-            </div>
-
-            {isStudent && (
-              <div className="tp-glass-subtle p-3.5 space-y-3 border-[var(--tp-glass-border-active)]">
-                <p className="text-xs font-bold text-[var(--tp-accent-cyan)] inline-flex items-center gap-1.5">
-                  <GraduationCap className="w-4 h-4" /> Forfait Étudiant (-50 % · 5 000 FCFA TTC)
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                      Établissement / Université *
-                    </label>
-                    <select
-                      required={isStudent}
-                      value={studentInstitution}
-                      onChange={(e) => setStudentInstitution(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                    >
-                      {SENEGAL_UNIVERSITIES.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                      Email étudiant (OTP par e-mail) *
-                    </label>
-                    <input
-                      type="email"
-                      required={isStudent}
-                      value={studentEmail}
-                      onChange={(e) => setStudentEmail(e.target.value)}
-                      placeholder="prenom.nom@univ-thies.sn"
-                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Prénom *</label>
-                <input
-                  required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="Ex. Moussa"
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Nom *</label>
-                <input
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="Ex. Diop"
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                  Téléphone Sénégal *
-                </label>
-                <input
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+221771234567"
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                  Date de naissance (18+ obligatoire) *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                  Quartier / Adresse *
-                </label>
-                <input
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Ex. Fann Résidence, Grand-Yoff..."
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">Ville *</label>
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                >
-                  {SENEGAL_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className={`grid grid-cols-1 ${isStudent ? '' : 'sm:grid-cols-2'} gap-3`}>
-              {!isStudent && (
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                    E-mail (OTP par e-mail) *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nom@exemple.sn"
-                    className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                  />
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={view === 'login'}
+                    onClick={() => {
+                      setFeedback(null);
+                      setView('login');
+                    }}
+                    className={`min-h-[44px] px-3 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                      view === 'login'
+                        ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                        : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                    }`}
+                  >
+                    <LogIn className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>Connexion</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={view === 'register'}
+                    onClick={() => {
+                      setFeedback(null);
+                      setView('register');
+                    }}
+                    className={`min-h-[44px] px-3 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                      view === 'register'
+                        ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                        : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                    }`}
+                  >
+                    <UserPlus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>Inscription</span>
+                  </button>
                 </div>
               )}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                  Mot de passe (8 caractères min.) *
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                />
-              </div>
-            </div>
 
-            {role === 'doctor' && (
-              <div className="tp-glass-subtle p-3.5 space-y-3">
-                <p className="text-xs font-bold text-[var(--tp-accent-cyan)]">
-                  Informations professionnelles (ONMSN)
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                      Spécialité principale *
-                    </label>
-                    <select
-                      value={specialtyId}
-                      onChange={(e) => setSpecialtyId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                    >
-                      {specialties.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
+              <AnimatePresence mode="wait" initial={false}>
+                {view === 'login' && (
+                  <motion.div
+                    key="login"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <h1 className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)]">
+                        Se connecter
+                      </h1>
+                      <p className="text-sm text-[var(--tp-text-secondary)] mt-1">
+                        Entrez votre e-mail ou téléphone et votre mot de passe.
+                      </p>
+                    </div>
+
+                    {feedback &&
+                      (feedback.type === 'ok' ? (
+                        <SuccessBanner message={feedback.msg} />
+                      ) : (
+                        <ErrorBanner message={feedback.msg} />
                       ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                      N° Ordre des Médecins
-                    </label>
-                    <input
-                      value={orderNumber}
-                      onChange={(e) => setOrderNumber(e.target.value)}
-                      placeholder="ONMSN-..."
-                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                      Clinique / Structure
-                    </label>
-                    <input
-                      value={facilityName}
-                      onChange={(e) => setFacilityName(e.target.value)}
-                      placeholder="Centre médico-sportif..."
-                      className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
 
-            <label className="flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)] cursor-pointer min-h-[44px]">
-              <input
-                type="checkbox"
-                checked={acceptTerms}
-                onChange={(e) => setAcceptTerms(e.target.checked)}
-                className="mt-1 h-4 w-4 shrink-0"
-              />
-              <span>
-                Je certifie avoir 18 ans ou plus et j’accepte les conditions d’utilisation de Terrain+ Sénégal.
-              </span>
-            </label>
+                    <form onSubmit={handleLogin} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                          E-mail ou téléphone (+221...) *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={identifier}
+                          onChange={(e) => setIdentifier(e.target.value)}
+                          placeholder="nom@exemple.sn ou +221771111111"
+                          className="w-full px-4 py-3 text-sm min-h-[46px]"
+                        />
+                      </div>
 
-            <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
-              {loading ? 'Création et envoi du code...' : 'Créer mon compte & recevoir le code par e-mail'}
-            </GlassButton>
-          </form>
-        </GlassCard>
-      )}
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                          Mot de passe *
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          className="w-full px-4 py-3 text-sm min-h-[46px]"
+                        />
+                      </div>
 
-      {/* VUE OTP E-MAIL */}
-      {view === 'otp' && (
-        <GlassCard variant="elevated" padding="lg" className="w-full max-w-md space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setView('welcome');
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[36px] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Retour</span>
-            </button>
-            <BrandLockup size="sm" />
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFeedback(null);
+                            setView('forgot');
+                          }}
+                          className="text-[var(--tp-accent-cyan)] hover:underline font-semibold cursor-pointer min-h-[44px]"
+                        >
+                          Mot de passe oublié ?
+                        </button>
+                      </div>
+
+                      <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
+                        {loading ? 'Connexion en cours...' : 'Se connecter'}
+                      </GlassButton>
+                    </form>
+                  </motion.div>
+                )}
+
+                {view === 'register' && (
+                  <motion.div
+                    key="register"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <h1 className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)]">
+                        Créer un compte
+                      </h1>
+                      <p className="text-sm text-[var(--tp-text-secondary)]">
+                        Choisissez votre profil puis confirmez votre adresse e-mail par code OTP.
+                      </p>
+                    </div>
+
+                    {feedback &&
+                      (feedback.type === 'ok' ? (
+                        <SuccessBanner message={feedback.msg} />
+                      ) : (
+                        <ErrorBanner message={feedback.msg} />
+                      ))}
+
+                    <form onSubmit={handleRegister} className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setAccountChoice('athlete_standard')}
+                          className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            accountChoice === 'athlete_standard'
+                              ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
+                              : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                          }`}
+                        >
+                          <UserPlus className="w-4 h-4" strokeWidth={1.75} />
+                          <span>Sportif</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setAccountChoice('athlete_student')}
+                          className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            accountChoice === 'athlete_student'
+                              ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
+                              : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                          }`}
+                        >
+                          <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
+                          <span>Étudiant (Mail univ.)</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setAccountChoice('doctor')}
+                          className={`min-h-[52px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            accountChoice === 'doctor'
+                              ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
+                              : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                          }`}
+                        >
+                          <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
+                          <span>Médecin ONMSN</span>
+                        </button>
+                      </div>
+
+                      {isStudent && (
+                        <div className="tp-glass-subtle p-4 space-y-3 border-[var(--tp-glass-border-active)]">
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-[var(--tp-accent-cyan)] inline-flex items-center gap-1.5">
+                              <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
+                              <span>Inscription Étudiant · Adresse universitaire requise</span>
+                            </p>
+                            <p className="text-xs text-[var(--tp-text-secondary)]">
+                              Utilisez votre adresse officielle d’université (ex. UCAD :{' '}
+                              <span className="font-mono text-[var(--tp-text-primary)]">@univ-ucad.sn</span>, UIDT :{' '}
+                              <span className="font-mono text-[var(--tp-text-primary)]">@univ-thies.sn</span>).
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                                Université / Établissement *
+                              </label>
+                              <select
+                                required={isStudent}
+                                value={studentInstitution}
+                                onChange={(e) => setStudentInstitution(e.target.value)}
+                                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                              >
+                                {SENEGAL_UNIVERSITIES.map((u) => (
+                                  <option key={u} value={u}>
+                                    {u}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                                E-mail universitaire (OTP) *
+                              </label>
+                              <input
+                                type="email"
+                                required={isStudent}
+                                value={studentEmail}
+                                onChange={(e) => setStudentEmail(e.target.value)}
+                                placeholder={selectedUniInfo?.example || 'prenom.nom@univ-ucad.sn'}
+                                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                              />
+                              {selectedUniInfo && (
+                                <p className="text-[11px] text-[var(--tp-text-muted)] mt-1 font-mono">
+                                  Domaine attendu : {selectedUniInfo.domains.map((d) => `@${d}`).join(' / ')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Prénom *
+                          </label>
+                          <input
+                            required
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            placeholder="Ex. Moussa"
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Nom *
+                          </label>
+                          <input
+                            required
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            placeholder="Ex. Diop"
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Téléphone Sénégal *
+                          </label>
+                          <input
+                            required
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+221771234567"
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Date de naissance (18+ obligatoire) *
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            value={birthDate}
+                            onChange={(e) => setBirthDate(e.target.value)}
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Quartier / Adresse *
+                          </label>
+                          <input
+                            required
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="Ex. Fann Résidence, Grand-Yoff"
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Ville *
+                          </label>
+                          <select
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          >
+                            {SENEGAL_CITIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className={`grid grid-cols-1 ${isStudent ? '' : 'sm:grid-cols-2'} gap-3`}>
+                        {!isStudent && (
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                              E-mail (OTP par e-mail) *
+                            </label>
+                            <input
+                              type="email"
+                              required
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder="nom@exemple.sn"
+                              className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Mot de passe (8 caractères min.) *
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            minLength={8}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
+                      </div>
+
+                      {role === 'doctor' && (
+                        <div className="tp-glass-subtle p-4 space-y-3">
+                          <p className="text-xs font-bold text-[var(--tp-accent-cyan)]">
+                            Informations professionnelles (ONMSN)
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                                Spécialité principale *
+                              </label>
+                              <select
+                                value={specialtyId}
+                                onChange={(e) => setSpecialtyId(e.target.value)}
+                                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                              >
+                                {specialties.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                                N° Ordre des Médecins
+                              </label>
+                              <input
+                                value={orderNumber}
+                                onChange={(e) => setOrderNumber(e.target.value)}
+                                placeholder="ONMSN-..."
+                                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                                Clinique / Structure
+                              </label>
+                              <input
+                                value={facilityName}
+                                onChange={(e) => setFacilityName(e.target.value)}
+                                placeholder="Centre médico-sportif"
+                                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <label className="flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)] cursor-pointer min-h-[44px]">
+                        <input
+                          type="checkbox"
+                          checked={acceptTerms}
+                          onChange={(e) => setAcceptTerms(e.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0"
+                        />
+                        <span>
+                          Je certifie avoir 18 ans ou plus et j’accepte les conditions d’utilisation de Terrain+ Sénégal.
+                        </span>
+                      </label>
+
+                      <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
+                        {loading ? 'Création et envoi du code...' : 'Créer mon compte et recevoir le code'}
+                      </GlassButton>
+                    </form>
+                  </motion.div>
+                )}
+
+                {view === 'otp' && (
+                  <motion.div
+                    key="otp"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setView('login');
+                        setFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                      <span>Retour à la connexion</span>
+                    </button>
+
+                    <div className="flex items-center gap-2.5 text-[var(--tp-text-primary)] font-display font-bold text-lg">
+                      <MailCheck className="w-5 h-5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                      <span>Vérification par e-mail</span>
+                    </div>
+
+                    {feedback &&
+                      (feedback.type === 'ok' ? (
+                        <SuccessBanner message={feedback.msg} />
+                      ) : (
+                        <ErrorBanner message={feedback.msg} />
+                      ))}
+
+                    {sandboxOtpHint && (
+                      <div className="tp-badge-warning p-3 text-sm">
+                        <strong>Code OTP de test :</strong>{' '}
+                        <span className="font-mono font-bold text-base tracking-widest tabular-nums">
+                          {sandboxOtpHint}
+                        </span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleVerifyOtp} className="space-y-4">
+                      <p className="text-sm text-[var(--tp-text-secondary)]">
+                        Saisissez le code à 6 chiffres envoyé par e-mail
+                        {otpTargetEmail ? (
+                          <>
+                            {' '}
+                            à <strong className="text-[var(--tp-text-primary)]">{otpTargetEmail}</strong>
+                          </>
+                        ) : null}{' '}
+                        pour activer votre accès.
+                      </p>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                        placeholder="000000"
+                        className="w-full text-center font-mono tabular-nums text-2xl tracking-[0.28em] sm:tracking-[0.5em] py-3.5"
+                      />
+                      <GlassButton
+                        type="submit"
+                        disabled={loading || otpCode.length !== 6}
+                        fullWidth
+                        size="lg"
+                        variant="primary"
+                      >
+                        Valider le code OTP
+                      </GlassButton>
+                      <GlassButton type="button" onClick={handleResendOtp} fullWidth variant="ghost" size="sm">
+                        Renvoyer un code par e-mail
+                      </GlassButton>
+                    </form>
+                  </motion.div>
+                )}
+
+                {view === 'forgot' && (
+                  <motion.div
+                    key="forgot"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                    className="space-y-4"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setView('login');
+                        setFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] cursor-pointer"
+                    >
+                      <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                      <span>Retour à la connexion</span>
+                    </button>
+
+                    <div className="flex items-center gap-2.5 text-[var(--tp-text-primary)] font-display font-bold text-lg">
+                      <KeyRound className="w-5 h-5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+                      <span>Réinitialisation du mot de passe</span>
+                    </div>
+
+                    {feedback &&
+                      (feedback.type === 'ok' ? (
+                        <SuccessBanner message={feedback.msg} />
+                      ) : (
+                        <ErrorBanner message={feedback.msg} />
+                      ))}
+
+                    {sandboxOtpHint && (
+                      <div className="tp-badge-warning p-3 text-sm">
+                        <strong>Code OTP de test :</strong>{' '}
+                        <span className="font-mono font-bold text-base tracking-widest tabular-nums">
+                          {sandboxOtpHint}
+                        </span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleForgot} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                          Adresse e-mail *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          placeholder="nom@exemple.sn"
+                          className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                        />
+                      </div>
+                      {resetRequested && (
+                        <>
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                              Code OTP reçu par e-mail *
+                            </label>
+                            <input
+                              required
+                              maxLength={6}
+                              value={resetCode}
+                              onChange={(e) => setResetCode(e.target.value)}
+                              className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                              Nouveau mot de passe (8 car. min.) *
+                            </label>
+                            <input
+                              type="password"
+                              required
+                              minLength={8}
+                              value={resetPassword}
+                              onChange={(e) => setResetPassword(e.target.value)}
+                              className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                            />
+                          </div>
+                        </>
+                      )}
+                      <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
+                        {resetRequested ? 'Enregistrer le mot de passe' : 'Recevoir le code OTP'}
+                      </GlassButton>
+                    </form>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </GlassCard>
           </div>
-
-          <div className="flex items-center gap-2.5 text-[var(--tp-text-primary)] font-display font-bold text-lg">
-            <MailCheck className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
-            <span>Vérification par e-mail obligatoire</span>
-          </div>
-
-          {feedback && (
-            <div
-              className={`rounded-[var(--tp-radius-inner)] p-3 text-sm font-medium ${
-                feedback.type === 'ok' ? 'tp-badge-success' : 'tp-badge-danger'
-              }`}
-            >
-              {feedback.msg}
-            </div>
-          )}
-
-          {sandboxOtpHint && (
-            <div className="tp-badge-warning rounded-[var(--tp-radius-inner)] p-3 text-sm">
-              <strong>Code OTP E-mail Sandbox :</strong>{' '}
-              <span className="font-mono font-bold text-base tracking-widest tabular-nums">{sandboxOtpHint}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <p className="text-sm text-[var(--tp-text-secondary)]">
-              Saisissez le code à 6 chiffres envoyé par e-mail
-              {otpTargetEmail ? (
-                <>
-                  {' '}
-                  à <strong className="text-[var(--tp-text-primary)]">{otpTargetEmail}</strong>
-                </>
-              ) : null}{' '}
-              pour activer votre accès.
-            </p>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-              className="w-full text-center font-mono tabular-nums text-2xl tracking-[0.5em] py-3.5"
-            />
-            <GlassButton
-              type="submit"
-              disabled={loading || otpCode.length !== 6}
-              fullWidth
-              size="lg"
-              variant="primary"
-            >
-              Valider le code OTP
-            </GlassButton>
-            <GlassButton type="button" onClick={handleResendOtp} fullWidth variant="ghost" size="sm">
-              Renvoyer un code par e-mail
-            </GlassButton>
-          </form>
-        </GlassCard>
-      )}
-
-      {/* VUE MOT DE PASSE OUBLIÉ */}
-      {view === 'forgot' && (
-        <GlassCard variant="elevated" padding="lg" className="w-full max-w-md space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setView('login');
-                setFeedback(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[36px] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Retour</span>
-            </button>
-            <BrandLockup size="sm" />
-          </div>
-
-          <div className="flex items-center gap-2.5 text-[var(--tp-text-primary)] font-display font-bold text-lg">
-            <KeyRound className="w-5 h-5 text-[var(--tp-accent-cyan)]" />
-            <span>Réinitialisation par OTP e-mail</span>
-          </div>
-
-          {feedback && (
-            <div
-              className={`rounded-[var(--tp-radius-inner)] p-3 text-sm font-medium ${
-                feedback.type === 'ok' ? 'tp-badge-success' : 'tp-badge-danger'
-              }`}
-            >
-              {feedback.msg}
-            </div>
-          )}
-
-          {sandboxOtpHint && (
-            <div className="tp-badge-warning rounded-[var(--tp-radius-inner)] p-3 text-sm">
-              <strong>Code OTP E-mail Sandbox :</strong>{' '}
-              <span className="font-mono font-bold text-base tracking-widest tabular-nums">{sandboxOtpHint}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleForgot} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                Adresse e-mail *
-              </label>
-              <input
-                type="email"
-                required
-                value={resetEmail}
-                onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="nom@exemple.sn"
-                className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-              />
-            </div>
-            {resetRequested && (
-              <>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                    Code OTP reçu par e-mail *
-                  </label>
-                  <input
-                    required
-                    maxLength={6}
-                    value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                    Nouveau mot de passe (8 car. min.) *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={resetPassword}
-                    onChange={(e) => setResetPassword(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                  />
-                </div>
-              </>
-            )}
-            <GlassButton type="submit" disabled={loading} fullWidth size="lg" variant="primary">
-              {resetRequested ? 'Confirmer le nouveau mot de passe' : 'Recevoir le code OTP par e-mail'}
-            </GlassButton>
-          </form>
-        </GlassCard>
-      )}
+        </div>
+      </div>
     </main>
   );
 }
@@ -1009,7 +947,9 @@ export default function AuthPage() {
     <Suspense
       fallback={
         <main className="min-h-screen tp-ambient flex items-center justify-center px-4">
-          <div className="text-sm text-[var(--tp-text-secondary)]">Chargement...</div>
+          <div className="w-full max-w-md">
+            <SkeletonCard rows={4} />
+          </div>
         </main>
       }
     >

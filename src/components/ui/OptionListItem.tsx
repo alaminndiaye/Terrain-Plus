@@ -11,6 +11,7 @@ interface OptionListItemProps {
   selected?: boolean;
   onClick?: () => void;
   showChevron?: boolean;
+  pill?: boolean;
 }
 
 export function OptionListItem({
@@ -21,23 +22,26 @@ export function OptionListItem({
   selected = false,
   onClick,
   showChevron = true,
+  pill = false,
 }: OptionListItemProps) {
+  const radiusClass = pill ? 'rounded-full px-4 py-3' : 'rounded-[22px] p-4';
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`w-full min-h-[60px] text-left p-4 flex items-center gap-3.5 cursor-pointer transition-all ${
+      className={`w-full min-h-[60px] text-left ${radiusClass} border flex items-center gap-3.5 cursor-pointer transition-colors duration-150 ${
         selected
-          ? 'tp-glass-elevated border-[var(--tp-glass-border-active)]'
-          : 'tp-glass tp-glass-interactive'
+          ? 'bg-[var(--tp-surface-elevated)] border-[var(--tp-accent-gold)] shadow-[var(--tp-shadow-cta)]'
+          : 'bg-[var(--tp-surface-base)] border-[var(--tp-glass-border)] hover:bg-[var(--tp-surface-hover)] hover:border-[var(--tp-glass-border-active)]'
       }`}
     >
       <span
-        className={`h-11 w-11 shrink-0 rounded-full flex items-center justify-center transition-colors ${
+        className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center transition-colors ${
           selected
-            ? 'bg-[var(--tp-accent-cyan)] text-[var(--tp-accent-cyan-ink)]'
-            : 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border)]'
+            ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)]'
+            : 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)]'
         }`}
       >
         {icon}
@@ -62,11 +66,15 @@ export function OptionListItem({
       <span
         className={`h-8 w-8 shrink-0 rounded-full flex items-center justify-center transition-colors ${
           selected
-            ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)]'
-            : 'bg-[var(--tp-glass-bg-subtle)] text-[var(--tp-text-secondary)]'
+            ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)]'
+            : 'bg-[var(--tp-surface-subtle)] text-[var(--tp-text-secondary)]'
         }`}
       >
-        {selected ? <Check className="h-4 w-4" /> : showChevron ? <ChevronRight className="h-4 w-4" /> : null}
+        {selected ? (
+          <Check className="h-4 w-4" strokeWidth={2.25} />
+        ) : showChevron ? (
+          <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+        ) : null}
       </span>
     </button>
   );

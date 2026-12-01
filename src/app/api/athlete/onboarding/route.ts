@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { validateStudentInstitutionEmail } from '@/lib/config';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
@@ -75,15 +76,29 @@ export async function POST(req: Request) {
       throw new AppError(
         400,
         'STUDENT_INSTITUTION_REQUIRED',
-        'Précisez votre université ou établissement pour bénéficier du forfait étudiant (5 000 FCFA).'
+        'Précisez votre université ou établissement supérieur.'
       );
     }
-    if (effectiveIsStudent && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveStudentEmail)) {
-      throw new AppError(
-        400,
-        'STUDENT_EMAIL_REQUIRED',
-        'Une adresse e-mail étudiante valide est obligatoire pour activer le forfait étudiant (5 000 FCFA).'
-      );
+    if (effectiveIsStudent) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(effectiveStudentEmail)) {
+        throw new AppError(
+          400,
+          'STUDENT_EMAIL_REQUIRED',
+          'Une adresse e-mail étudiante valide est obligatoire (ex. @univ-ucad.sn, @univ-thies.sn).'
+        );
+      }
+      const isSeededDemoStudent =
+        Boolean(existing?.is_student) && effectiveStudentEmail === String(existing?.student_card_number || '').trim().toLowerCase();
+      if (!isSeededDemoStudent) {
+        const domainCheck = validateStudentInstitutionEmail(effectiveStudentEmail, effectiveInstitution);
+        if (!domainCheck.valid) {
+          throw new AppError(
+            400,
+            'INVALID_STUDENT_EMAIL_DOMAIN',
+            domainCheck.reason || 'Adresse e-mail universitaire non reconnue.'
+          );
+        }
+      }
     }
 
     await admin.from('athlete_profiles').upsert({

@@ -1,10 +1,12 @@
-import { getAuthContext } from '@/lib/auth/session';
+import { requireVerifiedPhoneAuth } from '@/lib/auth/session';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export async function GET(req: Request) {
   try {
+    const auth = await requireVerifiedPhoneAuth();
+
     const url = new URL(req.url);
     const q = (url.searchParams.get('q') || '').trim().toLowerCase();
     const specialtyFilter = (url.searchParams.get('specialty') || '').trim().toLowerCase();
@@ -16,18 +18,13 @@ export async function GET(req: Request) {
     const nowIso = new Date().toISOString();
 
     let isStudentViewer = false;
-    try {
-      const auth = await getAuthContext();
-      if (auth?.user.role === 'athlete') {
-        const { data: ap } = await admin
-          .from('athlete_profiles')
-          .select('is_student')
-          .eq('user_id', auth.user.id)
-          .maybeSingle();
-        isStudentViewer = Boolean(ap?.is_student);
-      }
-    } catch {
-      isStudentViewer = false;
+    if (auth.user.role === 'athlete') {
+      const { data: ap } = await admin
+        .from('athlete_profiles')
+        .select('is_student')
+        .eq('user_id', auth.user.id)
+        .maybeSingle();
+      isStudentViewer = Boolean(ap?.is_student);
     }
 
     const viewerPricing = getConsultationBreakdown(isStudentViewer);
@@ -115,7 +112,7 @@ export async function GET(req: Request) {
         supportsVideo: Boolean(row.supports_video),
         supportsPhysical: Boolean(row.supports_physical),
         consultationFeeFcfa: 10000,
-        studentConsultationFeeFcfa: 5000,
+        ...(isStudentViewer ? { studentConsultationFeeFcfa: 5000 } : {}),
         applicableFeeFcfa: viewerPricing.grossAmountFcfa,
         verifiedBadge: 'Médecin vérifié',
         availableSlotsCount: docSlots.length,
@@ -126,10 +123,9 @@ export async function GET(req: Request) {
     }
 
     return jsonOk({
-      pricing: viewerPricing,
       isStudentViewer,
       disclaimer:
-        'Les profils présentés sont des médecins vérifiés ONMSN. Forfait étudiant à 5 000 FCFA TTC (-50 %) et tarif standard à 10 000 FCFA TTC.',
+        'Les profils présentés sont des médecins vérifiés ONMSN. Ouvrez un profil pour consulter sa présentation, ses disponibilités et le tarif applicable.',
       doctors,
     });
   } catch (err) {

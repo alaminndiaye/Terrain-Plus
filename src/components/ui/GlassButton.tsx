@@ -6,16 +6,16 @@ export type GlassButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
   primary: 'tp-btn-primary font-bold',
-  secondary: 'tp-btn-secondary font-semibold',
+  secondary: 'tp-btn-secondary font-bold',
   ghost: 'tp-btn-ghost font-semibold',
   danger:
-    'rounded-[var(--tp-radius-pill)] bg-[var(--tp-status-danger-solid)] hover:bg-[var(--tp-status-danger-solid-hover)] text-[var(--tp-text-primary)] font-semibold transition-all duration-200',
+    'rounded-[var(--tp-radius-pill)] bg-[var(--tp-status-danger-solid)] hover:bg-[var(--tp-status-danger-solid-hover)] text-[#FAF7F0] font-semibold transition-colors duration-150',
 };
 
 const SIZE_CLASSES: Record<GlassButtonSize, string> = {
-  sm: 'min-h-[44px] px-4 py-2 text-xs',
-  md: 'min-h-[44px] px-5 py-2.5 text-sm',
-  lg: 'min-h-[48px] px-6 py-3 text-sm sm:text-base',
+  sm: 'min-h-[44px] px-3.5 sm:px-4 py-2 text-xs',
+  md: 'min-h-[44px] px-4 sm:px-5 py-2.5 text-sm',
+  lg: 'min-h-[48px] px-5 sm:px-6 py-3 text-sm sm:text-base',
 };
 
 interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -36,7 +36,7 @@ export function GlassButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${
+      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
       {...rest}
@@ -66,7 +66,7 @@ export function GlassLinkButton({
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap ${
+      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
     >

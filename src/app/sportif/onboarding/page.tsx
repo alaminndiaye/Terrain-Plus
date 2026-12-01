@@ -4,11 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Activity, ArrowLeft, ArrowRight, GraduationCap, HeartPulse, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { TouchlineMarker } from '@/components/ui/BrandSignatures';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { OptionListItem } from '@/components/ui/OptionListItem';
+import { ErrorBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
 import { SENEGAL_UNIVERSITIES, SUPPORTED_SPORTS } from '@/lib/config';
+import { getCachedSession, invalidateSessionCache } from '@/lib/sessionCache';
 import type { MedicalGoal } from '@/lib/types';
 
 const GOAL_OPTIONS: Array<{
@@ -21,25 +24,25 @@ const GOAL_OPTIONS: Array<{
     value: 'regular_followup',
     label: 'Suivi médical sportif régulier',
     description: 'Bilan périodique et dossier longitudinal avec un médecin vérifié.',
-    icon: <Stethoscope className="h-5 w-5" />,
+    icon: <Stethoscope className="h-5 w-5" strokeWidth={1.75} />,
   },
   {
     value: 'injury_advice',
     label: 'Avis sur une douleur ou blessure actuelle',
     description: 'Échange direct, partage de médias et rendez-vous Visio ou Cabinet.',
-    icon: <HeartPulse className="h-5 w-5" />,
+    icon: <HeartPulse className="h-5 w-5" strokeWidth={1.75} />,
   },
   {
     value: 'prevention',
     label: 'Prévention et gestion de la charge',
     description: 'Journal privé, sommeil, récupération et signaux non diagnostiques.',
-    icon: <Activity className="h-5 w-5" />,
+    icon: <Activity className="h-5 w-5" strokeWidth={1.75} />,
   },
   {
     value: 'return_to_sport',
     label: 'Accompagnement de reprise après blessure',
     description: 'Parcours progressif supervisé et validé par votre médecin.',
-    icon: <Sparkles className="h-5 w-5" />,
+    icon: <Sparkles className="h-5 w-5" strokeWidth={1.75} />,
   },
 ];
 
@@ -65,7 +68,7 @@ export default function AthleteOnboardingPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch<{ user: { email?: string | null; isStudent?: boolean; studentInstitution?: string } | null }>('/api/auth/session')
+    getCachedSession()
       .then((res) => {
         if (res.user?.email) setStudentEmail(res.user.email);
         if (res.user?.isStudent) {
@@ -112,9 +115,10 @@ export default function AthleteOnboardingPage() {
           healthDataConsentAccepted: healthConsent,
         },
       });
+      invalidateSessionCache();
       router.push('/sportif');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de valider votre onboarding.');
+      setError(err instanceof Error ? err.message : 'Impossible de valider votre configuration.');
     } finally {
       setSaving(false);
     }
@@ -122,40 +126,30 @@ export default function AthleteOnboardingPage() {
 
   return (
     <AppShell requireAuthRole="athlete">
-      <div className="max-w-2xl mx-auto">
-        <GlassCard variant="elevated" padding="none" className="overflow-hidden">
-          <div className="p-6 border-b border-[var(--tp-divider)] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="tp-badge-cyan px-3.5 py-1 text-xs font-bold tabular-nums">
-                Première connexion · Étape {step} / 4
-              </span>
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                {[1, 2, 3, 4].map((s) => (
-                  <span
-                    key={s}
-                    className={`h-1.5 w-6 rounded-full transition-colors ${
-                      s <= step ? 'bg-[var(--tp-accent-cyan)]' : 'bg-[var(--tp-glass-bg)]'
-                    }`}
-                  />
-                ))}
-              </div>
+      <div className="max-w-xl mx-auto">
+        <GlassCard variant="default" padding="none" className="overflow-hidden">
+          <div className="p-6 sm:p-8 border-b border-[var(--tp-divider)] space-y-4 text-center">
+            <TouchlineMarker
+              percent={(step / 4) * 100}
+              label="Configuration du profil sportif"
+              valueLabel={`Étape ${step} / 4`}
+            />
+            <div className="space-y-1.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)]">
+                Quel est votre objectif sportif ?
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] max-w-md mx-auto">
+                Choisissez les repères adaptés à votre pratique. Vous pourrez les ajuster à tout moment.
+              </p>
             </div>
-            <h1 className="font-display text-2xl font-extrabold text-[var(--tp-text-primary)]">
-              Configurons votre profil sportif
-            </h1>
-            <p className="text-sm text-[var(--tp-text-secondary)]">
-              Ces réponses préparent votre dossier médical privé et votre espace Suivi &amp; Prévention.
-            </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-5">
-            {error && (
-              <div className="tp-badge-danger rounded-[var(--tp-radius-inner)] p-3.5 text-sm">{error}</div>
-            )}
+          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
+            {error && <ErrorBanner message={error} />}
 
             {step === 1 && (
               <div className="space-y-4">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] text-center">
                   1. Quel(s) sport(s) pratiquez-vous ?
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -167,9 +161,9 @@ export default function AthleteOnboardingPage() {
                         type="button"
                         onClick={() => toggleSport(sp.code)}
                         aria-pressed={active}
-                        className={`min-h-[48px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold text-left transition-all cursor-pointer ${
+                        className={`min-h-[48px] px-4 py-3 rounded-full text-xs font-bold text-center transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                            ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] shadow-[var(--tp-shadow-cta)]'
                             : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                         }`}
                       >
@@ -199,7 +193,7 @@ export default function AthleteOnboardingPage() {
 
             {step === 2 && (
               <div className="space-y-4">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] text-center">
                   2. Niveau, campus &amp; rythme d’entraînement
                 </h2>
                 <div>
@@ -230,47 +224,49 @@ export default function AthleteOnboardingPage() {
                       onChange={(e) => setIsStudent(e.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0"
                     />
-                    <span>
-                      <strong className="text-[var(--tp-accent-cyan)] inline-flex items-center gap-1">
-                        <GraduationCap className="h-3.5 w-3.5" /> Je suis étudiant(e) au Sénégal — activer le Forfait
-                        Étudiant (5 000 FCFA au lieu de 10 000 FCFA)
-                      </strong>
-                    </span>
-                  </label>
+                      <span>
+                        <strong className="text-[var(--tp-accent-cyan)] inline-flex items-center gap-1">
+                          <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.75} /> Je suis étudiant(e) avec un e-mail universitaire au Sénégal
+                        </strong>
+                        <span className="block text-[var(--tp-text-secondary)] mt-0.5">
+                          Ex. UCAD (@univ-ucad.sn), UIDT (@univ-thies.sn), UGB (@ugb.edu.sn).
+                        </span>
+                      </span>
+                    </label>
 
-                  {isStudent && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                          Université / École supérieure *
-                        </label>
-                        <select
-                          value={studentInstitution}
-                          onChange={(e) => setStudentInstitution(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                        >
-                          {SENEGAL_UNIVERSITIES.map((u) => (
-                            <option key={u} value={u}>
-                              {u}
-                            </option>
-                          ))}
-                        </select>
+                    {isStudent && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            Université / École supérieure *
+                          </label>
+                          <select
+                            value={studentInstitution}
+                            onChange={(e) => setStudentInstitution(e.target.value)}
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          >
+                            {SENEGAL_UNIVERSITIES.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
+                            E-mail universitaire *
+                          </label>
+                          <input
+                            type="email"
+                            required={isStudent}
+                            value={studentEmail}
+                            onChange={(e) => setStudentEmail(e.target.value)}
+                            placeholder="prenom.nom@univ-thies.sn"
+                            className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                          Email étudiant *
-                        </label>
-                        <input
-                          type="email"
-                          required={isStudent}
-                          value={studentEmail}
-                          onChange={(e) => setStudentEmail(e.target.value)}
-                          placeholder="prenom.nom@univ-thies.sn"
-                          className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
-                        />
-                      </div>
-                    </div>
-                  )}
+                    )}
                 </GlassCard>
 
                 <div>
@@ -333,7 +329,7 @@ export default function AthleteOnboardingPage() {
 
             {step === 3 && (
               <div className="space-y-4">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] text-center">
                   3. Repères médicaux &amp; antécédents
                 </h2>
                 <div>
@@ -365,11 +361,11 @@ export default function AthleteOnboardingPage() {
 
             {step === 4 && (
               <div className="space-y-4">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
-                  4. Objectif de suivi &amp; consentement
+                <h2 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)] text-center">
+                  4. Priorité de suivi &amp; consentement
                 </h2>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {GOAL_OPTIONS.map((opt) => (
                     <OptionListItem
                       key={opt.value}
@@ -405,7 +401,7 @@ export default function AthleteOnboardingPage() {
                     className="mt-0.5 h-4 w-4 shrink-0"
                   />
                   <span className="flex items-start gap-2">
-                    <ShieldCheck className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" />
+                    <ShieldCheck className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" strokeWidth={1.75} />
                     <span>
                       Je consens distinctement au traitement sécurisé de mes données de santé et sportives par Terrain+ et
                       les médecins vérifiés que je consulterai. Ces données ne sont jamais partagées automatiquement aux
@@ -416,21 +412,26 @@ export default function AthleteOnboardingPage() {
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-3 pt-4 border-t border-[var(--tp-divider)]">
-              {step > 1 ? (
-                <GlassButton type="button" variant="ghost" size="md" onClick={() => setStep((s) => s - 1)}>
-                  <ArrowLeft className="h-4 w-4" />
+            <div className="flex flex-col-reverse sm:flex-row items-center gap-3 pt-4 border-t border-[var(--tp-divider)]">
+              {step > 1 && (
+                <GlassButton
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  onClick={() => setStep((s) => s - 1)}
+                >
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
                   <span>Retour</span>
                 </GlassButton>
-              ) : (
-                <span />
               )}
 
               {step < 4 ? (
                 <GlassButton
                   type="button"
                   variant="primary"
-                  size="md"
+                  size="lg"
+                  fullWidth
                   onClick={() => {
                     if (step === 1 && sports.length === 0) {
                       setError('Sélectionnez au moins un sport.');
@@ -441,12 +442,12 @@ export default function AthleteOnboardingPage() {
                   }}
                 >
                   <span>Continuer</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </GlassButton>
               ) : (
-                <GlassButton type="submit" disabled={saving} variant="primary" size="md">
-                  <span>{saving ? 'Enregistrement...' : 'Entrer sur la plateforme'}</span>
-                  <ArrowRight className="h-4 w-4" />
+                <GlassButton type="submit" disabled={saving} variant="primary" size="lg" fullWidth>
+                  <span>{saving ? 'Enregistrement...' : 'Terminer la configuration'}</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                 </GlassButton>
               )}
             </div>

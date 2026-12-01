@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { CheckCircle2, CreditCard, GraduationCap, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CreditCard, GraduationCap, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
 import { CONSULTATION_PRICE_FCFA, STUDENT_CONSULTATION_PRICE_FCFA } from '@/lib/config';
 import type { PricingTier } from '@/lib/types';
@@ -47,26 +48,36 @@ export default function AthletePaymentPage() {
   const [channel, setChannel] = useState<'wave_sandbox' | 'orange_money_sandbox' | 'card_sandbox'>('wave_sandbox');
   const [pendingPay, setPendingPay] = useState<PaymentRecord | null>(null);
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    apiFetch<{
-      case: CasePaymentInfo;
-      payments: PaymentRecord[];
-    }>(`/api/cases/${caseId}`)
-      .then(async (res) => {
-        setCaseInfo(res.case);
-        const okPay = res.payments.find((p) => p.status === 'succeeded');
-        if (okPay) {
-          const rec = await apiFetch<{ receipt: ReceiptRecord }>(`/api/payments/${okPay.id}/receipt`);
-          setReceipt(rec.receipt);
-        } else {
-          const pend = res.payments.find((p) => p.status === 'pending');
-          if (pend) setPendingPay(pend);
-        }
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Erreur chargement paiement.'));
+  const loadPaymentInfo = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{
+        case: CasePaymentInfo;
+        payments: PaymentRecord[];
+      }>(`/api/cases/${caseId}`);
+      setCaseInfo(res.case);
+      const okPay = res.payments.find((p) => p.status === 'succeeded');
+      if (okPay) {
+        const rec = await apiFetch<{ receipt: ReceiptRecord }>(`/api/payments/${okPay.id}/receipt`);
+        setReceipt(rec.receipt);
+      } else {
+        const pend = res.payments.find((p) => p.status === 'pending');
+        if (pend) setPendingPay(pend);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors du chargement du paiement.');
+    } finally {
+      setLoading(false);
+    }
   }, [caseId]);
+
+  useEffect(() => {
+    loadPaymentInfo();
+  }, [loadPaymentInfo]);
 
   const isStudent = caseInfo?.pricingTier === 'student';
   const expectedAmount =
@@ -83,7 +94,7 @@ export default function AthletePaymentPage() {
       });
       setPendingPay(res.payment);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Échec initialisation paiement.');
+      setError(err instanceof Error ? err.message : 'Échec de l’initialisation du paiement.');
     }
   }
 
@@ -101,10 +112,10 @@ export default function AthletePaymentPage() {
         setPendingPay(null);
       } else {
         setPendingPay(null);
-        setError('Paiement échoué : la messagerie reste verrouillée.');
+        setError('Paiement refusé : la messagerie reste verrouillée.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur confirmation.');
+      setError(err instanceof Error ? err.message : 'Erreur lors de la confirmation.');
     }
   }
 
@@ -112,21 +123,21 @@ export default function AthletePaymentPage() {
     <AppShell requireAuthRole="athlete">
       <div className="max-w-xl mx-auto space-y-5">
         <PageHeader
-          eyebrow={isStudent ? 'Forfait Étudiant · -50 % · 1 consultation' : 'Tarif unique · 1 seule consultation'}
+          eyebrow={isStudent ? 'Forfait Étudiant · -50 % · 1 consultation' : 'Tarif unique · 1 consultation'}
           title={receipt ? 'Paiement confirmé' : 'Régler la consultation'}
           subtitle={caseInfo ? `${caseInfo.doctor.publicName} · Dossier ${caseInfo.reference}` : undefined}
           backHref={`/sportif/dossiers/${caseId}`}
         />
 
-        {error && (
-          <div className="tp-badge-danger rounded-[var(--tp-radius-card)] p-4 text-sm">{error}</div>
-        )}
+        {error && <ErrorBanner message={error} onRetry={loadPaymentInfo} />}
 
-        {receipt ? (
-          <GlassCard variant="elevated" padding="none" className="overflow-hidden">
+        {loading ? (
+          <SkeletonCard rows={5} />
+        ) : receipt ? (
+          <GlassCard variant="default" padding="none" className="overflow-hidden">
             <div className="p-6 border-b border-[var(--tp-divider)] space-y-2">
               <span className="tp-badge-success inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> {receipt.demoLabel}
+                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} /> {receipt.demoLabel}
               </span>
               <h2 className="font-display text-xl font-bold text-[var(--tp-text-primary)] font-mono tabular-nums">
                 {receipt.reference}
@@ -145,41 +156,42 @@ export default function AthletePaymentPage() {
                   <span className="text-[var(--tp-text-secondary)]">
                     {receipt.pricingTier === 'student' || receipt.grossAmountFcfa === STUDENT_CONSULTATION_PRICE_FCFA
                       ? 'Forfait Étudiant (-50 %)'
-                      : 'Forfait consultation unique'}
+                      : 'Consultation unique'}
                   </span>
                   <strong className="tabular-nums text-[var(--tp-accent-cyan)]">
                     {formatFcfa(receipt.grossAmountFcfa)}
                   </strong>
                 </div>
                 <div className="flex justify-between text-xs text-[var(--tp-text-muted)]">
-                  <span>Dont commission plateforme (10 %)</span>
+                  <span>Commission plateforme (10 %)</span>
                   <span className="font-mono tabular-nums">{formatFcfa(receipt.platformCommissionFcfa)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-[var(--tp-text-muted)]">
-                  <span>Part nette médecin (versée après clôture)</span>
+                  <span>Part nette médecin (après clôture)</span>
                   <span className="font-mono tabular-nums">{formatFcfa(receipt.doctorNetFcfa)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-[var(--tp-text-muted)] pt-2 border-t border-[var(--tp-divider)]">
-                  <span>Date confirmation</span>
+                  <span>Date de confirmation</span>
                   <span>{formatDateTimeFr(receipt.paidAt)}</span>
                 </div>
               </GlassCard>
 
               <GlassLinkButton href={`/sportif/dossiers/${caseId}`} variant="primary" fullWidth size="lg">
-                Ouvrir la discussion &amp; fixer le RDV →
+                <span>Ouvrir la discussion et fixer le RDV</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </GlassLinkButton>
             </div>
           </GlassCard>
         ) : (
-          <GlassCard variant="elevated" padding="none" className="overflow-hidden">
-            <div className="p-6 border-b border-[var(--tp-divider)] space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="tp-badge-cyan inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Paiement sécurisé Terrain+
+          <GlassCard variant="default" padding="none" className="overflow-hidden">
+            <div className="p-6 border-b border-[var(--tp-divider)] space-y-2.5">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[var(--tp-accent-cyan)]">
+                  <ShieldCheck className="w-4 h-4" strokeWidth={1.75} /> Paiement sécurisé Terrain+
                 </span>
                 {isStudent && (
-                  <span className="tp-badge-success inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1">
-                    <GraduationCap className="w-3.5 h-3.5" /> Forfait Étudiant · 5 000 FCFA TTC
+                  <span className="inline-flex items-center gap-1.5 text-[var(--tp-status-success-text)]">
+                    <GraduationCap className="w-4 h-4" strokeWidth={1.75} /> Forfait Étudiant · 5 000 FCFA TTC
                   </span>
                 )}
               </div>
@@ -197,8 +209,7 @@ export default function AthletePaymentPage() {
                 </div>
               </div>
               <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
-                Inclut : chat temps réel, partage d’images/vidéos/documents et rendez-vous Visio ou Cabinet avec ce
-                médecin pour cet épisode de consultation.
+                Inclut : messagerie chiffrée, partage de médias et rendez-vous Visio ou Cabinet avec ce praticien.
               </p>
             </div>
 
@@ -214,13 +225,13 @@ export default function AthletePaymentPage() {
                     type="button"
                     disabled={Boolean(pendingPay)}
                     onClick={() => setChannel(k as typeof channel)}
-                    className={`min-h-[64px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`min-h-[64px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       channel === k
-                        ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                        ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
                         : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                     }`}
                   >
-                    <CreditCard className="w-4 h-4 text-[var(--tp-accent-cyan)]" />
+                    <CreditCard className="w-4 h-4" strokeWidth={1.75} />
                     <span>{lbl}</span>
                   </button>
                 ))}
@@ -228,7 +239,7 @@ export default function AthletePaymentPage() {
 
               {!pendingPay ? (
                 <GlassButton type="button" onClick={initCheckout} variant="primary" fullWidth size="lg">
-                  Procéder au paiement ({formatFcfa(expectedAmount)})
+                  Régler {formatFcfa(expectedAmount)}
                 </GlassButton>
               ) : (
                 <GlassCard variant="subtle" padding="sm" className="space-y-3 border-[var(--tp-status-warning-border)]">
@@ -243,7 +254,7 @@ export default function AthletePaymentPage() {
                       size="sm"
                       className="flex-1"
                     >
-                      Confirmer le paiement (Webhook)
+                      Confirmer le paiement
                     </GlassButton>
                     <GlassButton
                       type="button"
@@ -251,7 +262,7 @@ export default function AthletePaymentPage() {
                       variant="danger"
                       size="sm"
                     >
-                      Simuler échec
+                      Simuler un échec
                     </GlassButton>
                   </div>
                 </GlassCard>

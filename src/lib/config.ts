@@ -26,16 +26,111 @@ export const SENEGAL_CITIES = [
   'Kolda',
 ] as const;
 
-export const SENEGAL_UNIVERSITIES = [
-  'UCAD · Université Cheikh Anta Diop (Dakar)',
-  'UIDT · Université Iba Der Thiam de Thiès',
-  'UGB · Université Gaston Berger (Saint-Louis)',
-  'UADB · Université Alioune Diop (Bambey)',
-  'UASZ · Université Assane Seck (Ziguinchor)',
-  'UN-CHK · Université Numérique Cheikh Hamidou Kane',
-  'USSEIN · Université du Sine Saloum El-Hâdj Ibrahima Niass',
-  'IAM / ISM / ESP / Autre établissement supérieur',
+export const SENEGAL_UNIVERSITY_EMAIL_DOMAINS = [
+  {
+    institution: 'UCAD · Université Cheikh Anta Diop (Dakar)',
+    code: 'UCAD',
+    domains: ['univ-ucad.sn', 'ucad.edu.sn', 'esp.sn'],
+    example: 'prenom.nom@univ-ucad.sn',
+  },
+  {
+    institution: 'UIDT · Université Iba Der Thiam de Thiès',
+    code: 'UIDT',
+    domains: ['univ-thies.sn'],
+    example: 'prenom.nom@univ-thies.sn',
+  },
+  {
+    institution: 'UGB · Université Gaston Berger (Saint-Louis)',
+    code: 'UGB',
+    domains: ['ugb.edu.sn'],
+    example: 'prenom.nom@ugb.edu.sn',
+  },
+  {
+    institution: 'UADB · Université Alioune Diop (Bambey)',
+    code: 'UADB',
+    domains: ['uadb.edu.sn'],
+    example: 'prenom.nom@uadb.edu.sn',
+  },
+  {
+    institution: 'UASZ · Université Assane Seck (Ziguinchor)',
+    code: 'UASZ',
+    domains: ['univ-zig.sn', 'zig.univ.sn'],
+    example: 'prenom.nom@univ-zig.sn',
+  },
+  {
+    institution: 'UN-CHK · Université Numérique Cheikh Hamidou Kane',
+    code: 'UN-CHK',
+    domains: ['unchk.edu.sn', 'unchk.sn', 'uvs.edu.sn'],
+    example: 'prenom.nom@unchk.edu.sn',
+  },
+  {
+    institution: 'USSEIN · Université du Sine Saloum El-Hâdj Ibrahima Niass',
+    code: 'USSEIN',
+    domains: ['ussein.sn', 'ussein.edu.sn'],
+    example: 'prenom.nom@ussein.sn',
+  },
+  {
+    institution: 'IAM / ISM / ESP / Autre établissement supérieur',
+    code: 'ÉTABLISSEMENT',
+    domains: ['esp.sn', 'groupeism.sn', 'ism.edu.sn', 'iam.sn', 'supdeco.sn', 'esmt.sn', 'dit.sn'],
+    example: 'prenom.nom@esp.sn',
+  },
 ] as const;
+
+export const SENEGAL_UNIVERSITIES = SENEGAL_UNIVERSITY_EMAIL_DOMAINS.map((u) => u.institution);
+
+export const ALLOWED_STUDENT_EMAIL_DOMAINS = Array.from(
+  new Set(SENEGAL_UNIVERSITY_EMAIL_DOMAINS.flatMap((u) => [...u.domains]))
+);
+
+export function getUniversityDomainInfo(institution: string) {
+  const normalized = institution.trim().toLowerCase();
+  return (
+    SENEGAL_UNIVERSITY_EMAIL_DOMAINS.find(
+      (u) => u.institution.toLowerCase() === normalized || normalized.includes(u.code.toLowerCase())
+    ) || null
+  );
+}
+
+export function validateStudentInstitutionEmail(
+  rawEmail: string,
+  institution?: string
+): { valid: boolean; reason?: string } {
+  const email = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      valid: false,
+      reason: 'Veuillez saisir une adresse e-mail universitaire valide (ex. @univ-ucad.sn ou @univ-thies.sn).',
+    };
+  }
+  const domain = email.slice(email.lastIndexOf('@') + 1);
+  const instInfo = institution ? getUniversityDomainInfo(institution) : null;
+
+  if (instInfo && instInfo.code !== 'ÉTABLISSEMENT') {
+    const matchesInst = instInfo.domains.some((d) => domain === d || domain.endsWith(`.${d}`));
+    if (!matchesInst) {
+      return {
+        valid: false,
+        reason: `Pour ${instInfo.code}, utilisez une adresse étudiante ${instInfo.domains
+          .map((d) => `@${d}`)
+          .join(' ou ')}.`,
+      };
+    }
+    return { valid: true };
+  }
+
+  const matchesKnown =
+    ALLOWED_STUDENT_EMAIL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`)) ||
+    domain.endsWith('.edu.sn');
+  if (!matchesKnown) {
+    return {
+      valid: false,
+      reason:
+        'Adresse non reconnue comme e-mail étudiant sénégalais (ex. UCAD : @univ-ucad.sn, UIDT : @univ-thies.sn, UGB : @ugb.edu.sn).',
+    };
+  }
+  return { valid: true };
+}
 
 export const SUPPORTED_SPORTS = [
   { code: 'football', label: 'Football & Navétanes' },

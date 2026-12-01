@@ -397,7 +397,7 @@ function createSeededDatabase(): MockDatabase {
       weekly_frequency: '5 séances / semaine (sport universitaire)',
       is_student: true,
       student_institution: 'UIDT · Université Iba Der Thiam de Thiès',
-      student_card_number: 'UIDT-2025-0419',
+      student_card_number: 'amina.ndiaye@univ-thies.sn',
       height_cm: 174,
       weight_kg: 64.0,
       dominant_side: 'droite',

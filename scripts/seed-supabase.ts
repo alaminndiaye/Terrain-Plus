@@ -314,7 +314,7 @@ async function runSeed() {
       followup_frequency: 'monthly',
       is_student: true,
       student_institution: 'UIDT · Université Iba Der Thiam de Thiès',
-      student_card_number: 'etudiant@terrainplus.sn',
+      student_card_number: 'amina.ndiaye@univ-thies.sn',
       prior_injuries_enc: encryptText('Aucune blessure majeure.', config.encryptionKeyBuffer),
     },
   ]);

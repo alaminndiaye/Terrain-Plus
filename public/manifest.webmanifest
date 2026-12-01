@@ -1,13 +1,18 @@
 {
-  "name": "Terrain+ — Santé & Suivi Sportif",
+  "name": "Terrain+ : Santé & suivi sportif",
   "short_name": "Terrain+",
-  "description": "Mise en relation Sportifs (18+) & Médecins vérifiés avec suivi médical régulier, visio et suivi & prévention.",
+  "description": "Mise en relation entre sportifs majeurs (18+) et médecins vérifiés ONMSN avec visio et suivi d'entraînement.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0A2E1C",
-  "theme_color": "#0A2E1C",
+  "background_color": "#F7F3EA",
+  "theme_color": "#F7F3EA",
   "lang": "fr",
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",

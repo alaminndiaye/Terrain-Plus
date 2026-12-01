@@ -1,4 +1,4 @@
-import { getAppConfig } from '@/lib/config';
+import { getAppConfig, validateStudentInstitutionEmail } from '@/lib/config';
 import { getAuthContext } from '@/lib/auth/session';
 import { jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -15,11 +15,12 @@ export async function GET() {
       const admin = getSupabaseAdmin();
       const { data: ap } = await admin
         .from('athlete_profiles')
-        .select('is_student, student_institution')
+        .select('is_student, student_institution, student_card_number')
         .eq('user_id', auth.user.id)
         .maybeSingle();
-      isStudent = Boolean(ap?.is_student);
-      studentInstitution = String(ap?.student_institution || '');
+      const storedStudentEmail = String(ap?.student_card_number || auth.user.email || '').trim();
+      isStudent = Boolean(ap?.is_student) && validateStudentInstitutionEmail(storedStudentEmail).valid;
+      studentInstitution = isStudent ? String(ap?.student_institution || '') : '';
     }
 
     return jsonOk({

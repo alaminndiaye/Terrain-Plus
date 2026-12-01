@@ -1,14 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { GraduationCap, Lock, ShieldCheck, Star, Video } from 'lucide-react';
+import { GraduationCap, Lock, MapPin, Star, Video } from 'lucide-react';
+import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { AppShell } from '@/components/AppShell';
+import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
+import { MediaShowcaseCard } from '@/components/ui/MediaShowcaseCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
 import { CONSULTATION_PRICE_FCFA, STUDENT_CONSULTATION_PRICE_FCFA } from '@/lib/config';
+import { getCachedSession } from '@/lib/sessionCache';
 
 interface DoctorDetail {
   id: string;
@@ -40,6 +45,7 @@ export default function DoctorDetailPage() {
     onboardingCompleted: boolean;
     isStudent?: boolean;
   } | null>(null);
+  const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<'video' | 'physical' | 'chat'>('video');
   const [reason, setReason] = useState('');
   const [shareTrends, setShareTrends] = useState(true);
@@ -47,25 +53,31 @@ export default function DoctorDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    Promise.all([
-      apiFetch<{ doctor: DoctorDetail }>(`/api/public/doctors/${id}`),
-      apiFetch<{
-        authenticated: boolean;
-        user: { role: string; onboardingCompleted: boolean; isStudent?: boolean } | null;
-      }>('/api/auth/session'),
-    ])
-      .then(([docRes, sessRes]) => {
-        setDoctor(docRes.doctor);
-        setSessionUser(sessRes.user);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Médecin introuvable.'));
+  const loadDoctor = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sessRes = await getCachedSession();
+      if (!sessRes.authenticated || !sessRes.user) {
+        return;
+      }
+      const docRes = await apiFetch<{ doctor: DoctorDetail }>(`/api/public/doctors/${id}`);
+      setDoctor(docRes.doctor);
+      setSessionUser(sessRes.user);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Praticien introuvable.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    loadDoctor();
+  }, [loadDoctor]);
 
   const isStudent = Boolean(sessionUser?.isStudent ?? doctor?.isStudentViewer);
   const applicableFee =
     doctor?.applicableFeeFcfa ?? (isStudent ? STUDENT_CONSULTATION_PRICE_FCFA : CONSULTATION_PRICE_FCFA);
-  const studentFee = doctor?.studentConsultationFeeFcfa ?? STUDENT_CONSULTATION_PRICE_FCFA;
 
   async function handleStartConsultation(e: React.FormEvent) {
     e.preventDefault();
@@ -100,67 +112,89 @@ export default function DoctorDetailPage() {
   }
 
   return (
-    <AppShell>
-      {error && !doctor ? (
-        <div className="tp-badge-danger rounded-[var(--tp-radius-card)] p-6 text-sm">{error}</div>
-      ) : !doctor ? (
-        <GlassCard className="text-center text-sm text-[var(--tp-text-secondary)] py-10">
-          Chargement de la fiche médecin...
-        </GlassCard>
-      ) : (
+    <AppShell requireAuth>
+      {loading && !doctor ? (
+        <div className="max-w-4xl mx-auto space-y-4">
+          <SkeletonCard rows={2} />
+          <SkeletonCard rows={4} />
+        </div>
+      ) : error && !doctor ? (
+        <div className="max-w-4xl mx-auto">
+          <ErrorBanner message={error} onRetry={loadDoctor} />
+        </div>
+      ) : !doctor ? null : (
         <div className="max-w-4xl mx-auto space-y-6">
           <PageHeader
             eyebrow={`${doctor.specialtyName} · ${doctor.city}`}
             title={doctor.publicName}
-            subtitle={`${doctor.facilityName} · Langues : ${doctor.languages.join(', ')}`}
             backHref="/medecins"
             rightSlot={
-              <div className="tp-glass-elevated px-5 py-3 text-center shrink-0">
+              <div className="tp-glass px-5 py-2.5 text-right shrink-0">
                 <span className="text-[11px] text-[var(--tp-text-secondary)] block">
                   {isStudent ? 'Forfait Étudiant (-50 %)' : 'Consultation TTC'}
                 </span>
                 <strong className="font-display text-xl font-extrabold text-[var(--tp-accent-cyan)] font-mono tabular-nums">
                   {formatFcfa(applicableFee)}
                 </strong>
-                {!isStudent && (
-                  <span className="text-[11px] text-[var(--tp-text-muted)] block font-mono">
-                    Étudiant : {formatFcfa(studentFee)}
-                  </span>
-                )}
               </div>
             }
           />
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--tp-text-secondary)]">
-            <span className="tp-badge-success inline-flex items-center gap-1.5 font-semibold px-3 py-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Médecin vérifié ONMSN
-            </span>
-            {doctor.supportsVideo && (
-              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--tp-text-primary)]">
-                <Video className="w-3.5 h-3.5 text-[var(--tp-accent-cyan)]" /> Téléconsultation Visio
-              </span>
-            )}
-            {doctor.supportsPhysical && <span className="font-medium text-[var(--tp-text-primary)]">· Cabinet</span>}
-          </div>
+          {/* Screen 7 Media Showcase Header Card */}
+          <MediaShowcaseCard
+            imageUrl={sportsDoctorImg.src}
+            imageAlt={`${doctor.publicName} · ${doctor.specialtyName}`}
+            badge={doctor.specialtyName}
+            topRightSlot={
+              <div className="rounded-full bg-[#041A10]/85 border border-[#FAF7F0]/20 px-3 py-1">
+                <OnmsnSeal tone="on-dark" />
+              </div>
+            }
+            title={doctor.facilityName}
+            subtitle={`Langues : ${doctor.languages.join(', ')}`}
+            aspectClass="min-h-[230px] sm:min-h-[260px]"
+            metaItems={[
+              {
+                icon: <MapPin className="w-3.5 h-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
+                text: doctor.city,
+              },
+              ...(doctor.supportsVideo
+                ? [
+                    {
+                      icon: <Video className="w-3.5 h-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
+                      text: 'Téléconsultation Visio',
+                    },
+                  ]
+                : []),
+              ...(doctor.supportsPhysical ? [{ text: 'Cabinet' }] : []),
+              ...(doctor.averageRating
+                ? [
+                    {
+                      icon: <Star className="w-3.5 h-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
+                      text: `${doctor.averageRating}/5 (${doctor.reviewsCount})`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-4">
               <GlassCard as="section" className="space-y-3">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Présentation</h2>
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Description</h2>
                 <p className="text-sm text-[var(--tp-text-secondary)] leading-relaxed">
                   {doctor.bio || 'Médecin du sport vérifié.'}
                 </p>
                 {doctor.contactUnlocked && doctor.unlockedContact ? (
-                  <div className="tp-badge-success rounded-[var(--tp-radius-inner)] p-3.5 text-sm">
+                  <div className="tp-badge-success p-3.5 text-sm">
                     <strong>Coordonnées débloquées :</strong> {doctor.unlockedContact.phone} ·{' '}
                     {doctor.unlockedContact.facilityAddress}
                   </div>
                 ) : (
                   <GlassCard variant="subtle" padding="sm" className="text-xs text-[var(--tp-text-secondary)] flex items-center gap-2.5">
-                    <Lock className="w-4 h-4 shrink-0 text-[var(--tp-accent-cyan)]" />
+                    <Lock className="w-4 h-4 shrink-0 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
                     <span>
-                      Les coordonnées directes sont révélées uniquement après paiement de la consultation (
-                      {formatFcfa(applicableFee)}).
+                      Les coordonnées directes sont révélées après règlement de la consultation ({formatFcfa(applicableFee)}).
                     </span>
                   </GlassCard>
                 )}
@@ -172,8 +206,8 @@ export default function DoctorDetailPage() {
                     Avis après consultation ({doctor.reviewsCount})
                   </h2>
                   {doctor.averageRating && (
-                    <span className="tp-badge-warning inline-flex items-center gap-1 px-3 py-1 text-xs font-bold tabular-nums">
-                      <Star className="w-3.5 h-3.5" /> {doctor.averageRating}/5
+                    <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--tp-status-warning-text)] tabular-nums">
+                      <Star className="w-4 h-4 fill-current" strokeWidth={1.75} /> {doctor.averageRating}/5
                     </span>
                   )}
                 </div>
@@ -183,9 +217,10 @@ export default function DoctorDetailPage() {
                   <div className="space-y-3">
                     {doctor.reviews.map((r) => (
                       <GlassCard key={r.id} variant="subtle" padding="sm">
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="font-bold text-[var(--tp-status-warning-text)]">
-                            {'★'.repeat(r.rating)} {r.rating}/5
+                        <div className="flex justify-between items-center text-xs mb-1">
+                          <span className="inline-flex items-center gap-1 font-bold text-[var(--tp-status-warning-text)] tabular-nums">
+                            <Star className="w-3.5 h-3.5 fill-current" strokeWidth={1.75} />
+                            <span>{r.rating}/5</span>
                           </span>
                           <span className="text-[var(--tp-text-muted)]">{formatDateTimeFr(r.created_at)}</span>
                         </div>
@@ -199,30 +234,24 @@ export default function DoctorDetailPage() {
 
             <GlassCard as="aside" variant="elevated" className="h-fit space-y-4">
               <div className="space-y-1">
-                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Consulter ce médecin</h2>
+                <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">Ouvrir une consultation</h2>
                 {isStudent && (
                   <p className="text-xs font-semibold text-[var(--tp-accent-cyan)] inline-flex items-center gap-1.5">
-                    <GraduationCap className="w-3.5 h-3.5" /> Forfait Étudiant -50 % appliqué
+                    <GraduationCap className="w-3.5 h-3.5" strokeWidth={1.75} /> Forfait Étudiant appliqué
                   </p>
                 )}
               </div>
               <p className="text-xs text-[var(--tp-text-secondary)] leading-relaxed">
-                Réglez <strong className="text-[var(--tp-accent-cyan)] font-mono tabular-nums">{formatFcfa(applicableFee)}</strong>{' '}
-                (Wave, Orange Money ou Carte) pour ouvrir la messagerie privée, partager vos images/vidéos et fixer un RDV
-                Visio ou Cabinet.
+                Tarif : <strong className="text-[var(--tp-accent-cyan)] font-mono tabular-nums">{formatFcfa(applicableFee)}</strong>{' '}
+                (Wave, Orange Money ou Carte) pour la messagerie privée, le partage de médias et le rendez-vous.
               </p>
 
-              {error && (
-                <div className="tp-badge-danger rounded-[var(--tp-radius-inner)] p-3 text-xs">{error}</div>
-              )}
+              {error && <ErrorBanner message={error} />}
 
               {!sessionUser ? (
                 <div className="space-y-2.5">
-                  <GlassLinkButton href="/auth?tab=register&plan=student" variant="primary" fullWidth>
-                    Compte Étudiant (5 000 FCFA)
-                  </GlassLinkButton>
-                  <GlassLinkButton href="/auth?tab=register" variant="secondary" fullWidth>
-                    Créer un compte standard (10 000 F)
+                  <GlassLinkButton href="/auth?tab=register" variant="primary" fullWidth>
+                    Créer un compte pour consulter
                   </GlassLinkButton>
                   <GlassLinkButton href="/auth?tab=login" variant="ghost" fullWidth>
                     Se connecter
@@ -241,22 +270,22 @@ export default function DoctorDetailPage() {
                         <button
                           type="button"
                           onClick={() => setMode('video')}
-                          className={`min-h-[44px] p-2.5 rounded-[var(--tp-radius-inner)] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          className={`min-h-[44px] p-2.5 rounded-[var(--tp-radius-inner)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                             mode === 'video'
-                              ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                              ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
                               : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                           }`}
                         >
-                          <Video className="w-3.5 h-3.5" /> Visio / Chat
+                          <Video className="w-3.5 h-3.5" strokeWidth={1.75} /> Visio / Chat
                         </button>
                       )}
                       {doctor.supportsPhysical && (
                         <button
                           type="button"
                           onClick={() => setMode('physical')}
-                          className={`min-h-[44px] p-2.5 rounded-[var(--tp-radius-inner)] text-xs font-bold transition-all cursor-pointer ${
+                          className={`min-h-[44px] p-2.5 rounded-[var(--tp-radius-inner)] text-xs font-bold transition-colors cursor-pointer ${
                             mode === 'physical'
-                              ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-halo)]'
+                              ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
                               : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                           }`}
                         >
@@ -276,7 +305,7 @@ export default function DoctorDetailPage() {
                       rows={4}
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
-                      placeholder="Ex. Bilan médical de reprise, douleur au genou après match..."
+                      placeholder="Ex. Bilan de reprise ou douleur au genou après match"
                       className="w-full px-3.5 py-2.5 text-sm"
                     />
                   </div>
@@ -288,7 +317,7 @@ export default function DoctorDetailPage() {
                       onChange={(e) => setShareTrends(e.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0"
                     />
-                    <span>Autoriser ce médecin à voir mes tendances d’entraînement (Suivi &amp; Prévention).</span>
+                    <span>Autoriser ce médecin à voir mes tendances d’entraînement.</span>
                   </label>
 
                   <label className="flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)] cursor-pointer">
@@ -303,7 +332,7 @@ export default function DoctorDetailPage() {
                   </label>
 
                   <GlassButton type="submit" disabled={submitting} variant="primary" fullWidth size="md">
-                    {submitting ? 'Préparation...' : `Continuer vers le paiement (${formatFcfa(applicableFee)})`}
+                    {submitting ? 'Préparation...' : `Passer au règlement (${formatFcfa(applicableFee)})`}
                   </GlassButton>
                 </form>
               )}

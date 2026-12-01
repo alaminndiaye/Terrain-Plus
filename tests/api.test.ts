@@ -565,6 +565,7 @@ import { POST as verifyOtpPost } from '@/app/api/auth/verify-otp/route';
 import { POST as resendOtpPost } from '@/app/api/auth/resend-otp/route';
 import { POST as onboardingPost } from '@/app/api/athlete/onboarding/route';
 import { GET as publicDoctorsGet } from '@/app/api/public/doctors/route';
+import { GET as publicDoctorDetailGet } from '@/app/api/public/doctors/[id]/route';
 import { POST as trainingLogPost } from '@/app/api/athlete/training-logs/route';
 import { POST as createCasePost } from '@/app/api/athlete/cases/route';
 import { GET as caseDetailGet, PATCH as caseConsentPatch } from '@/app/api/cases/[id]/route';
@@ -766,6 +767,17 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     ).json();
     const doc2Id = doc2Reg.user.id as string;
     ctx.tables.profiles.find((p) => p.id === doc2Id)!.phone_verified = true;
+
+    // Unauthenticated visitors cannot view doctors list or doctor profiles
+    ctx.setAuthUser(null);
+    expect((await publicDoctorsGet(new Request('http://localhost/api/public/doctors'))).status).toBe(401);
+    expect(
+      (
+        await publicDoctorDetailGet(new Request(`http://localhost/api/public/doctors/${doc1Id}`), {
+          params: Promise.resolve({ id: doc1Id }),
+        })
+      ).status
+    ).toBe(401);
 
     // Pending doctor cannot access forum or peer DM; public directory must return 0 doctors
     ctx.setAuthUser(doc1Id);
@@ -1217,6 +1229,26 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     );
     expect(missingStudentEmailRes.status).toBe(400);
     expect((await missingStudentEmailRes.json()).error.code).toBe('STUDENT_EMAIL_REQUIRED');
+
+    const nonUniEmailRes = await registerPost(
+      jsonReq('http://localhost/api/auth/register', 'POST', {
+        role: 'athlete',
+        firstName: 'Fatou',
+        lastName: 'Diop',
+        phone: '778889900',
+        email: 'fatou.diop@gmail.com',
+        address: 'Cité Lamy',
+        city: 'Thiès',
+        birthDate: '2003-04-12',
+        password: 'Password123!',
+        acceptTerms: true,
+        isStudent: true,
+        studentInstitution: 'UIDT · Université Iba Der Thiam de Thiès',
+        studentEmail: 'fatou.diop@gmail.com',
+      })
+    );
+    expect(nonUniEmailRes.status).toBe(400);
+    expect((await nonUniEmailRes.json()).error.code).toBe('INVALID_STUDENT_EMAIL_DOMAIN');
 
     const studentRegRes = await registerPost(
       jsonReq('http://localhost/api/auth/register', 'POST', {

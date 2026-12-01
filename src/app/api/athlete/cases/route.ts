@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { validateStudentInstitutionEmail } from '@/lib/config';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
@@ -116,7 +117,7 @@ export async function POST(req: Request) {
         .select('user_id, specialty_id, supports_video, supports_physical, verification_status, profiles!doctor_profiles_user_id_fkey(status)')
         .eq('user_id', d.doctorId)
         .single(),
-      admin.from('athlete_profiles').select('is_student').eq('user_id', auth.user.id).maybeSingle(),
+      admin.from('athlete_profiles').select('is_student, student_card_number').eq('user_id', auth.user.id).maybeSingle(),
     ]);
 
     const docAcc = doc?.profiles as { status?: string } | undefined;
@@ -124,7 +125,9 @@ export async function POST(req: Request) {
       throw new AppError(400, 'DOCTOR_NOT_VERIFIED', 'Le médecin sélectionné n’est pas vérifié ou n’est pas disponible.');
     }
 
-    const breakdown = getConsultationBreakdown(Boolean(athleteProf?.is_student));
+    const storedStudentEmail = String(athleteProf?.student_card_number || auth.user.email || '').trim();
+    const isVerifiedStudent = Boolean(athleteProf?.is_student) && validateStudentInstitutionEmail(storedStudentEmail).valid;
+    const breakdown = getConsultationBreakdown(isVerifiedStudent);
     const headFlagged = d.bodyPart === 'tete' || detectHeadTraumaKeywords(d.initialReason);
     const reference = `TP-${Date.now().toString(36).toUpperCase()}-${randomId(2).toUpperCase()}`;
 

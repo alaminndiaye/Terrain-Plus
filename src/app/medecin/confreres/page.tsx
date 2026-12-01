@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Lock, MessageCircle, Send } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
@@ -38,10 +40,13 @@ export default function DoctorColleaguesChatPage() {
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [myId, setMyId] = useState('');
   const [text, setText] = useState('');
+  const [loading, setLoading] = useState(true);
   const [notVerified, setNotVerified] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadDirectory = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const [res, sess] = await Promise.all([
         apiFetch<{ threads: ThreadItem[]; colleagues: Colleague[] }>('/api/doctor/community/messages'),
@@ -55,6 +60,8 @@ export default function DoctorColleaguesChatPage() {
       const msg = err instanceof Error ? err.message : 'Accès refusé.';
       if (msg.toLowerCase().includes('vérifié')) setNotVerified(true);
       else setError(msg);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -69,7 +76,9 @@ export default function DoctorColleaguesChatPage() {
 
   useEffect(() => {
     if (!activeThreadId) return;
-    loadThread(activeThreadId).catch(() => {});
+    loadThread(activeThreadId).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Impossible de charger la discussion.');
+    });
     const supabase = getSupabaseBrowserClient();
     const channel = supabase
       ?.channel(`dm-${activeThreadId}`)
@@ -122,11 +131,12 @@ export default function DoctorColleaguesChatPage() {
       <div className="space-y-6">
         <PageHeader
           backHref="/medecin"
-          eyebrow="Messagerie privée chiffrée entre confrères vérifiés"
+          eyebrow="Messagerie privée chiffrée entre confrères"
           title="Discussions directes confrères"
           rightSlot={
             <span className="tp-badge-cyan px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> Canal confidentiel
+              <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Canal confidentiel</span>
             </span>
           }
         />
@@ -145,119 +155,148 @@ export default function DoctorColleaguesChatPage() {
           </GlassCard>
         ) : (
           <>
-            {error && (
-              <div className="p-4 rounded-[var(--tp-radius-inner)] border border-[var(--tp-status-danger-border)] bg-[var(--tp-status-danger-bg)] text-sm text-[var(--tp-status-danger-text)]">
-                {error}
+            {error && <ErrorBanner message={error} onRetry={loadDirectory} />}
+
+            {loading ? (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="space-y-4">
+                  <SkeletonCard rows={3} />
+                  <SkeletonCard rows={4} />
+                </div>
+                <div className="lg:col-span-2">
+                  <SkeletonCard rows={6} />
+                </div>
               </div>
-            )}
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="space-y-4">
+                  <GlassCard padding="sm" className="space-y-2.5">
+                    <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
+                      Discussions actives ({threads.length})
+                    </h2>
+                    {threads.length === 0 ? (
+                      <p className="text-xs text-[var(--tp-text-muted)]">
+                        Sélectionnez un confrère ci-dessous pour démarrer un échange.
+                      </p>
+                    ) : (
+                      threads.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setActiveThreadId(t.id)}
+                          className={`w-full min-h-[44px] text-left p-3 rounded-[var(--tp-radius-inner)] border text-xs transition cursor-pointer ${
+                            activeThreadId === t.id
+                              ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)]'
+                              : 'border-[var(--tp-glass-border-subtle)] bg-[var(--tp-surface-subtle)] hover:bg-[var(--tp-glass-bg-hover)]'
+                          }`}
+                        >
+                          <p className="font-semibold text-[var(--tp-text-primary)]">{t.peer.publicName}</p>
+                          <p className="text-[var(--tp-text-secondary)]">{t.peer.specialtyName}</p>
+                        </button>
+                      ))
+                    )}
+                  </GlassCard>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="space-y-4">
-                <GlassCard padding="sm" className="space-y-2.5">
-                  <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
-                    Discussions actives ({threads.length})
-                  </h2>
-                  {threads.length === 0 ? (
-                    <p className="text-xs text-[var(--tp-text-muted)]">Sélectionnez un confrère ci-dessous pour démarrer.</p>
-                  ) : (
-                    threads.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setActiveThreadId(t.id)}
-                        className={`w-full min-h-[44px] text-left p-3 rounded-[var(--tp-radius-inner)] border text-xs transition ${
-                          activeThreadId === t.id
-                            ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)] shadow-[var(--tp-shadow-halo-cyan)]'
-                            : 'border-[var(--tp-glass-border-subtle)] bg-[var(--tp-glass-bg-subtle)] hover:bg-[var(--tp-glass-bg-hover)]'
-                        }`}
-                      >
-                        <p className="font-semibold text-[var(--tp-text-primary)]">{t.peer.publicName}</p>
-                        <p className="text-[var(--tp-text-secondary)]">{t.peer.specialtyName}</p>
-                      </button>
-                    ))
-                  )}
-                </GlassCard>
-
-                <GlassCard padding="sm" className="space-y-2.5">
-                  <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
-                    Confrères vérifiés ({colleagues.length})
-                  </h2>
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                    {colleagues.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => startConversation(c.id)}
-                        className="w-full min-h-[44px] text-left p-3 tp-glass-subtle tp-glass-interactive text-xs flex items-center justify-between gap-2"
-                      >
-                        <div>
-                          <p className="font-semibold text-[var(--tp-text-primary)]">{c.publicName}</p>
-                          <p className="text-[var(--tp-text-secondary)]">
-                            {c.specialtyName} · {c.city}
-                          </p>
-                        </div>
-                        <MessageCircle className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                </GlassCard>
-              </div>
-
-              <GlassCard className="lg:col-span-2 flex flex-col min-h-[460px]">
-                {!activeThread ? (
-                  <p className="text-sm text-[var(--tp-text-muted)] m-auto text-center max-w-md">
-                    Choisissez un confrère pour échanger de manière confidentielle (orientation, protocole, avis).
-                  </p>
-                ) : (
-                  <>
-                    <div className="pb-3 border-b border-[var(--tp-divider)]">
-                      <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
-                        {activeThread.peer.publicName}
+                  <GlassCard padding="sm" className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display font-bold text-sm text-[var(--tp-text-primary)]">
+                        Confrères ({colleagues.length})
                       </h2>
-                      <p className="text-xs text-[var(--tp-accent-cyan)]">{activeThread.peer.specialtyName}</p>
+                      <OnmsnSeal />
                     </div>
-
-                    <div className="flex-1 py-4 space-y-3 overflow-y-auto max-h-[380px] pr-1">
-                      {messages.length === 0 ? (
-                        <p className="text-xs text-[var(--tp-text-muted)] text-center py-8">Aucun message pour l’instant.</p>
-                      ) : (
-                        messages.map((m) => {
-                          const mine = m.senderId === myId;
-                          return (
-                            <div
-                              key={m.id}
-                              className={`p-3.5 rounded-[var(--tp-radius-inner)] text-sm max-w-[85%] ${
-                                mine
-                                  ? 'ml-auto bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] shadow-[var(--tp-shadow-halo)]'
-                                  : 'mr-auto tp-glass-subtle text-[var(--tp-text-primary)]'
-                              }`}
-                            >
-                              <p className="whitespace-pre-wrap">{m.body}</p>
-                              <p className="text-[10px] mt-1.5 text-[var(--tp-text-secondary)]">
-                                {formatDateTimeFr(m.createdAt)}
+                    {colleagues.length === 0 ? (
+                      <p className="text-xs text-[var(--tp-text-muted)]">Aucun confrère disponible pour le moment.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                        {colleagues.map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => startConversation(c.id)}
+                            className="w-full min-h-[44px] text-left p-3 tp-glass-subtle tp-glass-interactive text-xs flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <div>
+                              <p className="font-semibold text-[var(--tp-text-primary)]">{c.publicName}</p>
+                              <p className="text-[var(--tp-text-secondary)]">
+                                {c.specialtyName} · {c.city}
                               </p>
                             </div>
-                          );
-                        })
-                      )}
-                    </div>
+                            <MessageCircle className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </GlassCard>
+                </div>
 
-                    <form onSubmit={sendDm} className="pt-3 border-t border-[var(--tp-divider)] flex flex-wrap sm:flex-nowrap gap-2">
-                      <input
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        placeholder="Écrire au confrère (ne mentionnez jamais l'identité complète d'un patient sans nécessité de transfert)..."
-                        className="flex-1 min-h-[44px] px-3.5 py-2.5 text-sm"
+                <GlassCard className="lg:col-span-2 flex flex-col min-h-[460px]">
+                  {!activeThread ? (
+                    <div className="m-auto w-full max-w-md">
+                      <EmptyState
+                        icon={<MessageCircle className="w-5 h-5" strokeWidth={1.75} />}
+                        title="Sélectionnez un confrère"
+                        description="Choisissez une discussion ou un médecin vérifié dans la colonne de gauche pour échanger de manière confidentielle."
                       />
-                      <GlassButton type="submit" variant="primary" size="md">
-                        <Send className="w-4 h-4" />
-                        <span>Envoyer</span>
-                      </GlassButton>
-                    </form>
-                  </>
-                )}
-              </GlassCard>
-            </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="pb-3 border-b border-[var(--tp-divider)] flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
+                            {activeThread.peer.publicName}
+                          </h2>
+                          <p className="text-xs text-[var(--tp-accent-cyan)]">{activeThread.peer.specialtyName}</p>
+                        </div>
+                        <OnmsnSeal />
+                      </div>
+
+                      <div className="flex-1 py-4 space-y-3 overflow-y-auto max-h-[380px] pr-1">
+                        {messages.length === 0 ? (
+                          <p className="text-xs text-[var(--tp-text-muted)] text-center py-8">
+                            Aucun message pour l’instant.
+                          </p>
+                        ) : (
+                          messages.map((m) => {
+                            const mine = m.senderId === myId;
+                            return (
+                              <div
+                                key={m.id}
+                                className={`p-3.5 rounded-[var(--tp-radius-inner)] text-sm max-w-[85%] ${
+                                  mine
+                                    ? 'ml-auto bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] border border-[var(--tp-glass-border-active)]'
+                                    : 'mr-auto tp-glass-subtle text-[var(--tp-text-primary)]'
+                                }`}
+                              >
+                                <p className="whitespace-pre-wrap">{m.body}</p>
+                                <p className="text-[10px] mt-1.5 text-[var(--tp-text-secondary)]">
+                                  {formatDateTimeFr(m.createdAt)}
+                                </p>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <form
+                        onSubmit={sendDm}
+                        className="pt-3 border-t border-[var(--tp-divider)] flex flex-wrap sm:flex-nowrap gap-2"
+                      >
+                        <input
+                          value={text}
+                          onChange={(e) => setText(e.target.value)}
+                          placeholder="Écrire au confrère (sans identité complète d’un patient hors transfert)..."
+                          className="min-w-0 w-full sm:w-auto sm:flex-1 min-h-[44px] px-3.5 py-2.5 text-sm"
+                        />
+                        <GlassButton type="submit" variant="primary" size="md">
+                          <Send className="w-4 h-4" strokeWidth={1.75} />
+                          <span>Envoyer</span>
+                        </GlassButton>
+                      </form>
+                    </>
+                  )}
+                </GlassCard>
+              </div>
+            )}
           </>
         )}
       </div>
