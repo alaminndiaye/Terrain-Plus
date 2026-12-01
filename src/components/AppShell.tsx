@@ -456,7 +456,7 @@ export function AppShell({
             )}
           </main>
 
-          <LegalFooter showNavLinks isAuthenticated={Boolean(user)} />
+          {user?.phoneVerified && <LegalFooter showNavLinks isAuthenticated />}
         </div>
 
         <FloatingPillNav items={mobilePillItems} />
@@ -563,7 +563,7 @@ export function AppShell({
         {children}
       </main>
 
-      <LegalFooter showNavLinks isAuthenticated={Boolean(user)} />
+      {user?.phoneVerified && <LegalFooter showNavLinks isAuthenticated />}
 
       <FloatingPillNav items={mobilePillItems} />
     </div>

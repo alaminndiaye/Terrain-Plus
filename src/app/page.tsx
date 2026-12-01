@@ -4,16 +4,15 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, LogIn, ShieldCheck } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/BrandLockup';
-import { TouchlineMarker } from '@/components/ui/BrandSignatures';
-import { LegalFooter } from '@/components/ui/LegalFooter';
+import { OnmsnSeal, TouchlineMarker } from '@/components/ui/BrandSignatures';
 import { getCachedSession } from '@/lib/sessionCache';
 
 export default function SplashLoaderPage() {
   const router = useRouter();
-  const [progress, setProgress] = useState(35);
-  const [statusLabel, setStatusLabel] = useState('Ouverture de Terrain+');
+  const [progress, setProgress] = useState(32);
+  const [statusLabel, setStatusLabel] = useState('Vérification de votre session...');
 
   useEffect(() => {
     let active = true;
@@ -22,17 +21,23 @@ export default function SplashLoaderPage() {
     router.prefetch('/sportif');
     router.prefetch('/medecin');
 
+    const stepTimer = window.setTimeout(() => {
+      if (!active) return;
+      setProgress((prev) => (prev < 72 ? 72 : prev));
+    }, 240);
+
     const fallbackTimer = window.setTimeout(() => {
       if (!active) return;
       router.replace('/presentation');
-    }, 900);
+    }, 950);
 
     getCachedSession()
       .then((res) => {
         if (!active) return;
+        window.clearTimeout(stepTimer);
         window.clearTimeout(fallbackTimer);
         setProgress(100);
-        setStatusLabel('Prêt');
+        setStatusLabel('Espace prêt');
         let targetRoute = '/presentation';
         if (res.authenticated && res.user?.phoneVerified) {
           if (res.user.role === 'athlete') {
@@ -47,6 +52,7 @@ export default function SplashLoaderPage() {
       })
       .catch(() => {
         if (!active) return;
+        window.clearTimeout(stepTimer);
         window.clearTimeout(fallbackTimer);
         setProgress(100);
         router.replace('/presentation');
@@ -54,48 +60,61 @@ export default function SplashLoaderPage() {
 
     return () => {
       active = false;
+      window.clearTimeout(stepTimer);
       window.clearTimeout(fallbackTimer);
     };
   }, [router]);
 
   return (
-    <main className="min-h-screen tp-splash-ambient flex flex-col items-center justify-between px-5 py-8 sm:py-12 overflow-hidden">
-      <div className="w-full max-w-sm flex items-center justify-between text-xs text-[var(--tp-text-muted)]">
-        <span className="font-mono font-semibold text-[var(--tp-text-secondary)]">terrainplus.sn</span>
-        <span className="font-mono tabular-nums">1 / 3</span>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+    <main className="min-h-screen tp-splash-ambient flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
+      <motion.section
+        aria-label="Chargement de Terrain+"
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="flex flex-col items-center text-center space-y-5 max-w-sm"
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-md tp-glass-elevated p-7 sm:p-9 space-y-7 text-center"
       >
-        <BrandLockup size="xl" />
-        <p className="text-sm sm:text-base font-medium text-[var(--tp-text-secondary)] leading-relaxed">
-          Médecine du sport &amp; suivi terrain au Sénégal
-        </p>
-      </motion.div>
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--tp-text-muted)]">
+          <span className="font-mono font-semibold text-[var(--tp-text-secondary)]">terrainplus.sn</span>
+          <OnmsnSeal label="Adultes 18+" />
+        </div>
 
-      <div className="w-full max-w-xs space-y-4">
-        <TouchlineMarker
-          percent={progress}
-          label={statusLabel}
-          valueLabel={`${progress} %`}
-        />
-        <div className="flex items-center justify-between gap-3 text-xs text-[var(--tp-text-muted)]">
-          <span>Adultes 18+ · Dakar &amp; régions</span>
+        <div className="flex flex-col items-center space-y-3.5 py-2">
+          <BrandLockup size="xl" />
+          <p className="text-sm sm:text-base font-medium text-[var(--tp-text-secondary)] leading-relaxed max-w-xs">
+            Médecine du sport &amp; suivi terrain au Sénégal
+          </p>
+        </div>
+
+        <div className="tp-glass-subtle p-4 space-y-2.5 text-left">
+          <TouchlineMarker
+            percent={progress}
+            label={statusLabel}
+            valueLabel={`${progress} %`}
+          />
+          <p className="text-[11px] text-[var(--tp-text-muted)] flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+            <span>Dakar &amp; régions · Praticiens vérifiés ONMSN</span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--tp-divider)]">
+          <Link
+            href="/auth?tab=login"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] px-2 -ml-2 transition-colors"
+          >
+            <LogIn className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>Se connecter</span>
+          </Link>
           <Link
             href="/presentation"
-            className="font-bold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 min-h-[44px] px-2 -mr-2"
+            className="tp-btn-primary px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 min-h-[40px]"
           >
-            <span>Continuer</span>
+            <span>Découvrir</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>
         </div>
-      </div>
-
-      <LegalFooter compact className="max-w-4xl mx-auto" />
+      </motion.section>
     </main>
   );
 }

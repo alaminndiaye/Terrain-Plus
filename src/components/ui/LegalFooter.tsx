@@ -17,6 +17,10 @@ export function LegalFooter({
   isAuthenticated = false,
   className = '',
 }: LegalFooterProps) {
+  if (!isAuthenticated) {
+    return null;
+  }
+
   if (compact) {
     return (
       <footer
