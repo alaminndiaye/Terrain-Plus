@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { signInWithPopup } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
@@ -28,7 +28,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
 import { auth, googleAuthProvider } from '@/lib/firebase';
-import { invalidateSessionCache } from '@/lib/sessionCache';
+import { getCachedSession, invalidateSessionCache } from '@/lib/sessionCache';
 import {
   getUniversityDomainInfo,
   SENEGAL_CITIES,
@@ -125,6 +125,66 @@ function AuthPageContent() {
   }, [router]);
 
   useEffect(() => {
+    let active = true;
+    let unsubscribeFirebase: (() => void) | null = null;
+
+    getCachedSession()
+      .then((res) => {
+        if (!active) return;
+        if (res.authenticated && res.user) {
+          if (!res.user.phoneVerified) {
+            if (res.user.email) setOtpTargetEmail(res.user.email);
+            setView('otp');
+            return;
+          }
+          if (res.user.role === 'athlete') {
+            router.replace(res.user.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
+          } else if (res.user.role === 'doctor') {
+            router.replace('/medecin');
+          } else {
+            router.replace('/admin');
+          }
+          return;
+        }
+
+        if (paramStep !== 'otp') {
+          unsubscribeFirebase = onAuthStateChanged(auth, async (fbUser) => {
+            if (!active || !fbUser) return;
+            try {
+              const idToken = await fbUser.getIdToken();
+              const response = await fetch('/api/auth/firebase', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${idToken}` },
+                credentials: 'include',
+              });
+              if (!active || !response.ok) return;
+              const data = await response.json().catch(() => ({}));
+              const syncedUser = data?.user as { role?: string; onboardingCompleted?: boolean } | undefined;
+              if (!syncedUser?.role) return;
+              await getCachedSession(true).catch(() => {});
+              if (!active) return;
+              if (syncedUser.role === 'athlete') {
+                router.replace(syncedUser.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
+              } else if (syncedUser.role === 'doctor') {
+                router.replace('/medecin');
+              } else {
+                router.replace('/admin');
+              }
+            } catch {
+              // Ignore silent background sync errors
+            }
+          });
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      if (unsubscribeFirebase) unsubscribeFirebase();
+    };
+  }, [paramStep, router]);
+
+  useEffect(() => {
     if (view !== 'register' || specialties.length > 0) return;
     apiFetch<{ specialties: SpecialtyOption[] }>('/api/public/specialties')
       .then((spRes) => {
@@ -152,6 +212,7 @@ function AuthPageContent() {
         setFeedback({ type: 'err', msg: 'Votre compte n’est pas encore vérifié par code OTP e-mail.' });
         return;
       }
+      await getCachedSession(true).catch(() => {});
       if (res.user.role === 'athlete') {
         router.push(res.user.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
       } else if (res.user.role === 'doctor') {
@@ -184,6 +245,7 @@ function AuthPageContent() {
         throw new Error(data?.error?.message || 'Impossible de finaliser la connexion Google.');
       }
       invalidateSessionCache();
+      await getCachedSession(true).catch(() => {});
       const user = data.user as { role: string; onboardingCompleted: boolean };
       if (user.role === 'athlete') {
         router.push(user.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
@@ -274,6 +336,7 @@ function AuthPageContent() {
         body: { code: otpCode },
       });
       invalidateSessionCache();
+      await getCachedSession(true).catch(() => {});
       if (res.role === 'athlete') {
         router.push(res.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
       } else if (res.role === 'doctor') {

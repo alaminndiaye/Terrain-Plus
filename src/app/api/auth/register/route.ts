@@ -170,7 +170,7 @@ export async function POST(req: Request) {
     }
 
     if (input.role === 'athlete') {
-      await admin.from('athlete_profiles').insert({
+      const { error: athErr } = await admin.from('athlete_profiles').insert({
         user_id: userId,
         sports_json: [],
         primary_sport: 'football',
@@ -179,8 +179,13 @@ export async function POST(req: Request) {
         student_institution: input.isStudent ? input.studentInstitution.trim() : '',
         student_card_number: input.isStudent ? rawStudentEmail : '',
       });
+      if (athErr) {
+        await admin.from('profiles').delete().eq('id', userId);
+        await admin.auth.admin.deleteUser(userId);
+        throw new AppError(500, 'PROFILE_CREATE_FAILED', 'Impossible d’initialiser le profil sportif.');
+      }
     } else {
-      await admin.from('doctor_profiles').insert({
+      const { error: docErr } = await admin.from('doctor_profiles').insert({
         user_id: userId,
         specialty_id: input.specialtyId || null,
         order_number: input.orderNumber || '',
@@ -191,6 +196,11 @@ export async function POST(req: Request) {
         consultation_fee_fcfa: 10000,
         verification_status: 'to_complete',
       });
+      if (docErr) {
+        await admin.from('profiles').delete().eq('id', userId);
+        await admin.auth.admin.deleteUser(userId);
+        throw new AppError(500, 'PROFILE_CREATE_FAILED', 'Impossible d’initialiser le profil médecin.');
+      }
     }
 
     const otpCode = randomNumericCode();
@@ -210,7 +220,17 @@ export async function POST(req: Request) {
     // Create SSR session cookie so the user can submit OTP verification immediately,
     // while phone_verified=false blocks all protected workspace routes until verified.
     const supabase = await createSupabaseServerClient();
-    await supabase.auth.signInWithPassword({ email: authEmail, password: input.password });
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: input.password,
+    });
+    if (signInErr) {
+      throw new AppError(
+        500,
+        'AUTO_LOGIN_FAILED',
+        'Compte enregistré, mais la session automatique n’a pas pu être ouverte. Connectez-vous depuis l’onglet Connexion.'
+      );
+    }
 
     await recordAudit({
       actorId: userId,
