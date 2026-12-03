@@ -508,24 +508,31 @@ BEGIN
 END $$;
 
 -- Politiques de lecture directe autorisées (second niveau de défense)
+DROP POLICY IF EXISTS "Public reads active specialties" ON public.specialties;
 CREATE POLICY "Public reads active specialties" ON public.specialties
   FOR SELECT USING (is_active = true);
 
+DROP POLICY IF EXISTS "Public reads published prevention" ON public.prevention_articles;
 CREATE POLICY "Public reads published prevention" ON public.prevention_articles
   FOR SELECT USING (is_published = true);
 
+DROP POLICY IF EXISTS "Public reads verified doctors" ON public.doctor_profiles;
 CREATE POLICY "Public reads verified doctors" ON public.doctor_profiles
   FOR SELECT USING (verification_status = 'verified');
 
+DROP POLICY IF EXISTS "Public reads published reviews" ON public.reviews;
 CREATE POLICY "Public reads published reviews" ON public.reviews
   FOR SELECT USING (moderation_status = 'published');
 
+DROP POLICY IF EXISTS "Users read own profile" ON public.profiles;
 CREATE POLICY "Users read own profile" ON public.profiles
   FOR SELECT USING (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Case participants read case" ON public.cases;
 CREATE POLICY "Case participants read case" ON public.cases
   FOR SELECT USING (auth.uid() = athlete_id OR auth.uid() = doctor_id);
 
+DROP POLICY IF EXISTS "Verified doctors read forum topics" ON public.doctor_forum_topics;
 CREATE POLICY "Verified doctors read forum topics" ON public.doctor_forum_topics
   FOR SELECT USING (
     moderation_status = 'published'
