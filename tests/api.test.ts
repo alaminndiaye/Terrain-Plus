@@ -348,6 +348,14 @@ function makeStore() {
     storage: {
       from(bucket: string) {
         return {
+          async upload(path: string, fileBody: ArrayBuffer | Buffer | Uint8Array) {
+            const buf =
+              fileBody instanceof ArrayBuffer
+                ? Buffer.from(fileBody)
+                : Buffer.from(fileBody.buffer, fileBody.byteOffset, fileBody.byteLength);
+            storage.set(`${bucket}:${path}`, buf);
+            return { data: { path }, error: null };
+          },
           async createSignedUploadUrl(path: string) {
             return {
               data: { signedUrl: `https://mock.storage/${bucket}/${path}`, token: 'tok', path },
@@ -540,6 +548,14 @@ vi.mock('@/lib/supabase/admin', () => ({
   deleteStorageObject: async (bucket: 'doctor-evidence' | 'case-media', path: string) => {
     await ctx.adminClient.storage.from(bucket).remove([path]);
   },
+  uploadStorageObject: async (
+    bucket: 'doctor-evidence' | 'case-media',
+    path: string,
+    body: Buffer | Uint8Array | ArrayBuffer
+  ) => {
+    const res = await ctx.adminClient.storage.from(bucket).upload(path, body);
+    return res.data;
+  },
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -584,6 +600,7 @@ import { POST as attachCommitPost } from '@/app/api/cases/[id]/attachments/commi
 import { POST as checkoutPost } from '@/app/api/payments/checkout/route';
 import { GET as receiptGet } from '@/app/api/payments/[id]/receipt/route';
 import { POST as webhookPost } from '@/app/api/payments/webhook/route';
+import { POST as saspayWebhookPost } from '@/app/api/payments/saspay/webhook/route';
 import { POST as completeCasePost } from '@/app/api/cases/[id]/complete/route';
 import { POST as createReferralPost } from '@/app/api/cases/[id]/referrals/route';
 import { POST as respondReferralPost } from '@/app/api/cases/[id]/referrals/[refId]/respond/route';
@@ -600,6 +617,33 @@ function jsonReq(url: string, method: string, body?: unknown) {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+
+const VALID_JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const VALID_PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
+
+function doctorFormReq(
+  fields: Record<string, string | boolean>,
+  options?: { cardFront?: File | null; cardBack?: File | null }
+) {
+  const fd = new FormData();
+  for (const [key, val] of Object.entries(fields)) {
+    fd.append(key, String(val));
+  }
+  const front =
+    options?.cardFront === undefined
+      ? new File([VALID_JPEG_BYTES], 'carte-recto.jpg', { type: 'image/jpeg' })
+      : options.cardFront;
+  const back =
+    options?.cardBack === undefined
+      ? new File([VALID_PNG_BYTES], 'carte-verso.png', { type: 'image/png' })
+      : options.cardBack;
+  if (front) fd.append('cardFront', front);
+  if (back) fd.append('cardBack', back);
+  return new Request('http://localhost/api/auth/register', {
+    method: 'POST',
+    body: fd,
   });
 }
 
@@ -734,48 +778,48 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     );
     expect(okOtp.status).toBe(200);
 
-    // 4. Register 2 doctors (Doctor 1 Sport Med, Doctor 2 Kiné) & keep them pending initially
-    const doc1Reg = await (
-      await registerPost(
-        jsonReq('http://localhost/api/auth/register', 'POST', {
-          role: 'doctor',
-          firstName: 'Awa',
-          lastName: 'Fall',
-          phone: '773334455',
-          email: 'awa.fall@terrainplus.sn',
-          address: 'Mermoz',
-          city: 'Dakar',
-          birthDate: '1985-04-04',
-          password: 'Password123!',
-          acceptTerms: true,
-          specialtyId: ctx.specSportId,
-          orderNumber: 'ORD-SN-101',
-          facilityName: 'Centre Mermoz',
-        })
-      )
-    ).json();
+    // 4. Register 2 doctors (Doctor 1 Sport Med, Doctor 2 Kiné) with recto/verso card photos & keep them pending initially
+    const doc1RegRes = await registerPost(
+      doctorFormReq({
+        role: 'doctor',
+        firstName: 'Awa',
+        lastName: 'Fall',
+        phone: '773334455',
+        email: 'awa.fall@terrainplus.sn',
+        address: 'Mermoz',
+        city: 'Dakar',
+        birthDate: '1985-04-04',
+        password: 'Password123!',
+        acceptTerms: true,
+        specialtyId: ctx.specSportId,
+        orderNumber: 'ORD-SN-101',
+        facilityName: 'Centre Mermoz',
+      })
+    );
+    expect(doc1RegRes.status).toBe(201);
+    const doc1Reg = await doc1RegRes.json();
     const doc1Id = doc1Reg.user.id as string;
     ctx.tables.profiles.find((p) => p.id === doc1Id)!.phone_verified = true;
 
-    const doc2Reg = await (
-      await registerPost(
-        jsonReq('http://localhost/api/auth/register', 'POST', {
-          role: 'doctor',
-          firstName: 'Cheikh',
-          lastName: 'Sarr',
-          phone: '774445566',
-          email: 'cheikh.sarr@terrainplus.sn',
-          address: 'Point E',
-          city: 'Dakar',
-          birthDate: '1987-09-12',
-          password: 'Password123!',
-          acceptTerms: true,
-          specialtyId: ctx.specKineId,
-          orderNumber: 'ORD-SN-202',
-          facilityName: 'Kiné Point E',
-        })
-      )
-    ).json();
+    const doc2RegRes = await registerPost(
+      doctorFormReq({
+        role: 'doctor',
+        firstName: 'Cheikh',
+        lastName: 'Sarr',
+        phone: '774445566',
+        email: 'cheikh.sarr@terrainplus.sn',
+        address: 'Point E',
+        city: 'Dakar',
+        birthDate: '1987-09-12',
+        password: 'Password123!',
+        acceptTerms: true,
+        specialtyId: ctx.specKineId,
+        orderNumber: 'ORD-SN-202',
+        facilityName: 'Kiné Point E',
+      })
+    );
+    expect(doc2RegRes.status).toBe(201);
+    const doc2Reg = await doc2RegRes.json();
     const doc2Id = doc2Reg.user.id as string;
     ctx.tables.profiles.find((p) => p.id === doc2Id)!.phone_verified = true;
 
@@ -1503,4 +1547,197 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     expect(receiptJson.receipt.chatAccessCode).toMatch(/^\d{6}$/);
     expect(receiptJson.receipt.demoLabel).toContain('5 000 FCFA');
   });
+
+  it('enforces mandatory doctor fields and recto/verso professional card photos on registration', async () => {
+    const baseFields = {
+      role: 'doctor',
+      firstName: 'Mariama',
+      lastName: 'Gueye',
+      phone: '775556677',
+      email: 'mariama.gueye@terrainplus.sn',
+      address: 'Sacré-Coeur 3',
+      city: 'Dakar',
+      birthDate: '1986-06-15',
+      password: 'Password123!',
+      acceptTerms: true,
+      specialtyId: ctx.specSportId,
+      orderNumber: 'ONMSN-7788',
+      facilityName: 'Cabinet Sacré-Coeur',
+    };
+
+    // Missing order number
+    const missingOrderRes = await registerPost(
+      doctorFormReq({ ...baseFields, orderNumber: '' })
+    );
+    expect(missingOrderRes.status).toBe(400);
+    expect((await missingOrderRes.json()).error.code).toBe('DOCTOR_ORDER_REQUIRED');
+
+    // Missing facility name
+    const missingFacilityRes = await registerPost(
+      doctorFormReq({ ...baseFields, facilityName: '' })
+    );
+    expect(missingFacilityRes.status).toBe(400);
+    expect((await missingFacilityRes.json()).error.code).toBe('DOCTOR_FACILITY_REQUIRED');
+
+    // Missing back photo (verso)
+    const missingVersoRes = await registerPost(
+      doctorFormReq(baseFields, { cardBack: null })
+    );
+    expect(missingVersoRes.status).toBe(400);
+    expect((await missingVersoRes.json()).error.code).toBe('DOCTOR_CARD_PHOTOS_REQUIRED');
+
+    // Spoofed non-image file
+    const spoofedFile = new File([Buffer.from('<html>not-an-image</html>')], 'carte.jpg', {
+      type: 'image/jpeg',
+    });
+    const spoofRes = await registerPost(
+      doctorFormReq(baseFields, { cardFront: spoofedFile })
+    );
+    expect(spoofRes.status).toBe(400);
+
+    // Valid doctor registration with both JPEG recto and PNG verso
+    const okRes = await registerPost(doctorFormReq(baseFields));
+    expect(okRes.status).toBe(201);
+    const okJson = await okRes.json();
+    const docId = okJson.user.id as string;
+
+    const dp = ctx.tables.doctor_profiles.find((d) => d.user_id === docId);
+    expect(dp?.verification_status).toBe('pending');
+    expect(dp?.order_number).toBe('ONMSN-7788');
+    expect(dp?.facility_name).toBe('Cabinet Sacré-Coeur');
+
+    const evs = ctx.tables.doctor_evidence.filter((e) => e.doctor_id === docId);
+    expect(evs).toHaveLength(2);
+    expect(evs.every((e) => e.doc_type === 'professional_card')).toBe(true);
+    expect(evs.some((e) => String(e.original_name_safe).startsWith('Recto carte pro'))).toBe(true);
+    expect(evs.some((e) => String(e.original_name_safe).startsWith('Verso carte pro'))).toBe(true);
+  });
+
+  it('verifies SasPay webhook HMAC-SHA256 (<timestamp>.<rawBody>) and rejects replay timestamps older than 5 minutes', async () => {
+    const prevSecret = process.env.SASPAY_WEBHOOK_SECRET;
+    const testSecret = 'unit-test-saspay-webhook-secret-value-123456';
+    process.env.SASPAY_WEBHOOK_SECRET = testSecret;
+
+    try {
+      const docId = crypto.randomUUID();
+      const athleteId = crypto.randomUUID();
+      const caseId = crypto.randomUUID();
+      const paymentId = crypto.randomUUID();
+
+      ctx.tables.profiles.push({
+        id: athleteId,
+        role: 'athlete',
+        first_name: 'Ousmane',
+        last_name: 'Ba',
+        full_name: 'Ousmane Ba',
+        phone: '+221776667788',
+        email: 'ousmane.ba@terrainplus.sn',
+        address: 'Yoff',
+        city: 'Dakar',
+        birth_date: '1997-05-10',
+        phone_verified: true,
+        onboarding_completed: true,
+        status: 'active',
+      });
+      ctx.tables.cases.push({
+        id: caseId,
+        reference: 'TP-2026-SASPAY',
+        athlete_id: athleteId,
+        doctor_id: docId,
+        specialty_id: ctx.specSportId,
+        mode: 'video',
+        status: 'awaiting_payment',
+        payment_unlocked: false,
+      });
+      ctx.tables.payments.push({
+        id: paymentId,
+        reference: 'PAY-SASPAY-01',
+        case_id: caseId,
+        athlete_id: athleteId,
+        doctor_id: docId,
+        gross_amount_fcfa: 10000,
+        platform_commission_fcfa: 1000,
+        doctor_net_fcfa: 9000,
+        status: 'pending',
+      });
+
+      const payloadObj = {
+        event: 'transaction.success',
+        data: {
+          id: 'tx_saspay_9001',
+          status: 'success',
+          amount: 10000,
+          customer_email: 'ousmane.ba@terrainplus.sn',
+          metadata: { paymentId, reference: 'PAY-SASPAY-01' },
+        },
+      };
+      const rawBody = JSON.stringify(payloadObj);
+
+      // 1. Replay timestamp > 5 minutes old must be rejected
+      const staleTs = String(Math.floor(Date.now() / 1000) - 360);
+      const staleSig = crypto
+        .createHmac('sha256', testSecret)
+        .update(`${staleTs}.${rawBody}`)
+        .digest('hex');
+      const staleRes = await saspayWebhookPost(
+        new Request('http://localhost/api/payments/saspay/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-webhook-timestamp': staleTs,
+            'x-webhook-signature': staleSig,
+          },
+          body: rawBody,
+        })
+      );
+      expect(staleRes.status).toBe(401);
+
+      // 2. Tampered signature with fresh timestamp must be rejected
+      const freshTs = String(Math.floor(Date.now() / 1000));
+      const badRes = await saspayWebhookPost(
+        new Request('http://localhost/api/payments/saspay/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-webhook-timestamp': freshTs,
+            'x-webhook-signature': '0'.repeat(64),
+          },
+          body: rawBody,
+        })
+      );
+      expect(badRes.status).toBe(401);
+
+      // 3. Valid HMAC-SHA256 of <timestamp>.<rawBody> unlocks consultation
+      const validSig = crypto
+        .createHmac('sha256', testSecret)
+        .update(`${freshTs}.${rawBody}`)
+        .digest('hex');
+      const okRes = await saspayWebhookPost(
+        new Request('http://localhost/api/payments/saspay/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-webhook-timestamp': freshTs,
+            'x-webhook-signature': validSig,
+            'x-webhook-event': 'transaction.success',
+          },
+          body: rawBody,
+        })
+      );
+      expect(okRes.status).toBe(200);
+      const okJson = await okRes.json();
+      expect(okJson.matched).toBe(true);
+      expect(okJson.payment.status).toBe('succeeded');
+      expect(okJson.chatAccessCode).toMatch(/^\d{6}$/);
+
+      const updatedCase = ctx.tables.cases.find((c) => c.id === caseId);
+      expect(updatedCase?.payment_unlocked).toBe(true);
+      expect(updatedCase?.status).toBe('open');
+      expect(updatedCase?.chat_access_code_enc).toBeTruthy();
+    } finally {
+      if (prevSecret === undefined) delete process.env.SASPAY_WEBHOOK_SECRET;
+      else process.env.SASPAY_WEBHOOK_SECRET = prevSecret;
+    }
+  });
 });
+

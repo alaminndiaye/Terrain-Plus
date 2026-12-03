@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
+import { getAppConfig } from '@/lib/config';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { randomId } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
@@ -102,7 +103,11 @@ export async function POST(req: Request) {
       },
     });
 
-    return jsonOk({ idempotentReplay: false, payment, breakdown }, 201);
+    const appConfig = getAppConfig();
+    const rawPaymentLink = isStudent ? appConfig.studentPaymentLink : appConfig.standardPaymentLink;
+    const paymentLink = /^https:\/\//i.test(rawPaymentLink) ? rawPaymentLink : null;
+
+    return jsonOk({ idempotentReplay: false, payment, breakdown, paymentLink }, 201);
   } catch (err) {
     return jsonError(err);
   }

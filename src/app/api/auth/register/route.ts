@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { getAppConfig, validateStudentInstitutionEmail } from '@/lib/config';
-import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import {
+  deleteStorageObject,
+  getSupabaseAdmin,
+  uploadStorageObject,
+} from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { consumeRateLimit } from '@/lib/auth/session';
 import { sendOtpEmail } from '@/lib/adapters/email';
@@ -10,9 +14,11 @@ import {
   deriveAuthEmail,
   isAdultBirthDate,
   normalizePhone,
+  randomId,
   randomNumericCode,
   sha256Hex,
 } from '@/lib/security/crypto';
+import { validateDoctorCardPhoto } from '@/lib/security/files';
 
 const registerSchema = z.object({
   role: z.string().trim(),
@@ -20,7 +26,7 @@ const registerSchema = z.object({
   lastName: z.string().trim().min(2, 'Nom requis (min. 2 caractères).').max(60),
   phone: z.string().trim().min(7, 'Numéro de téléphone requis.'),
   address: z.string().trim().min(4, 'Adresse requise.').max(160),
-  city: z.string().trim().min(2).max(60).default('Dakar'),
+  city: z.string().trim().min(2, 'Ville requise.').max(60).default('Dakar'),
   birthDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date de naissance invalide (AAAA-MM-JJ).'),
   email: z.string().trim().email('Adresse e-mail invalide.').optional().or(z.literal('')),
   password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères.').max(100),
@@ -36,12 +42,80 @@ const registerSchema = z.object({
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+interface UploadedCardFile {
+  name: string;
+  buffer: Buffer;
+}
+
+function getFormString(fd: FormData, key: string): string {
+  const val = fd.get(key);
+  return typeof val === 'string' ? val : '';
+}
+
+function getFormBool(fd: FormData, key: string): boolean {
+  const val = getFormString(fd, key).trim().toLowerCase();
+  return val === 'true' || val === '1' || val === 'on';
+}
+
+async function readFormFile(fd: FormData, key: string): Promise<UploadedCardFile | null> {
+  const val = fd.get(key);
+  if (!val || typeof val === 'string' || typeof val.arrayBuffer !== 'function') {
+    return null;
+  }
+  const ab = await val.arrayBuffer();
+  return {
+    name: val.name || `${key}.jpg`,
+    buffer: Buffer.from(ab),
+  };
+}
+
+async function parseRegistrationPayload(req: Request): Promise<{
+  body: Record<string, unknown>;
+  cardFront: UploadedCardFile | null;
+  cardBack: UploadedCardFile | null;
+}> {
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+  if (contentType.includes('multipart/form-data')) {
+    const fd = await req.formData();
+    const [cardFront, cardBack] = await Promise.all([
+      readFormFile(fd, 'cardFront'),
+      readFormFile(fd, 'cardBack'),
+    ]);
+    return {
+      body: {
+        role: getFormString(fd, 'role'),
+        firstName: getFormString(fd, 'firstName'),
+        lastName: getFormString(fd, 'lastName'),
+        phone: getFormString(fd, 'phone'),
+        address: getFormString(fd, 'address'),
+        city: getFormString(fd, 'city') || 'Dakar',
+        birthDate: getFormString(fd, 'birthDate'),
+        email: getFormString(fd, 'email'),
+        password: getFormString(fd, 'password'),
+        acceptTerms: getFormBool(fd, 'acceptTerms'),
+        specialtyId: getFormString(fd, 'specialtyId'),
+        orderNumber: getFormString(fd, 'orderNumber'),
+        facilityName: getFormString(fd, 'facilityName'),
+        isStudent: getFormBool(fd, 'isStudent'),
+        studentInstitution: getFormString(fd, 'studentInstitution'),
+        studentEmail: getFormString(fd, 'studentEmail'),
+        studentCardNumber: getFormString(fd, 'studentCardNumber'),
+      },
+      cardFront,
+      cardBack,
+    };
+  }
+
+  const jsonBody = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  return { body: jsonBody, cardFront: null, cardBack: null };
+}
+
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
     await consumeRateLimit(`register:${ip}`, 15, 900);
 
-    const body = await req.json().catch(() => ({}));
+    const { body, cardFront, cardBack } = await parseRegistrationPayload(req);
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
       throw new AppError(400, 'INVALID_SIGNUP_FIELDS', parsed.error.issues[0]?.message || 'Champs invalides.');
@@ -111,7 +185,61 @@ export async function POST(req: Request) {
       );
     }
 
+    let validatedFront: { mimeType: string; safeName: string } | null = null;
+    let validatedBack: { mimeType: string; safeName: string } | null = null;
+
+    if (input.role === 'doctor') {
+      if (!input.specialtyId) {
+        throw new AppError(400, 'DOCTOR_SPECIALTY_REQUIRED', 'La spécialité principale est obligatoire.');
+      }
+      if (!input.orderNumber || input.orderNumber.trim().length < 3) {
+        throw new AppError(400, 'DOCTOR_ORDER_REQUIRED', 'Le numéro d’inscription à l’Ordre des Médecins est obligatoire.');
+      }
+      if (!input.facilityName || input.facilityName.trim().length < 3) {
+        throw new AppError(400, 'DOCTOR_FACILITY_REQUIRED', 'Le nom de la clinique ou structure d’exercice est obligatoire.');
+      }
+      if (!cardFront || !cardBack) {
+        throw new AppError(
+          400,
+          'DOCTOR_CARD_PHOTOS_REQUIRED',
+          'Les photos recto et verso de votre carte professionnelle sont obligatoires.'
+        );
+      }
+
+      try {
+        validatedFront = validateDoctorCardPhoto(
+          cardFront.buffer.subarray(0, 64),
+          cardFront.buffer.length,
+          cardFront.name
+        );
+        validatedBack = validateDoctorCardPhoto(
+          cardBack.buffer.subarray(0, 64),
+          cardBack.buffer.length,
+          cardBack.name
+        );
+      } catch (fileErr) {
+        const code = fileErr instanceof Error ? fileErr.message : 'UNSUPPORTED_IMAGE_TYPE';
+        throw new AppError(
+          code === 'FILE_TOO_LARGE' ? 413 : 400,
+          code,
+          'Les photos recto et verso doivent être des images JPEG, PNG ou WebP de 5 Mo maximum.'
+        );
+      }
+    }
+
     const admin = getSupabaseAdmin();
+
+    if (input.role === 'doctor' && input.specialtyId) {
+      const { data: specRow } = await admin
+        .from('specialties')
+        .select('id')
+        .eq('id', input.specialtyId)
+        .maybeSingle();
+      if (!specRow) {
+        throw new AppError(400, 'INVALID_SPECIALTY', 'Spécialité médicale introuvable.');
+      }
+    }
+
     const { data: existingPhone } = await admin
       .from('profiles')
       .select('id')
@@ -184,22 +312,70 @@ export async function POST(req: Request) {
         await admin.auth.admin.deleteUser(userId);
         throw new AppError(500, 'PROFILE_CREATE_FAILED', 'Impossible d’initialiser le profil sportif.');
       }
-    } else {
+    } else if (cardFront && cardBack && validatedFront && validatedBack) {
+      const slaDueIso = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
       const { error: docErr } = await admin.from('doctor_profiles').insert({
         user_id: userId,
         specialty_id: input.specialtyId || null,
-        order_number: input.orderNumber || '',
+        order_number: (input.orderNumber || '').trim(),
         public_name: `Dr. ${fullName}`,
         city: input.city,
-        facility_name: input.facilityName || '',
+        facility_name: (input.facilityName || '').trim(),
         facility_address: input.address,
         consultation_fee_fcfa: 10000,
-        verification_status: 'to_complete',
+        verification_status: 'pending',
+        submitted_at: nowIso,
+        sla_due_at: slaDueIso,
       });
       if (docErr) {
         await admin.from('profiles').delete().eq('id', userId);
         await admin.auth.admin.deleteUser(userId);
         throw new AppError(500, 'PROFILE_CREATE_FAILED', 'Impossible d’initialiser le profil médecin.');
+      }
+
+      const frontPath = `doctors/${userId}/${randomId(10)}_recto_${validatedFront.safeName}`;
+      const backPath = `doctors/${userId}/${randomId(10)}_verso_${validatedBack.safeName}`;
+
+      try {
+        await Promise.all([
+          uploadStorageObject('doctor-evidence', frontPath, cardFront.buffer, validatedFront.mimeType),
+          uploadStorageObject('doctor-evidence', backPath, cardBack.buffer, validatedBack.mimeType),
+        ]);
+
+        const { error: evErr } = await admin.from('doctor_evidence').insert([
+          {
+            doctor_id: userId,
+            doc_type: 'professional_card',
+            original_name_safe: `Recto carte pro · ${validatedFront.safeName}`,
+            mime_type: validatedFront.mimeType,
+            byte_size: cardFront.buffer.length,
+            storage_path: frontPath,
+          },
+          {
+            doctor_id: userId,
+            doc_type: 'professional_card',
+            original_name_safe: `Verso carte pro · ${validatedBack.safeName}`,
+            mime_type: validatedBack.mimeType,
+            byte_size: cardBack.buffer.length,
+            storage_path: backPath,
+          },
+        ]);
+
+        if (evErr) {
+          throw new Error('EVIDENCE_INSERT_FAILED');
+        }
+      } catch {
+        await Promise.all([
+          deleteStorageObject('doctor-evidence', frontPath).catch(() => {}),
+          deleteStorageObject('doctor-evidence', backPath).catch(() => {}),
+        ]);
+        await admin.from('profiles').delete().eq('id', userId);
+        await admin.auth.admin.deleteUser(userId);
+        throw new AppError(
+          500,
+          'EVIDENCE_SAVE_FAILED',
+          'Impossible d’enregistrer les photos de votre carte professionnelle.'
+        );
       }
     }
 

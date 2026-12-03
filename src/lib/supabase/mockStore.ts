@@ -1000,6 +1000,20 @@ export function getMockSupabaseAdmin() {
               error: null,
             };
           },
+          async upload(
+            storagePath: string,
+            fileBody: Buffer | Uint8Array,
+            options?: { contentType?: string }
+          ) {
+            const buf = Buffer.isBuffer(fileBody) ? fileBody : Buffer.from(fileBody);
+            writeMockStorageObject(
+              bucket,
+              storagePath,
+              buf,
+              options?.contentType || 'application/octet-stream'
+            );
+            return { data: { path: storagePath }, error: null };
+          },
           async download(storagePath: string) {
             const entry = db.storage.get(`${bucket}:${storagePath}`);
             if (!entry) return { data: null, error: { message: 'Missing file' } };

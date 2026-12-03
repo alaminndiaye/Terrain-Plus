@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
+  Camera,
   Check,
+  CheckCircle2,
   Eye,
   EyeOff,
   GraduationCap,
@@ -17,6 +19,7 @@ import {
   MailCheck,
   PhoneCall,
   ShieldCheck,
+  Upload,
   UserPlus,
 } from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
@@ -31,6 +34,7 @@ import { auth, googleAuthProvider } from '@/lib/firebase';
 import { getCachedSession, invalidateSessionCache } from '@/lib/sessionCache';
 import {
   getUniversityDomainInfo,
+  MAX_EVIDENCE_BYTES,
   SENEGAL_CITIES,
   SENEGAL_UNIVERSITIES,
   validateStudentInstitutionEmail,
@@ -93,6 +97,8 @@ function AuthPageContent() {
   const [specialtyId, setSpecialtyId] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
   const [facilityName, setFacilityName] = useState('');
+  const [cardFrontFile, setCardFrontFile] = useState<File | null>(null);
+  const [cardBackFile, setCardBackFile] = useState<File | null>(null);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   // OTP fields
@@ -269,6 +275,31 @@ function AuthPageContent() {
     }
   }
 
+  function handleCardPhotoSelect(side: 'front' | 'back', file: File | null) {
+    if (!file) {
+      if (side === 'front') setCardFrontFile(null);
+      else setCardBackFile(null);
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFeedback({
+        type: 'err',
+        msg: 'Format photo non pris en charge : utilisez une image JPEG, PNG ou WebP.',
+      });
+      return;
+    }
+    if (file.size > MAX_EVIDENCE_BYTES) {
+      setFeedback({
+        type: 'err',
+        msg: 'La photo dépasse la limite de 5 Mo. Compressez ou réduisez la taille du fichier.',
+      });
+      return;
+    }
+    setFeedback(null);
+    if (side === 'front') setCardFrontFile(file);
+    else setCardBackFile(file);
+  }
+
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
@@ -285,30 +316,74 @@ function AuthPageContent() {
       }
     }
 
+    if (role === 'doctor') {
+      if (!specialtyId || orderNumber.trim().length < 3 || facilityName.trim().length < 3) {
+        setFeedback({
+          type: 'err',
+          msg: 'Tous les champs professionnels (spécialité, n° Ordre et clinique/structure) sont obligatoires.',
+        });
+        return;
+      }
+      if (!cardFrontFile || !cardBackFile) {
+        setFeedback({
+          type: 'err',
+          msg: 'Veuillez déposer la photo recto et la photo verso de votre carte professionnelle.',
+        });
+        return;
+      }
+    }
+
     setLoading(true);
     try {
-      const res = await apiFetch<{ sandboxOtpCode?: string; otpTargetEmail?: string }>('/api/auth/register', {
-        method: 'POST',
-        body: {
-          role,
-          firstName,
-          lastName,
-          phone,
-          address,
-          city,
-          birthDate,
-          email: effectiveEmail,
-          password,
-          acceptTerms,
-          ...(role === 'athlete'
-            ? {
-                isStudent,
-                studentInstitution: isStudent ? studentInstitution : '',
-                studentEmail: isStudent ? studentEmail.trim() : '',
-              }
-            : { specialtyId, orderNumber, facilityName }),
-        },
-      });
+      let res: { sandboxOtpCode?: string; otpTargetEmail?: string };
+      if (role === 'doctor') {
+        const fd = new FormData();
+        fd.append('role', 'doctor');
+        fd.append('firstName', firstName.trim());
+        fd.append('lastName', lastName.trim());
+        fd.append('phone', phone.trim());
+        fd.append('address', address.trim());
+        fd.append('city', city);
+        fd.append('birthDate', birthDate);
+        fd.append('email', effectiveEmail);
+        fd.append('password', password);
+        fd.append('acceptTerms', String(acceptTerms));
+        fd.append('specialtyId', specialtyId);
+        fd.append('orderNumber', orderNumber.trim());
+        fd.append('facilityName', facilityName.trim());
+        if (cardFrontFile) fd.append('cardFront', cardFrontFile);
+        if (cardBackFile) fd.append('cardBack', cardBackFile);
+
+        const rawRes = await fetch('/api/auth/register', {
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin',
+        });
+        const data = await rawRes.json().catch(() => ({}));
+        if (!rawRes.ok) {
+          throw new Error(data?.error?.message || 'Erreur d’inscription.');
+        }
+        res = data as { sandboxOtpCode?: string; otpTargetEmail?: string };
+      } else {
+        res = await apiFetch<{ sandboxOtpCode?: string; otpTargetEmail?: string }>('/api/auth/register', {
+          method: 'POST',
+          body: {
+            role,
+            firstName,
+            lastName,
+            phone,
+            address,
+            city,
+            birthDate,
+            email: effectiveEmail,
+            password,
+            acceptTerms,
+            isStudent,
+            studentInstitution: isStudent ? studentInstitution : '',
+            studentEmail: isStudent ? studentEmail.trim() : '',
+          },
+        });
+      }
       invalidateSessionCache();
       if (res.sandboxOtpCode) {
         setSandboxOtpHint(res.sandboxOtpCode);
@@ -951,20 +1026,30 @@ function AuthPageContent() {
                         </div>
 
                         {role === 'doctor' && (
-                          <div className="tp-glass-subtle p-4 space-y-3">
-                            <p className="text-xs font-bold text-[var(--tp-accent-cyan)]">
-                              Informations professionnelles (ONMSN)
-                            </p>
+                          <div className="tp-glass-subtle p-4 space-y-4 border-[var(--tp-glass-border-active)]">
+                            <div className="space-y-0.5">
+                              <p className="text-xs font-bold text-[var(--tp-accent-cyan)]">
+                                Informations professionnelles &amp; carte ONMSN (tous les champs obligatoires)
+                              </p>
+                              <p className="text-[11px] text-[var(--tp-text-secondary)]">
+                                Votre numéro à l’Ordre, votre lieu d’exercice et les photos recto/verso de votre carte professionnelle sont requis pour vérification.
+                              </p>
+                            </div>
+
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                               <div>
                                 <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
                                   Spécialité principale *
                                 </label>
                                 <select
+                                  required={role === 'doctor'}
                                   value={specialtyId}
                                   onChange={(e) => setSpecialtyId(e.target.value)}
                                   className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
                                 >
+                                  {specialties.length === 0 && (
+                                    <option value="">Chargement...</option>
+                                  )}
                                   {specialties.map((s) => (
                                     <option key={s.id} value={s.id}>
                                       {s.name}
@@ -974,9 +1059,11 @@ function AuthPageContent() {
                               </div>
                               <div>
                                 <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                                  N° Ordre des Médecins
+                                  N° Ordre des Médecins *
                                 </label>
                                 <input
+                                  required={role === 'doctor'}
+                                  minLength={3}
                                   value={orderNumber}
                                   onChange={(e) => setOrderNumber(e.target.value)}
                                   placeholder="ONMSN-..."
@@ -985,15 +1072,81 @@ function AuthPageContent() {
                               </div>
                               <div>
                                 <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1">
-                                  Clinique / Structure
+                                  Clinique / Structure *
                                 </label>
                                 <input
+                                  required={role === 'doctor'}
+                                  minLength={3}
                                   value={facilityName}
                                   onChange={(e) => setFacilityName(e.target.value)}
                                   placeholder="Centre médico-sportif"
                                   className="w-full px-3.5 py-2.5 text-sm min-h-[44px]"
                                 />
                               </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                              <label
+                                className={`flex flex-col gap-1.5 rounded-[var(--tp-radius-inner)] border p-3 text-xs cursor-pointer transition-colors ${
+                                  cardFrontFile
+                                    ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)]'
+                                    : 'border-[var(--tp-glass-border)] bg-[var(--tp-surface-subtle)] hover:border-[var(--tp-glass-border-active)]'
+                                }`}
+                              >
+                                <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+                                    <span>Carte pro · Photo Recto *</span>
+                                  </span>
+                                  {cardFrontFile ? (
+                                    <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                  ) : (
+                                    <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                  )}
+                                </span>
+                                <span className="text-[11px] text-[var(--tp-text-secondary)] truncate">
+                                  {cardFrontFile
+                                    ? `${cardFrontFile.name} (${Math.max(1, Math.round(cardFrontFile.size / 1024))} Ko)`
+                                    : 'JPG, PNG ou WebP · 5 Mo max'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  onChange={(e) => handleCardPhotoSelect('front', e.target.files?.[0] || null)}
+                                  className="sr-only"
+                                />
+                              </label>
+
+                              <label
+                                className={`flex flex-col gap-1.5 rounded-[var(--tp-radius-inner)] border p-3 text-xs cursor-pointer transition-colors ${
+                                  cardBackFile
+                                    ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)]'
+                                    : 'border-[var(--tp-glass-border)] bg-[var(--tp-surface-subtle)] hover:border-[var(--tp-glass-border-active)]'
+                                }`}
+                              >
+                                <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+                                    <span>Carte pro · Photo Verso *</span>
+                                  </span>
+                                  {cardBackFile ? (
+                                    <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                  ) : (
+                                    <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                  )}
+                                </span>
+                                <span className="text-[11px] text-[var(--tp-text-secondary)] truncate">
+                                  {cardBackFile
+                                    ? `${cardBackFile.name} (${Math.max(1, Math.round(cardBackFile.size / 1024))} Ko)`
+                                    : 'JPG, PNG ou WebP · 5 Mo max'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  onChange={(e) => handleCardPhotoSelect('back', e.target.files?.[0] || null)}
+                                  className="sr-only"
+                                />
+                              </label>
                             </div>
                           </div>
                         )}
@@ -1002,6 +1155,7 @@ function AuthPageContent() {
                       <label className="flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)] cursor-pointer min-h-[44px]">
                         <input
                           type="checkbox"
+                          required
                           checked={acceptTerms}
                           onChange={(e) => setAcceptTerms(e.target.checked)}
                           className="mt-1 h-4 w-4 shrink-0"

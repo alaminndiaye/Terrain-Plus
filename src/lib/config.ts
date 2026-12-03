@@ -7,6 +7,13 @@ export const STUDENT_CONSULTATION_PRICE_FCFA = 5000;
 export const STUDENT_PLATFORM_COMMISSION_FCFA = 500;
 export const STUDENT_DOCTOR_NET_FCFA = 4500;
 
+export const STANDARD_PAYMENT_LINK = (
+  process.env.NEXT_PUBLIC_STANDARD_PAYMENT_URL || 'https://link.saspay.me/7jypoyyepng'
+).trim();
+export const STUDENT_PAYMENT_LINK = (
+  process.env.NEXT_PUBLIC_STUDENT_PAYMENT_URL || ''
+).trim();
+
 export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024; // 5 Mo
 export const MAX_IMAGE_OR_DOC_BYTES = 10 * 1024 * 1024; // 10 Mo
 export const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25 Mo
@@ -230,7 +237,10 @@ export function getAppConfig() {
     encryptionKeyBuffer,
     sessionSecret,
     webhookSecret,
+    saspayWebhookSecret: (process.env.SASPAY_WEBHOOK_SECRET || '').trim(),
     paymentAdapter: (process.env.PAYMENT_ADAPTER || 'sandbox').trim(),
+    standardPaymentLink: STANDARD_PAYMENT_LINK,
+    studentPaymentLink: STUDENT_PAYMENT_LINK,
     emailAdapter,
     emailFrom,
     emailWebhookUrl: (process.env.EMAIL_WEBHOOK_URL || '').trim(),

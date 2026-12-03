@@ -954,6 +954,24 @@ export function getPgAdminClient() {
               error: null,
             };
           },
+          async upload(
+            storagePath: string,
+            fileBody: Buffer | Uint8Array,
+            options?: { contentType?: string }
+          ) {
+            try {
+              const buf = Buffer.isBuffer(fileBody) ? fileBody : Buffer.from(fileBody);
+              await writeCloudStorageObject(
+                bucket,
+                storagePath,
+                buf,
+                options?.contentType || 'application/octet-stream'
+              );
+              return { data: { path: storagePath }, error: null };
+            } catch (err) {
+              return { data: null, error: formatPgError(err) };
+            }
+          },
           async download(storagePath: string) {
             const entry = await readCloudStorageObject(bucket, storagePath);
             if (!entry) return { data: null, error: { message: 'Missing file' } };

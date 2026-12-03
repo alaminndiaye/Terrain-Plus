@@ -75,6 +75,21 @@ export async function readStorageFileHeader(
   };
 }
 
+export async function uploadStorageObject(
+  bucket: 'doctor-evidence' | 'case-media',
+  storagePath: string,
+  buffer: Buffer,
+  contentType: string
+): Promise<void> {
+  const admin = getSupabaseAdmin();
+  const { error } = await admin.storage
+    .from(bucket)
+    .upload(storagePath, buffer, { contentType, upsert: true });
+  if (error) {
+    throw new AppError(500, 'STORAGE_UPLOAD_ERROR', 'Impossible d’enregistrer le justificatif.');
+  }
+}
+
 export async function deleteStorageObject(
   bucket: 'doctor-evidence' | 'case-media',
   storagePath: string

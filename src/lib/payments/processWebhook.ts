@@ -28,6 +28,19 @@ export async function processVerifiedPaymentWebhook(
     throw new AppError(400, 'INVALID_WEBHOOK_EVENT', 'Événement webhook incomplet.');
   }
 
+  return confirmPaymentOutcome({
+    eventId,
+    paymentId,
+    outcome: outcome as 'succeeded' | 'failed' | 'cancelled',
+  });
+}
+
+export async function confirmPaymentOutcome(params: {
+  eventId: string;
+  paymentId: string;
+  outcome: 'succeeded' | 'failed' | 'cancelled';
+}) {
+  const { eventId, paymentId, outcome } = params;
   const admin = getSupabaseAdmin();
   const { data: rpcRes, error } = await admin.rpc('rpc_confirm_payment_and_unlock_case', {
     p_payment_id: paymentId,

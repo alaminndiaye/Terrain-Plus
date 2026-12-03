@@ -108,3 +108,24 @@ export function validateDoctorEvidence(
     safeName: sanitizeDisplayFilename(originalName),
   };
 }
+
+export function validateDoctorCardPhoto(
+  headerBytes: Buffer,
+  byteSize: number,
+  originalName: string
+): { mimeType: string; safeName: string } {
+  if (!Number.isFinite(byteSize) || byteSize <= 0) {
+    throw new Error('EMPTY_FILE');
+  }
+  if (byteSize > MAX_EVIDENCE_BYTES) {
+    throw new Error('FILE_TOO_LARGE');
+  }
+  const detected = detectMediaFromMagicBytes(headerBytes);
+  if (!detected || detected.mediaKind !== 'image') {
+    throw new Error('UNSUPPORTED_IMAGE_TYPE');
+  }
+  return {
+    mimeType: detected.mimeType,
+    safeName: sanitizeDisplayFilename(originalName),
+  };
+}

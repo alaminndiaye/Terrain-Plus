@@ -2,14 +2,19 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowRight, Check, CheckCircle2, Copy, CreditCard, GraduationCap, KeyRound, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Copy, CreditCard, ExternalLink, GraduationCap, KeyRound, ShieldCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
-import { CONSULTATION_PRICE_FCFA, STUDENT_CONSULTATION_PRICE_FCFA } from '@/lib/config';
+import {
+  CONSULTATION_PRICE_FCFA,
+  STANDARD_PAYMENT_LINK,
+  STUDENT_CONSULTATION_PRICE_FCFA,
+  STUDENT_PAYMENT_LINK,
+} from '@/lib/config';
 import type { PricingTier } from '@/lib/types';
 
 interface PaymentRecord {
@@ -49,6 +54,7 @@ export default function AthletePaymentPage() {
   const [caseInfo, setCaseInfo] = useState<CasePaymentInfo | null>(null);
   const [channel, setChannel] = useState<'wave_sandbox' | 'orange_money_sandbox' | 'card_sandbox'>('wave_sandbox');
   const [pendingPay, setPendingPay] = useState<PaymentRecord | null>(null);
+  const [checkoutPaymentLink, setCheckoutPaymentLink] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -87,15 +93,23 @@ export default function AthletePaymentPage() {
     pendingPay?.gross_amount_fcfa ??
     caseInfo?.expectedFeeFcfa ??
     (isStudent ? STUDENT_CONSULTATION_PRICE_FCFA : CONSULTATION_PRICE_FCFA);
+  const fallbackTierLink = isStudent ? STUDENT_PAYMENT_LINK : STANDARD_PAYMENT_LINK;
+  const activePaymentLink =
+    checkoutPaymentLink && /^https:\/\//i.test(checkoutPaymentLink)
+      ? checkoutPaymentLink
+      : /^https:\/\//i.test(fallbackTierLink)
+      ? fallbackTierLink
+      : null;
 
   async function initCheckout() {
     setError(null);
     try {
-      const res = await apiFetch<{ payment: PaymentRecord }>('/api/payments/checkout', {
+      const res = await apiFetch<{ payment: PaymentRecord; paymentLink?: string | null }>('/api/payments/checkout', {
         method: 'POST',
         body: { caseId, paymentChannel: channel },
       });
       setPendingPay(res.payment);
+      setCheckoutPaymentLink(res.paymentLink ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Échec de l’initialisation du paiement.');
     }
@@ -290,15 +304,26 @@ export default function AthletePaymentPage() {
                   <p className="text-xs font-bold text-[var(--tp-status-warning-text)] font-mono tabular-nums">
                     Transaction {pendingPay.reference} ({formatFcfa(pendingPay.gross_amount_fcfa)}) initiée :
                   </p>
+                  {activePaymentLink && (
+                    <a
+                      href={activePaymentLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tp-btn-primary w-full min-h-[46px] px-4 py-2.5 text-sm font-bold inline-flex items-center justify-center gap-2"
+                    >
+                      <span>Payer {formatFcfa(pendingPay.gross_amount_fcfa)} via Saspay</span>
+                      <ExternalLink className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    </a>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <GlassButton
                       type="button"
                       onClick={() => simulateOutcome('succeeded')}
-                      variant="primary"
+                      variant={activePaymentLink ? 'secondary' : 'primary'}
                       size="sm"
                       className="flex-1"
                     >
-                      Confirmer le paiement
+                      {activePaymentLink ? 'J’ai payé, confirmer et obtenir le code' : 'Confirmer le paiement'}
                     </GlassButton>
                     <GlassButton
                       type="button"
