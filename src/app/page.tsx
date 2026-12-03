@@ -16,10 +16,6 @@ export default function SplashLoaderPage() {
 
   useEffect(() => {
     let active = true;
-    router.prefetch('/presentation');
-    router.prefetch('/auth');
-    router.prefetch('/sportif');
-    router.prefetch('/medecin');
 
     const stepTimer = window.setTimeout(() => {
       if (!active) return;
@@ -101,6 +97,7 @@ export default function SplashLoaderPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-[var(--tp-divider)]">
           <Link
             href="/auth?tab=login"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] px-2 -ml-2 transition-colors"
           >
             <LogIn className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -108,6 +105,7 @@ export default function SplashLoaderPage() {
           </Link>
           <Link
             href="/presentation"
+            prefetch={false}
             className="tp-btn-primary px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 min-h-[40px]"
           >
             <span>Découvrir</span>

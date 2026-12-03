@@ -125,12 +125,6 @@ function AuthPageContent() {
   }, [searchParams]);
 
   useEffect(() => {
-    router.prefetch('/sportif');
-    router.prefetch('/sportif/onboarding');
-    router.prefetch('/medecin');
-  }, [router]);
-
-  useEffect(() => {
     let active = true;
     let unsubscribeFirebase: (() => void) | null = null;
 
