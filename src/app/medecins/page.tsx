@@ -121,7 +121,7 @@ function DirectoryContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Explorer · Annuaire ONMSN"
+        eyebrow="Explorer · Annuaire Ordre National des Médecins du Sénégal (ONMSN)"
         title="Choisir un médecin du sport"
         subtitle="Ouvrez le profil d’un praticien vérifié pour découvrir son parcours, son tarif et réserver votre consultation."
         backHref="/sportif"

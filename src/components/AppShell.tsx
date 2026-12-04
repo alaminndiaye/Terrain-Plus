@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  QrCode,
   Search,
   Shield,
   ShieldCheck,
@@ -166,6 +167,7 @@ export function AppShell({
       : user?.role === 'doctor'
       ? [
           { href: '/medecin', label: 'Dossiers', icon: Stethoscope },
+          { href: '/medecin/scanner', label: 'Scanner QR', icon: QrCode },
           { href: '/medecin/profil', label: 'Profil', icon: User },
           { href: '/medecin/agenda', label: 'Agenda', icon: Calendar },
           { href: '/medecin/forum', label: 'Forum', icon: Users },
@@ -205,9 +207,9 @@ export function AppShell({
       ? [
           { href: '/medecin', label: 'Dossiers', icon: Stethoscope, isActive: pathname === '/medecin' || pathname.startsWith('/medecin/dossiers') },
           { href: '/medecin/agenda', label: 'Agenda', icon: Calendar, isActive: pathname.startsWith('/medecin/agenda') },
-          { href: '/medecin/forum', label: 'Forum', icon: Users, isActive: pathname.startsWith('/medecin/forum') },
+          { href: '/medecin/forum', label: 'Échanges', icon: Users, isActive: pathname.startsWith('/medecin/forum') || pathname.startsWith('/medecin/confreres') },
           { href: '/medecin/revenus', label: 'Revenus', icon: Wallet, isActive: pathname.startsWith('/medecin/revenus') },
-          { href: '/medecin/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/medecin/profil') },
+          { href: '/medecin/profil', label: 'Profil', icon: User, isActive: pathname.startsWith('/medecin/profil') || pathname.startsWith('/medecin/verification') },
         ]
       : user?.role === 'admin'
       ? [
@@ -223,7 +225,8 @@ export function AppShell({
           { href: '/auth', label: 'Connexion', icon: User, isActive: pathname.startsWith('/auth') },
         ];
 
-  const showMobileOverflowMenu = navItems.length > mobilePillItems.length;
+  const showMobileOverflowMenu =
+    user?.role === 'doctor' ? false : navItems.length > mobilePillItems.length;
 
   const portalSubtitle =
     user?.role === 'athlete'
@@ -409,6 +412,17 @@ export function AppShell({
                 </Link>
               </div>
               <div className="flex items-center gap-1.5 relative shrink-0">
+                {user?.role === 'doctor' &&
+                  session?.doctorVerificationStatus &&
+                  session.doctorVerificationStatus !== 'verified' && (
+                    <Link
+                      href="/medecin/verification"
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--tp-status-warning-bg)] border border-[var(--tp-status-warning-border)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--tp-status-warning-text)] whitespace-nowrap min-h-[36px]"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                      <span>Vérification</span>
+                    </Link>
+                  )}
                 {user && (
                   <button
                     type="button"

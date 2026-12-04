@@ -10,6 +10,7 @@ import {
   Clock,
   FolderHeart,
   MessageSquare,
+  QrCode,
   ShieldCheck,
   User,
   Users,
@@ -172,6 +173,10 @@ export default function DoctorDashboardPage() {
           }`}
           rightSlot={
             <div className="flex flex-wrap gap-2">
+              <GlassLinkButton href="/medecin/scanner" variant="primary" size="sm">
+                <QrCode className="w-4 h-4" strokeWidth={1.75} />
+                <span>Scanner patient</span>
+              </GlassLinkButton>
               <GlassLinkButton href="/medecin/profil" variant="ghost" size="sm">
                 <User className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
                 <span>Mon profil</span>

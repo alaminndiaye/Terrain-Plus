@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Flag, MessageSquare, MessageSquarePlus, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Flag, MessageCircle, MessageSquare, MessageSquarePlus, Search, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -186,6 +187,31 @@ export default function DoctorForumPage() {
             )
           }
         />
+
+        <div
+          role="tablist"
+          aria-label="Espace d’échanges médicaux"
+          className="inline-grid grid-cols-2 w-full sm:w-auto gap-1.5 p-1 rounded-[var(--tp-radius-inner)] bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)]"
+        >
+          <Link
+            href="/medecin/forum"
+            role="tab"
+            aria-selected={true}
+            className="min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm whitespace-nowrap"
+          >
+            <Users className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>Forum médical</span>
+          </Link>
+          <Link
+            href="/medecin/confreres"
+            role="tab"
+            aria-selected={false}
+            className="min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] whitespace-nowrap"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span>Messages confrères</span>
+          </Link>
+        </div>
 
         {notVerified ? (
           <GlassCard className="border-[var(--tp-status-warning-border)] bg-[var(--tp-status-warning-bg)] space-y-3">

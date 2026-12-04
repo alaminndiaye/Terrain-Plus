@@ -74,6 +74,7 @@ export async function GET() {
         evidence: evidence || [],
       },
       profile: {
+        userId: auth.user.id,
         publicName: profile?.public_name || `Dr. ${auth.user.full_name}`,
         specialtyId: profile?.specialty_id || null,
         specialtyName: (profile?.specialties as { name?: string } | null)?.name || '',

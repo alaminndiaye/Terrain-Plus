@@ -6,8 +6,10 @@ import {
   Activity,
   ArrowRight,
   CalendarClock,
+  ClipboardCheck,
   FolderHeart,
   GraduationCap,
+  PhoneCall,
   Search,
   Sparkles,
   Stethoscope,
@@ -80,13 +82,22 @@ export default function AthleteDashboardPage() {
           subtitle={
             isStudent
               ? `${studentInstitution || 'Campus Sénégal'} : accès campus vérifié et journal d’entraînement gratuit.`
-              : 'Consultations avec des médecins vérifiés ONMSN et journal d’entraînement gratuit.'
+              : 'Consultations avec des médecins vérifiés à l’Ordre National des Médecins du Sénégal (ONMSN) et journal gratuit.'
           }
           rightSlot={
-            <GlassLinkButton href="/medecins" variant="primary" size="md">
-              <Search className="w-4 h-4" strokeWidth={1.75} />
-              <span>Choisir un médecin</span>
-            </GlassLinkButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/urgence"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tp-status-danger-bg)] border border-[var(--tp-status-danger-border)] px-3.5 py-2 text-xs font-bold text-[var(--tp-status-danger-text)] hover:opacity-90 transition-opacity min-h-[44px] whitespace-nowrap shrink-0"
+              >
+                <PhoneCall className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                <span>Urgences 1515</span>
+              </Link>
+              <GlassLinkButton href="/medecins" variant="primary" size="md">
+                <Search className="w-4 h-4" strokeWidth={1.75} />
+                <span>Choisir un médecin</span>
+              </GlassLinkButton>
+            </div>
           }
         />
 
@@ -154,10 +165,14 @@ export default function AthleteDashboardPage() {
               ]}
               aspectClass="min-h-[240px] sm:min-h-[270px]"
               footerSlot={
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <GlassLinkButton href="/medecins" variant="secondary" size="md">
                     <Stethoscope className="w-4 h-4" strokeWidth={1.75} />
                     <span>Voir les médecins</span>
+                  </GlassLinkButton>
+                  <GlassLinkButton href="/plan" variant="ghost" size="md">
+                    <ClipboardCheck className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Proposer un plan</span>
                   </GlassLinkButton>
                 </div>
               }

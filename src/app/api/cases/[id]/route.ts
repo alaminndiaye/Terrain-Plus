@@ -8,6 +8,15 @@ import { decryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import type { TrainingLog } from '@/lib/types';
 
+function safeDecryptNote(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '';
+  try {
+    return decryptText(value);
+  } catch {
+    return '';
+  }
+}
+
 export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> }
@@ -26,7 +35,7 @@ export async function GET(
       { data: appointments },
       { data: referrals },
       { data: review },
-      { data: rtsPlan },
+      { data: rtsPlans },
     ] = await Promise.all([
       admin
         .from('doctor_profiles')
@@ -45,9 +54,14 @@ export async function GET(
         .eq('athlete_id', String(caseRow.athlete_id))
         .eq('status', 'active')
         .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(5),
     ]);
+
+    const rtsPlan =
+      (rtsPlans || []).find((p) => p.case_id === caseId) ||
+      (rtsPlans || []).find((p) => p.doctor_id === caseRow.doctor_id) ||
+      (rtsPlans || [])[0] ||
+      null;
 
     const unlocked = Boolean(caseRow.payment_unlocked);
     const hasChatCode = Boolean(caseRow.chat_access_code_enc);
@@ -271,9 +285,13 @@ export async function GET(
       returnToSportPlan: rtsPlan
         ? {
             ...rtsPlan,
-            steps: ((rtsPlan.return_to_sport_steps as Array<Record<string, unknown>>) || []).sort(
-              (a, b) => Number(a.step_order) - Number(b.step_order)
-            ),
+            steps: ((rtsPlan.return_to_sport_steps as Array<Record<string, unknown>>) || [])
+              .sort((a, b) => Number(a.step_order) - Number(b.step_order))
+              .map((s) => ({
+                ...s,
+                athlete_note: safeDecryptNote(s.athlete_note_enc),
+                doctor_note: safeDecryptNote(s.doctor_note_enc),
+              })),
           }
         : null,
     });

@@ -11,7 +11,7 @@ export const STANDARD_PAYMENT_LINK = (
   process.env.NEXT_PUBLIC_STANDARD_PAYMENT_URL || 'https://link.saspay.me/7jypoyyepng'
 ).trim();
 export const STUDENT_PAYMENT_LINK = (
-  process.env.NEXT_PUBLIC_STUDENT_PAYMENT_URL || ''
+  process.env.NEXT_PUBLIC_STUDENT_PAYMENT_URL || 'https://link.saspay.me/1tehrovrgvs'
 ).trim();
 
 export const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024; // 5 Mo

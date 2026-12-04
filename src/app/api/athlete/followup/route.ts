@@ -3,6 +3,15 @@ import { jsonError, jsonOk } from '@/lib/http/errors';
 import { decryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+function safeDecrypt(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '';
+  try {
+    return decryptText(value);
+  } catch {
+    return '';
+  }
+}
+
 export async function GET() {
   try {
     const auth = await requireRole('athlete');
@@ -35,13 +44,9 @@ export async function GET() {
             lastUpdatedByDoctorName: record.last_updated_by_doctor_id
               ? docNames.get(record.last_updated_by_doctor_id) || 'Médecin Terrain+'
               : null,
-            clinicalSummary: decryptText(record.clinical_summary_enc),
-            contraindications: record.contraindications_enc
-              ? decryptText(record.contraindications_enc)
-              : '',
-            fitnessGuidance: record.fitness_guidance_enc
-              ? decryptText(record.fitness_guidance_enc)
-              : '',
+            clinicalSummary: safeDecrypt(record.clinical_summary_enc),
+            contraindications: safeDecrypt(record.contraindications_enc),
+            fitnessGuidance: safeDecrypt(record.fitness_guidance_enc),
             nextFollowupAt: record.next_followup_at,
             updatedAt: record.updated_at,
           }
@@ -50,8 +55,8 @@ export async function GET() {
         id: e.id,
         caseId: e.case_id,
         doctorName: docNames.get(e.doctor_id) || 'Médecin Terrain+',
-        summary: decryptText(e.entry_summary_enc),
-        recommendations: decryptText(e.recommendations_enc),
+        summary: safeDecrypt(e.entry_summary_enc),
+        recommendations: safeDecrypt(e.recommendations_enc),
         fitnessStatus: e.fitness_status,
         nextFollowupAt: e.next_followup_at,
         createdAt: e.created_at,
@@ -72,9 +77,9 @@ export async function GET() {
             label: s.label,
             criteria: s.criteria,
             athleteDoneAt: s.athlete_done_at,
-            athleteNote: s.athlete_note_enc ? decryptText(String(s.athlete_note_enc)) : '',
+            athleteNote: safeDecrypt(s.athlete_note_enc),
             doctorValidatedAt: s.doctor_validated_at,
-            doctorNote: s.doctor_note_enc ? decryptText(String(s.doctor_note_enc)) : '',
+            doctorNote: safeDecrypt(s.doctor_note_enc),
           })),
       })),
     });

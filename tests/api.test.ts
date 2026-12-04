@@ -610,7 +610,11 @@ import { POST as dmStartPost } from '@/app/api/doctor/community/messages/route';
 import { POST as adminVerifyDecisionPost } from '@/app/api/admin/verifications/[doctorId]/decision/route';
 import { POST as adminAuditPost } from '@/app/api/admin/audit-logs/route';
 import { GET as adminOverviewGet } from '@/app/api/admin/overview/route';
-import { encryptText } from '@/lib/security/crypto';
+import { GET as athleteQrPassGet } from '@/app/api/athlete/qr-pass/route';
+import { POST as doctorScanPatientPost } from '@/app/api/doctor/scan-patient/route';
+import { POST as proposePlanPost } from '@/app/api/athlete/plans/propose/route';
+import { POST as doctorPlanReviewPost } from '@/app/api/doctor/plans/[planId]/review/route';
+import { decryptText, encryptText } from '@/lib/security/crypto';
 
 function jsonReq(url: string, method: string, body?: unknown) {
   return new Request(url, {
@@ -1523,6 +1527,7 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
     expect(payJson.payment.gross_amount_fcfa).toBe(5000);
     expect(payJson.payment.platform_commission_fcfa).toBe(500);
     expect(payJson.payment.doctor_net_fcfa).toBe(4500);
+    expect(payJson.paymentLink).toBe('https://link.saspay.me/1tehrovrgvs');
 
     const wh = signSandboxWebhook(
       { eventId: 'evt_student_1', paymentId: payJson.payment.id, outcome: 'succeeded' },
@@ -1739,5 +1744,384 @@ describe('End-to-End Platform Workflows & Security Contracts', () => {
       else process.env.SASPAY_WEBHOOK_SECRET = prevSecret;
     }
   });
+
+  it('generates signed patient QR passes and restricts scanning to verified doctors with audit log', async () => {
+    const athleteId = crypto.randomUUID();
+    const verifiedDocId = crypto.randomUUID();
+    const pendingDocId = crypto.randomUUID();
+
+    ctx.tables.profiles.push(
+      {
+        id: athleteId,
+        role: 'athlete',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Moussa Diallo',
+        email: 'moussa.qr@terrainplus.sn',
+        phone: '+221771112233',
+        city: 'Dakar',
+        birth_date: '2001-04-12',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: verifiedDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr Aminata Sow',
+        email: 'aminata.qr@terrainplus.sn',
+        phone: '+221774445566',
+        city: 'Dakar',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: pendingDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr En Attente',
+        email: 'pending.qr@terrainplus.sn',
+        phone: '+221779998877',
+        city: 'Thiès',
+        created_at: new Date().toISOString(),
+      }
+    );
+    ctx.tables.athlete_profiles.push({
+      user_id: athleteId,
+      primary_sport: 'football',
+      sports_json: ['football', 'athletisme'],
+      practice_level: 'amateur',
+      weekly_frequency: '4 séances/semaine',
+      medical_goal: 'Reprise sans douleur du genou droit',
+      is_student: true,
+      student_institution: 'UCAD',
+    });
+    ctx.tables.athlete_medical_records.push({
+      id: crypto.randomUUID(),
+      athlete_id: athleteId,
+      last_updated_by_doctor_id: verifiedDocId,
+      clinical_summary_enc: encryptText('Entorse bénigne LLI genou droit en phase de consolidation.'),
+      contraindications_enc: encryptText('Pas de pivots brusques pendant 10 jours.'),
+      fitness_guidance_enc: encryptText('Course en ligne autorisée sans douleur.'),
+      next_followup_at: null,
+      updated_at: new Date().toISOString(),
+    });
+    ctx.tables.doctor_profiles.push(
+      {
+        user_id: verifiedDocId,
+        public_name: 'Dr Aminata Sow',
+        verification_status: 'verified',
+        onmsn_number: 'ONMSN-QR-101',
+      },
+      {
+        user_id: pendingDocId,
+        public_name: 'Dr En Attente',
+        verification_status: 'pending',
+        onmsn_number: 'ONMSN-QR-102',
+      }
+    );
+
+    // 1. Athlete generates full dossier QR + identity-only QR
+    ctx.setAuthUser(athleteId);
+    const fullQrRes = await athleteQrPassGet(
+      new Request('http://localhost/api/athlete/qr-pass?scope=profile_and_dossier')
+    );
+    expect(fullQrRes.status).toBe(200);
+    const fullQrJson = await fullQrRes.json();
+    expect(fullQrJson.token).toMatch(/^tpqr_v1\./);
+    expect(fullQrJson.scanPath).toContain('/medecin/scanner?code=');
+    expect(fullQrJson.summary.hasMedicalRecord).toBe(true);
+
+    const identityQrRes = await athleteQrPassGet(
+      new Request('http://localhost/api/athlete/qr-pass?scope=profile_only')
+    );
+    expect(identityQrRes.status).toBe(200);
+    const identityQrJson = await identityQrRes.json();
+
+    // 2. Unverified doctor is rejected (403)
+    ctx.setAuthUser(pendingDocId);
+    const unverifiedRes = await doctorScanPatientPost(
+      jsonReq('http://localhost/api/doctor/scan-patient', 'POST', { code: fullQrJson.token })
+    );
+    expect(unverifiedRes.status).toBe(403);
+    const unverifiedJson = await unverifiedRes.json();
+    expect(unverifiedJson.error.code).toBe('DOCTOR_NOT_VERIFIED');
+
+    // 3. Verified doctor with tampered QR token is rejected (401)
+    ctx.setAuthUser(verifiedDocId);
+    const tamperedRes = await doctorScanPatientPost(
+      jsonReq('http://localhost/api/doctor/scan-patient', 'POST', {
+        code: `${fullQrJson.token.slice(0, -4)}ffff`,
+      })
+    );
+    expect(tamperedRes.status).toBe(401);
+
+    // 4. Verified doctor scans full dossier URL -> receives decrypted synthesis & audit entry
+    const scanFullRes = await doctorScanPatientPost(
+      jsonReq('http://localhost/api/doctor/scan-patient', 'POST', {
+        code: `https://terrainplus.sn${fullQrJson.scanPath}`,
+      })
+    );
+    expect(scanFullRes.status).toBe(200);
+    const scanFullJson = await scanFullRes.json();
+    expect(scanFullJson.scope).toBe('profile_and_dossier');
+    expect(scanFullJson.patient.fullName).toBe('Moussa Diallo');
+    expect(scanFullJson.dossier?.medicalRecord?.clinicalSummary).toContain('Entorse bénigne');
+    expect(
+      ctx.tables.audit_logs.some(
+        (l) => l.action === 'DOCTOR_SCANNED_PATIENT_QR' && l.target_id === athleteId && l.actor_id === verifiedDocId
+      )
+    ).toBe(true);
+
+    // 5. Verified doctor scans profile_only QR -> dossier must be omitted
+    const scanIdentityRes = await doctorScanPatientPost(
+      jsonReq('http://localhost/api/doctor/scan-patient', 'POST', { code: identityQrJson.token })
+    );
+    expect(scanIdentityRes.status).toBe(200);
+    const scanIdentityJson = await scanIdentityRes.json();
+    expect(scanIdentityJson.scope).toBe('profile_only');
+    expect(scanIdentityJson.dossier).toBeNull();
+  });
+
+  it('allows athlete to propose a structured plan from /plan without bypassing medical clearance', async () => {
+    const athleteId = crypto.randomUUID();
+    const verifiedDocId = crypto.randomUUID();
+    const pendingDocId = crypto.randomUUID();
+
+    ctx.tables.profiles.push(
+      {
+        id: athleteId,
+        role: 'athlete',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Khadija Ndiaye',
+        email: 'khadija.plan@terrainplus.sn',
+        phone: '+221772223344',
+        city: 'Saint-Louis',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: verifiedDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr Cheikh Mbaye',
+        email: 'cheikh.plan@terrainplus.sn',
+        phone: '+221773334455',
+        city: 'Dakar',
+        created_at: new Date().toISOString(),
+      }
+    );
+    ctx.tables.doctor_profiles.push(
+      {
+        user_id: verifiedDocId,
+        public_name: 'Dr Cheikh Mbaye',
+        verification_status: 'verified',
+      },
+      {
+        user_id: pendingDocId,
+        public_name: 'Dr Non Vérifié',
+        verification_status: 'pending',
+      }
+    );
+
+    ctx.setAuthUser(athleteId);
+
+    // 1. Unverified doctor target must be rejected
+    const badDocRes = await proposePlanPost(
+      jsonReq('http://localhost/api/athlete/plans/propose', 'POST', {
+        doctorId: pendingDocId,
+        title: 'Reprise course genou',
+        objective: 'Reprendre la course à pied sans gêne après 3 semaines.',
+        weeklyFrequency: '3 séances / semaine',
+        steps: [{ label: 'Footing 20 min terrain plat', criteria: 'Douleur <= 1/10' }],
+      })
+    );
+    expect(badDocRes.status).toBe(400);
+    expect((await badDocRes.json()).error.code).toBe('DOCTOR_NOT_VERIFIED');
+
+    // 2. Valid proposal creates active plan with durationLabel, null medical clearance & notifies doctor
+    const okRes = await proposePlanPost(
+      jsonReq('http://localhost/api/athlete/plans/propose', 'POST', {
+        doctorId: verifiedDocId,
+        title: 'Reprise progressive basketball',
+        objective: 'Valider les appuis latéraux et les sauts avant retour collectif.',
+        weeklyFrequency: '3 séances / semaine',
+        steps: [
+          {
+            label: 'Course en ligne 25 min',
+            durationLabel: 'Semaine 1',
+            criteria: 'Aucune douleur le lendemain',
+          },
+          { label: 'Travail proprioceptif et tirs', criteria: 'Stabilité complète' },
+        ],
+      })
+    );
+    expect(okRes.status).toBe(201);
+    const okJson = await okRes.json();
+    expect(okJson.plan.title).toBe('Proposition · Reprise progressive basketball');
+    expect(okJson.plan.stepsCount).toBe(2);
+
+    const savedPlan = ctx.tables.return_to_sport_plans.find((p) => p.id === okJson.plan.id);
+    expect(savedPlan?.status).toBe('active');
+    expect(savedPlan?.cleared_by_doctor_id).toBeNull();
+    expect(savedPlan?.cleared_at).toBeNull();
+
+    const savedSteps = ctx.tables.return_to_sport_steps.filter((s) => s.plan_id === okJson.plan.id);
+    expect(savedSteps).toHaveLength(2);
+    expect(savedSteps[0]?.criteria).toContain('Durée : Semaine 1');
+    expect(savedSteps.every((s) => !s.doctor_validated_at)).toBe(true);
+    expect(
+      ctx.tables.notifications.some((n) => n.user_id === verifiedDocId && n.target_ref === okJson.plan.id)
+    ).toBe(true);
+    expect(
+      ctx.tables.audit_logs.some((l) => l.action === 'ATHLETE_PROPOSED_PLAN' && l.target_id === okJson.plan.id)
+    ).toBe(true);
+  });
+
+  it('allows assigned verified doctor to approve, adjust, or archive an athlete-proposed plan', async () => {
+    const athleteId = crypto.randomUUID();
+    const assignedDocId = crypto.randomUUID();
+    const otherDocId = crypto.randomUUID();
+    const pendingDocId = crypto.randomUUID();
+
+    ctx.tables.profiles.push(
+      {
+        id: athleteId,
+        role: 'athlete',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Ibrahima Fall',
+        email: 'ibrahima.review@terrainplus.sn',
+        phone: '+221774445566',
+        city: 'Dakar',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: assignedDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr Aminata Sow',
+        email: 'aminata.review@terrainplus.sn',
+        phone: '+221775556677',
+        city: 'Dakar',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: otherDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr Oumar Ba',
+        email: 'oumar.review@terrainplus.sn',
+        phone: '+221776667788',
+        city: 'Thiès',
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: pendingDocId,
+        role: 'doctor',
+        status: 'active',
+        phone_verified: true,
+        full_name: 'Dr Pending',
+        email: 'pending.review@terrainplus.sn',
+        phone: '+221777778899',
+        city: 'Dakar',
+        created_at: new Date().toISOString(),
+      }
+    );
+
+    ctx.tables.doctor_profiles.push(
+      { user_id: assignedDocId, public_name: 'Dr Aminata Sow', verification_status: 'verified' },
+      { user_id: otherDocId, public_name: 'Dr Oumar Ba', verification_status: 'verified' },
+      { user_id: pendingDocId, public_name: 'Dr Pending', verification_status: 'pending' }
+    );
+
+    ctx.setAuthUser(athleteId);
+    const propRes = await proposePlanPost(
+      jsonReq('http://localhost/api/athlete/plans/propose', 'POST', {
+        doctorId: assignedDocId,
+        title: 'Reprise entorse cheville',
+        objective: 'Retrouver appuis stables sans douleur.',
+        weeklyFrequency: '3 séances / semaine',
+        steps: [
+          { label: 'Mobilité douce', durationLabel: 'Semaine 1', criteria: 'Zéro douleur' },
+          { label: 'Course en ligne', durationLabel: 'Semaine 2', criteria: '30 min max' },
+        ],
+      })
+    );
+    expect(propRes.status).toBe(201);
+    const planId = (await propRes.json()).plan.id as string;
+
+    // 1. Unverified doctor is rejected (403)
+    ctx.setAuthUser(pendingDocId);
+    const pendingAttempt = await doctorPlanReviewPost(
+      jsonReq(`http://localhost/api/doctor/plans/${planId}/review`, 'POST', {
+        decision: 'approve',
+      }),
+      { params: Promise.resolve({ planId }) }
+    );
+    expect(pendingAttempt.status).toBe(403);
+
+    // 2. Different verified doctor is rejected (403)
+    ctx.setAuthUser(otherDocId);
+    const wrongDocAttempt = await doctorPlanReviewPost(
+      jsonReq(`http://localhost/api/doctor/plans/${planId}/review`, 'POST', {
+        decision: 'approve',
+      }),
+      { params: Promise.resolve({ planId }) }
+    );
+    expect(wrongDocAttempt.status).toBe(403);
+
+    // 3. Assigned doctor cannot adjust without note (400)
+    ctx.setAuthUser(assignedDocId);
+    const missingNoteAttempt = await doctorPlanReviewPost(
+      jsonReq(`http://localhost/api/doctor/plans/${planId}/review`, 'POST', {
+        decision: 'adjust',
+        doctorNote: '',
+      }),
+      { params: Promise.resolve({ planId }) }
+    );
+    expect(missingNoteAttempt.status).toBe(400);
+    expect((await missingNoteAttempt.json()).error.code).toBe('DOCTOR_NOTE_REQUIRED');
+
+    // 4. Assigned doctor adjusts with note -> encrypted note saved & athlete notified
+    const adjustRes = await doctorPlanReviewPost(
+      jsonReq(`http://localhost/api/doctor/plans/${planId}/review`, 'POST', {
+        decision: 'adjust',
+        doctorNote: 'Rester sous 25 min en semaine 1.',
+      }),
+      { params: Promise.resolve({ planId }) }
+    );
+    expect(adjustRes.status).toBe(200);
+    const adjustJson = await adjustRes.json();
+    expect(adjustJson.plan.title).toBe('Ajusté médecin · Reprise entorse cheville');
+    expect(adjustJson.plan.status).toBe('active');
+
+    const firstStep = ctx.tables.return_to_sport_steps.find(
+      (s) => s.plan_id === planId && s.step_order === 1
+    );
+    expect(decryptText(String(firstStep?.doctor_note_enc))).toBe('Rester sous 25 min en semaine 1.');
+    expect(ctx.tables.notifications.some((n) => n.user_id === athleteId && n.target_ref === planId)).toBe(true);
+    expect(
+      ctx.tables.audit_logs.some((l) => l.action === 'DOCTOR_REVIEWED_ATHLETE_PLAN' && l.target_id === planId)
+    ).toBe(true);
+
+    // 5. Assigned doctor can archive -> DB status becomes archived
+    const archiveRes = await doctorPlanReviewPost(
+      jsonReq(`http://localhost/api/doctor/plans/${planId}/review`, 'POST', {
+        decision: 'archive',
+        doctorNote: 'Repos complet recommandé avant reprise.',
+      }),
+      { params: Promise.resolve({ planId }) }
+    );
+    expect(archiveRes.status).toBe(200);
+    const updatedPlan = ctx.tables.return_to_sport_plans.find((p) => p.id === planId);
+    expect(updatedPlan?.status).toBe('archived');
+    expect(updatedPlan?.title).toBe('Archivé · Reprise entorse cheville');
+  });
 });
+
+
 

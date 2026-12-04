@@ -37,7 +37,7 @@ const INTRO_SLIDES: IntroSlide[] = [
     stepLabel: '01 · Médecins certifiés',
     title: 'Consultez un médecin du sport vérifié.',
     description:
-      'Choisissez votre praticien inscrit à l’ONMSN pour un échange en visioconférence ou un rendez-vous au cabinet au Sénégal.',
+      'Choisissez votre praticien inscrit à l’Ordre National des Médecins du Sénégal (ONMSN) pour un échange en visioconférence ou un rendez-vous au cabinet au Sénégal.',
     highlight: 'Profil complet visible avant toute prise de rendez-vous.',
     image: heroStadiumImg.src,
     imageAlt: 'Sportifs sénégalais sur piste d’athlétisme',
@@ -243,12 +243,21 @@ export default function PresentationPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pt-1 text-xs text-[var(--tp-text-secondary)]">
-                <Link
-                  href="/prevention"
-                  className="font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center min-h-[36px]"
-                >
-                  <span>Fiches prévention</span>
-                </Link>
+                <div className="flex items-center gap-3">
+                  <Link
+                    href="/prevention"
+                    className="font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center min-h-[36px]"
+                  >
+                    <span>Fiches prévention</span>
+                  </Link>
+                  <span aria-hidden="true" className="text-[var(--tp-text-muted)]">·</span>
+                  <Link
+                    href="/#présentation"
+                    className="font-semibold text-[var(--tp-text-primary)] hover:text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center min-h-[36px]"
+                  >
+                    <span>Dossier projet</span>
+                  </Link>
+                </div>
                 <span className="inline-flex items-center gap-1 text-[var(--tp-text-muted)]">
                   <Lock className="h-3 w-3" strokeWidth={1.75} />
                   <span>Données chiffrées (18+)</span>

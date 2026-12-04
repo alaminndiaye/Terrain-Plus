@@ -39,7 +39,7 @@ export function LegalFooter({
           </Link>
         </div>
         <p className="leading-relaxed">
-          Éditeur : Terrain+ · Dakar, Sénégal · contact@terrainplus.sn · Données de santé chiffrées (Loi n° 2008-12 / CDP Sénégal). Mise en relation avec des médecins inscrits à l’ONMSN, sans diagnostic automatisé ni avis d’aptitude en ligne.
+          Éditeur : Terrain+ · Dakar, Sénégal · contact@terrainplus.sn · Données de santé chiffrées (Loi n° 2008-12 / CDP Sénégal). Mise en relation avec des médecins inscrits à l’Ordre National des Médecins du Sénégal (ONMSN), sans diagnostic automatisé ni avis d’aptitude en ligne.
         </p>
       </footer>
     );
@@ -54,7 +54,7 @@ export function LegalFooter({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--tp-text-secondary)]">
           <div className="flex flex-wrap items-center gap-3">
             <BrandLockup size="sm" />
-            <span>Consultations sportives (18+) · Praticiens vérifiés ONMSN</span>
+            <span>Consultations sportives (18+) · Praticiens vérifiés à l’Ordre National des Médecins du Sénégal (ONMSN)</span>
           </div>
           <span className="font-mono text-[var(--tp-accent-cyan)] font-semibold">terrainplus.sn</span>
         </div>

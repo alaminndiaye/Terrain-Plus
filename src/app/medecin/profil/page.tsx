@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Lock, MapPin, ShieldCheck, UserCheck } from 'lucide-react';
+import { Briefcase, Lock, MapPin, QrCode, ShieldCheck, UserCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { QrIdentityCard } from '@/components/ui/QrIdentityCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
 import { invalidateSessionCache } from '@/lib/sessionCache';
@@ -23,6 +24,7 @@ interface DoctorProfileResp {
     evidence: Array<{ id: string }>;
   };
   profile: {
+    userId?: string;
     publicName: string;
     specialtyId: string | null;
     specialtyName: string;
@@ -68,6 +70,13 @@ export default function DoctorProfilePage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [origin, setOrigin] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOrigin(window.location.origin);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -199,6 +208,27 @@ export default function DoctorProfilePage() {
               )}
             </GlassCard>
 
+            {data?.profile.userId && (
+              <QrIdentityCard
+                title="Mon QR Code praticien"
+                subtitle="Présentez ce QR code aux sportifs ou clubs pour ouvrir directement votre fiche médecin ONMSN et prise de rendez-vous."
+                qrValue={`${origin}/medecins/${data.profile.userId}`}
+                fileName={`terrainplus-medecin-${data.profile.userId.slice(0, 8)}.png`}
+                badgeLabel={
+                  data.verification.status === 'verified' ? 'Fiche publique active' : 'En vérification'
+                }
+                footerNote="Un sportif qui scanne ce QR code accède à votre parcours, votre clinique et la prise de consultation."
+                actionsSlot={
+                  <div className="pt-1">
+                    <GlassLinkButton href="/medecin/scanner" variant="secondary" size="sm">
+                      <QrCode className="h-4 w-4" strokeWidth={1.75} />
+                      <span>Scanner le QR d’un patient</span>
+                    </GlassLinkButton>
+                  </div>
+                }
+              />
+            )}
+
             {/* Section 1: Carrière & Parcours sportif */}
             <GlassCard className="space-y-4">
               <div className="flex items-center gap-2.5">
@@ -247,7 +277,7 @@ export default function DoctorProfilePage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
-                    Numéro d’inscription ONMSN *
+                    N° Ordre National des Médecins du Sénégal (ONMSN) *
                   </label>
                   <input
                     required

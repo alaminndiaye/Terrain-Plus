@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
+  ArrowRight,
   Camera,
   Check,
   CheckCircle2,
@@ -19,6 +20,7 @@ import {
   MailCheck,
   PhoneCall,
   ShieldCheck,
+  Trash2,
   Upload,
   UserPlus,
 } from 'lucide-react';
@@ -99,6 +101,9 @@ function AuthPageContent() {
   const [facilityName, setFacilityName] = useState('');
   const [cardFrontFile, setCardFrontFile] = useState<File | null>(null);
   const [cardBackFile, setCardBackFile] = useState<File | null>(null);
+  const [cardFrontPreviewUrl, setCardFrontPreviewUrl] = useState<string | null>(null);
+  const [cardBackPreviewUrl, setCardBackPreviewUrl] = useState<string | null>(null);
+  const [registerStep, setRegisterStep] = useState<1 | 2>(1);
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   // OTP fields
@@ -113,6 +118,26 @@ function AuthPageContent() {
   const role: 'athlete' | 'doctor' = accountChoice === 'doctor' ? 'doctor' : 'athlete';
   const isStudent = accountChoice === 'athlete_student';
   const selectedUniInfo = getUniversityDomainInfo(studentInstitution);
+
+  useEffect(() => {
+    if (!cardFrontFile) {
+      setCardFrontPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(cardFrontFile);
+    setCardFrontPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [cardFrontFile]);
+
+  useEffect(() => {
+    if (!cardBackFile) {
+      setCardBackPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(cardBackFile);
+    setCardBackPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [cardBackFile]);
 
   useEffect(() => {
     const step = searchParams.get('step');
@@ -294,8 +319,63 @@ function AuthPageContent() {
     else setCardBackFile(file);
   }
 
+  function handleNextRegisterStep() {
+    setFeedback(null);
+    if (firstName.trim().length < 2 || lastName.trim().length < 2) {
+      setFeedback({ type: 'err', msg: 'Veuillez saisir votre prénom et votre nom (2 caractères min.).' });
+      return;
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 7) {
+      setFeedback({ type: 'err', msg: 'Veuillez indiquer un numéro de téléphone valide au Sénégal.' });
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+      setFeedback({ type: 'err', msg: 'Veuillez sélectionner votre date de naissance.' });
+      return;
+    }
+    const [y, m, d] = birthDate.split('-').map(Number);
+    const dob = new Date(Date.UTC(y, m - 1, d));
+    const now = new Date();
+    let age = now.getUTCFullYear() - dob.getUTCFullYear();
+    const monthDiff = now.getUTCMonth() - dob.getUTCMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dob.getUTCDate())) {
+      age -= 1;
+    }
+    if (age < 18) {
+      setFeedback({
+        type: 'err',
+        msg: 'La plateforme est réservée aux personnes majeures (18 ans et plus).',
+      });
+      return;
+    }
+    if (address.trim().length < 4) {
+      setFeedback({ type: 'err', msg: 'Veuillez préciser votre quartier ou adresse (4 caractères min.).' });
+      return;
+    }
+    if (role === 'athlete' && isStudent) {
+      if (studentInstitution.trim().length < 2) {
+        setFeedback({ type: 'err', msg: 'Veuillez choisir votre université ou établissement.' });
+        return;
+      }
+      const domainCheck = validateStudentInstitutionEmail(studentEmail.trim(), studentInstitution);
+      if (!domainCheck.valid) {
+        setFeedback({
+          type: 'err',
+          msg: domainCheck.reason || 'Adresse e-mail universitaire non reconnue.',
+        });
+        return;
+      }
+    }
+    setRegisterStep(2);
+  }
+
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
+    if (registerStep === 1) {
+      handleNextRegisterStep();
+      return;
+    }
     setFeedback(null);
     const effectiveEmail = (isStudent ? studentEmail : email).trim();
 
@@ -526,7 +606,7 @@ function AuthPageContent() {
               <ul className="space-y-2.5 text-xs text-[#DCE7DF]">
                 <li className="flex items-start gap-2.5">
                   <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Téléconsultations vidéo et rendez-vous cabinet avec médecins inscrits à l’ONMSN</span>
+                  <span>Téléconsultations vidéo et rendez-vous cabinet avec médecins inscrits à l’Ordre National des Médecins du Sénégal (ONMSN)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
@@ -591,6 +671,7 @@ function AuthPageContent() {
                     aria-selected={view === 'register'}
                     onClick={() => {
                       setFeedback(null);
+                      setRegisterStep(1);
                       setView('register');
                     }}
                     className={`min-h-[44px] px-3 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
@@ -756,12 +837,29 @@ function AuthPageContent() {
                     transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-5"
                   >
-                    <div className="space-y-1">
-                      <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)]">
-                        Créer un compte
-                      </h1>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)]">
+                          Créer un compte
+                        </h1>
+                        <span className="text-xs font-mono font-bold text-[var(--tp-accent-cyan)] tabular-nums shrink-0">
+                          Étape {registerStep}/2
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2" aria-label="Progression de l’inscription">
+                        <div className="h-1.5 rounded-full bg-[var(--tp-accent-gold)]" />
+                        <div
+                          className={`h-1.5 rounded-full transition-colors duration-200 ${
+                            registerStep === 2 ? 'bg-[var(--tp-accent-gold)]' : 'bg-[var(--tp-surface-subtle)]'
+                          }`}
+                        />
+                      </div>
                       <p className="text-sm text-[var(--tp-text-secondary)]">
-                        Sélectionnez votre profil puis confirmez votre adresse e-mail par code OTP.
+                        {registerStep === 1
+                          ? 'Choisissez votre profil et renseignez vos coordonnées principales.'
+                          : role === 'doctor'
+                          ? 'Définissez vos accès et joignez les photos recto/verso de votre carte ONMSN.'
+                          : 'Définissez votre mot de passe et recevez votre code OTP par e-mail.'}
                       </p>
                     </div>
 
@@ -773,11 +871,13 @@ function AuthPageContent() {
                       ))}
 
                     <form onSubmit={handleRegister} className="space-y-5">
-                      {/* Section 1: Profile Type */}
-                      <div className="space-y-2.5">
-                        <p className="text-xs font-bold uppercase tracking-wider text-[var(--tp-text-muted)]">
-                          1. Type de compte
-                        </p>
+                      {registerStep === 1 ? (
+                        <>
+                          {/* Section 1: Profile Type */}
+                          <div className="space-y-2.5">
+                            <p className="text-xs font-bold uppercase tracking-wider text-[var(--tp-text-muted)]">
+                              1. Type de compte
+                            </p>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <button
                             type="button"
@@ -968,10 +1068,47 @@ function AuthPageContent() {
                         </div>
                       </div>
 
+                      <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                        <GlassButton type="submit" disabled={loading || googleLoading} fullWidth size="lg" variant="primary">
+                          <span>
+                            {role === 'doctor'
+                              ? 'Continuer vers les justificatifs ONMSN'
+                              : 'Continuer vers la sécurité du compte'}
+                          </span>
+                          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                        </GlassButton>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* Step 1 recap pill */}
+                      <div className="tp-glass-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-bold text-[var(--tp-text-primary)] truncate">
+                            {firstName} {lastName} ·{' '}
+                            {role === 'doctor' ? 'Médecin ONMSN' : isStudent ? 'Étudiant campus' : 'Sportif 18+'}
+                          </p>
+                          <p className="text-[var(--tp-text-secondary)] truncate">
+                            {phone} · {city}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFeedback(null);
+                            setRegisterStep(1);
+                          }}
+                          className="inline-flex items-center gap-1 font-bold text-[var(--tp-accent-cyan)] hover:underline min-h-[36px] px-2 cursor-pointer shrink-0"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          <span>Modifier</span>
+                        </button>
+                      </div>
+
                       {/* Section 3: Credentials & Professional Info */}
-                      <div className="space-y-3 pt-2 border-t border-[var(--tp-divider)]">
+                      <div className="space-y-3">
                         <p className="text-xs font-bold uppercase tracking-wider text-[var(--tp-text-muted)]">
-                          3. Accès sécurisé
+                          {role === 'doctor' ? '3. Accès & carte professionnelle' : '3. Accès sécurisé'}
                         </p>
 
                         <div className={`grid grid-cols-1 ${isStudent ? '' : 'sm:grid-cols-2'} gap-3`}>
@@ -1023,10 +1160,10 @@ function AuthPageContent() {
                           <div className="tp-glass-subtle p-4 space-y-4 border-[var(--tp-glass-border-active)]">
                             <div className="space-y-0.5">
                               <p className="text-xs font-bold text-[var(--tp-accent-cyan)]">
-                                Informations professionnelles &amp; carte ONMSN (tous les champs obligatoires)
+                                Informations professionnelles &amp; carte de l’Ordre National des Médecins du Sénégal (ONMSN)
                               </p>
                               <p className="text-[11px] text-[var(--tp-text-secondary)]">
-                                Votre numéro à l’Ordre, votre lieu d’exercice et les photos recto/verso de votre carte professionnelle sont requis pour vérification.
+                                Tous les champs sont obligatoires. Vérifiez la netteté des photos recto et verso de votre carte professionnelle avant l’envoi.
                               </p>
                             </div>
 
@@ -1080,67 +1217,119 @@ function AuthPageContent() {
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                              <label
-                                className={`flex flex-col gap-1.5 rounded-[var(--tp-radius-inner)] border p-3 text-xs cursor-pointer transition-colors ${
+                              <div
+                                className={`rounded-[var(--tp-radius-inner)] border p-3 text-xs transition-colors space-y-2 ${
                                   cardFrontFile
                                     ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)]'
                                     : 'border-[var(--tp-glass-border)] bg-[var(--tp-surface-subtle)] hover:border-[var(--tp-glass-border-active)]'
                                 }`}
                               >
-                                <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
-                                    <span>Carte pro · Photo Recto *</span>
+                                <label className="flex flex-col gap-1.5 cursor-pointer">
+                                  <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+                                      <span>Carte pro · Photo Recto *</span>
+                                    </span>
+                                    {cardFrontFile ? (
+                                      <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                    ) : (
+                                      <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                    )}
                                   </span>
-                                  {cardFrontFile ? (
-                                    <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                  {cardFrontPreviewUrl ? (
+                                    <div className="relative overflow-hidden rounded-lg border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] aspect-[16/10]">
+                                      <img
+                                        src={cardFrontPreviewUrl}
+                                        alt="Aperçu recto carte professionnelle"
+                                        className="h-full w-full object-cover"
+                                      />
+                                    </div>
                                   ) : (
-                                    <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                    <span className="text-[11px] text-[var(--tp-text-secondary)]">
+                                      JPG, PNG ou WebP · 5 Mo max
+                                    </span>
                                   )}
-                                </span>
-                                <span className="text-[11px] text-[var(--tp-text-secondary)] truncate">
-                                  {cardFrontFile
-                                    ? `${cardFrontFile.name} (${Math.max(1, Math.round(cardFrontFile.size / 1024))} Ko)`
-                                    : 'JPG, PNG ou WebP · 5 Mo max'}
-                                </span>
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  onChange={(e) => handleCardPhotoSelect('front', e.target.files?.[0] || null)}
-                                  className="sr-only"
-                                />
-                              </label>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(e) => handleCardPhotoSelect('front', e.target.files?.[0] || null)}
+                                    className="sr-only"
+                                  />
+                                </label>
+                                {cardFrontFile && (
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tp-text-secondary)]">
+                                    <span className="truncate">
+                                      {cardFrontFile.name} ({Math.max(1, Math.round(cardFrontFile.size / 1024))} Ko)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCardPhotoSelect('front', null)}
+                                      aria-label="Supprimer la photo recto"
+                                      className="inline-flex items-center gap-1 font-semibold text-[var(--tp-status-danger-text)] hover:underline cursor-pointer shrink-0"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                      <span>Retirer</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
 
-                              <label
-                                className={`flex flex-col gap-1.5 rounded-[var(--tp-radius-inner)] border p-3 text-xs cursor-pointer transition-colors ${
+                              <div
+                                className={`rounded-[var(--tp-radius-inner)] border p-3 text-xs transition-colors space-y-2 ${
                                   cardBackFile
                                     ? 'border-[var(--tp-accent-cyan)] bg-[var(--tp-accent-primary-soft)]'
                                     : 'border-[var(--tp-glass-border)] bg-[var(--tp-surface-subtle)] hover:border-[var(--tp-glass-border-active)]'
                                 }`}
                               >
-                                <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
-                                    <span>Carte pro · Photo Verso *</span>
+                                <label className="flex flex-col gap-1.5 cursor-pointer">
+                                  <span className="font-semibold text-[var(--tp-text-primary)] flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Camera className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+                                      <span>Carte pro · Photo Verso *</span>
+                                    </span>
+                                    {cardBackFile ? (
+                                      <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                    ) : (
+                                      <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                    )}
                                   </span>
-                                  {cardBackFile ? (
-                                    <CheckCircle2 className="h-4 w-4 text-[var(--tp-status-success-text)] shrink-0" strokeWidth={2} />
+                                  {cardBackPreviewUrl ? (
+                                    <div className="relative overflow-hidden rounded-lg border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] aspect-[16/10]">
+                                      <img
+                                        src={cardBackPreviewUrl}
+                                        alt="Aperçu verso carte professionnelle"
+                                        className="h-full w-full object-cover"
+                                      />
+                                    </div>
                                   ) : (
-                                    <Upload className="h-3.5 w-3.5 text-[var(--tp-text-muted)] shrink-0" strokeWidth={1.75} />
+                                    <span className="text-[11px] text-[var(--tp-text-secondary)]">
+                                      JPG, PNG ou WebP · 5 Mo max
+                                    </span>
                                   )}
-                                </span>
-                                <span className="text-[11px] text-[var(--tp-text-secondary)] truncate">
-                                  {cardBackFile
-                                    ? `${cardBackFile.name} (${Math.max(1, Math.round(cardBackFile.size / 1024))} Ko)`
-                                    : 'JPG, PNG ou WebP · 5 Mo max'}
-                                </span>
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  onChange={(e) => handleCardPhotoSelect('back', e.target.files?.[0] || null)}
-                                  className="sr-only"
-                                />
-                              </label>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(e) => handleCardPhotoSelect('back', e.target.files?.[0] || null)}
+                                    className="sr-only"
+                                  />
+                                </label>
+                                {cardBackFile && (
+                                  <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tp-text-secondary)]">
+                                    <span className="truncate">
+                                      {cardBackFile.name} ({Math.max(1, Math.round(cardBackFile.size / 1024))} Ko)
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCardPhotoSelect('back', null)}
+                                      aria-label="Supprimer la photo verso"
+                                      className="inline-flex items-center gap-1 font-semibold text-[var(--tp-status-danger-text)] hover:underline cursor-pointer shrink-0"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                                      <span>Retirer</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </div>
                         )}
@@ -1159,9 +1348,26 @@ function AuthPageContent() {
                         </span>
                       </label>
 
-                      <GlassButton type="submit" disabled={loading || googleLoading} fullWidth size="lg" variant="primary">
-                        {loading ? 'Création et envoi du code...' : 'Créer mon compte et recevoir le code'}
-                      </GlassButton>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <GlassButton
+                          type="button"
+                          onClick={() => {
+                            setFeedback(null);
+                            setRegisterStep(1);
+                          }}
+                          variant="ghost"
+                          size="lg"
+                          className="sm:w-auto"
+                        >
+                          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                          <span>Retour</span>
+                        </GlassButton>
+                        <GlassButton type="submit" disabled={loading || googleLoading} fullWidth size="lg" variant="primary">
+                          {loading ? 'Création et envoi du code...' : 'Créer mon compte et recevoir le code'}
+                        </GlassButton>
+                      </div>
+                    </>
+                  )}
                     </form>
 
                     <div className="relative flex items-center py-1">

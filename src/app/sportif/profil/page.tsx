@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ChevronRight,
+  ClipboardCheck,
   Edit3,
   FileText,
   GraduationCap,
@@ -12,9 +13,10 @@ import {
   User,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { GlassButton } from '@/components/ui/GlassButton';
+import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { QrIdentityCard } from '@/components/ui/QrIdentityCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { SENEGAL_CITIES, SENEGAL_UNIVERSITIES } from '@/lib/config';
@@ -35,9 +37,39 @@ export default function AthleteProfilePage() {
   const [reqType, setReqType] = useState<'access' | 'correction' | 'deletion'>('access');
   const [reqNote, setReqNote] = useState('');
   const [activePanel, setActivePanel] = useState<ProfilePanel>('details');
+  const [qrScope, setQrScope] = useState<'profile_and_dossier' | 'profile_only'>('profile_and_dossier');
+  const [qrPass, setQrPass] = useState<{
+    scanPath: string;
+    expiresAt: string;
+    summary: { hasMedicalRecord: boolean; plansCount: number; casesCount: number };
+  } | null>(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [origin, setOrigin] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOrigin(window.location.origin);
+    }
+  }, []);
+
+  const loadQrPass = useCallback(async (scope: 'profile_and_dossier' | 'profile_only') => {
+    setQrLoading(true);
+    try {
+      const res = await apiFetch<{
+        scanPath: string;
+        expiresAt: string;
+        summary: { hasMedicalRecord: boolean; plansCount: number; casesCount: number };
+      }>(`/api/athlete/qr-pass?scope=${scope}`);
+      setQrPass(res);
+    } catch {
+      // Non-blocking fallback
+    } finally {
+      setQrLoading(false);
+    }
+  }, []);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -78,6 +110,10 @@ export default function AthleteProfilePage() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    loadQrPass(qrScope);
+  }, [loadQrPass, qrScope]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -159,16 +195,75 @@ export default function AthleteProfilePage() {
                 )}
               </div>
 
-              <GlassButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setActivePanel('details')}
-              >
-                <Edit3 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Modifier le profil</span>
-              </GlassButton>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <GlassButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setActivePanel('details')}
+                >
+                  <Edit3 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>Modifier le profil</span>
+                </GlassButton>
+                <GlassLinkButton href="/plan" variant="ghost" size="sm">
+                  <ClipboardCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>Proposer un plan</span>
+                </GlassLinkButton>
+              </div>
             </section>
+
+            {/* Patient QR Code Card (Profile + Encrypted Dossier Pass) */}
+            <div className="space-y-2.5">
+              <div
+                role="tablist"
+                aria-label="Portée du QR code patient"
+                className="inline-grid grid-cols-2 w-full sm:w-auto gap-1.5 p-1 rounded-[var(--tp-radius-inner)] bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={qrScope === 'profile_and_dossier'}
+                  onClick={() => setQrScope('profile_and_dossier')}
+                  className={`min-h-[40px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
+                    qrScope === 'profile_and_dossier'
+                      ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                      : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                  }`}
+                >
+                  Profil + Dossier médical
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={qrScope === 'profile_only'}
+                  onClick={() => setQrScope('profile_only')}
+                  className={`min-h-[40px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
+                    qrScope === 'profile_only'
+                      ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                      : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                  }`}
+                >
+                  Identité sportive seule
+                </button>
+              </div>
+
+              <QrIdentityCard
+                title="Mon QR Code sportif & dossier"
+                subtitle={
+                  qrScope === 'profile_and_dossier'
+                    ? 'Présentez ce QR code au médecin Terrain+ pour qu’il scanne votre profil, votre synthèse médicale et vos plans.'
+                    : 'Présentez uniquement votre identité sportive et vos coordonnées de base sans exposer votre dossier médical.'
+                }
+                qrValue={qrPass?.scanPath ? `${origin}${qrPass.scanPath}` : ''}
+                fileName="terrainplus-qr-patient.png"
+                badgeLabel={
+                  qrPass?.expiresAt ? `Valable 24h · ${qrPass.summary.casesCount} dossier(s)` : 'Passeport 24h'
+                }
+                footerNote="Ce QR code est chiffré et réservé uniquement aux médecins vérifiés ONMSN sur Terrain+."
+                onRefresh={() => loadQrPass(qrScope)}
+                refreshing={qrLoading}
+              />
+            </div>
 
             {/* Screen 3 inset info callout banner */}
             <GlassCard

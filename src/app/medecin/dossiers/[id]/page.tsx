@@ -100,7 +100,9 @@ interface RtsStep {
   label: string;
   criteria: string;
   athlete_done_at: string | null;
+  athlete_note?: string;
   doctor_validated_at: string | null;
+  doctor_note?: string;
 }
 
 interface CasePayload {
@@ -159,6 +161,7 @@ interface CasePayload {
   } | null;
   returnToSportPlan: {
     id: string;
+    doctor_id?: string;
     title: string;
     status: string;
     steps: RtsStep[];
@@ -221,6 +224,7 @@ export default function DoctorCaseDetailPage() {
   const [rtsStepsText, setRtsStepsText] = useState(
     'Phase 1 : Mobilité & gainage sans douleur\nPhase 2 : Course en ligne sans appui explosif\nPhase 3 : Entraînement sans contact\nPhase 4 : Entraînement collectif complet'
   );
+  const [rtsReviewNote, setRtsReviewNote] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -457,6 +461,32 @@ export default function DoctorCaseDetailPage() {
       await loadCase();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Validation étape impossible.');
+    }
+  }
+
+  async function handleReviewProposedPlan(decision: 'approve' | 'adjust' | 'archive') {
+    if (!data?.returnToSportPlan) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiFetch<{ notice: string }>(
+        `/api/doctor/plans/${data.returnToSportPlan.id}/review`,
+        {
+          method: 'POST',
+          body: {
+            decision,
+            doctorNote: rtsReviewNote.trim(),
+          },
+        }
+      );
+      setRtsReviewNote('');
+      setNotice(res.notice);
+      await loadCase();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de statuer sur cette proposition.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1136,6 +1166,55 @@ export default function DoctorCaseDetailPage() {
                               valueLabel={`${rtsValidatedCount}/${rtsSteps.length}`}
                             />
                           </div>
+
+                          {!isClosed &&
+                            data.returnToSportPlan.status === 'active' &&
+                            data.returnToSportPlan.title.startsWith('Proposition ·') &&
+                            (!data.returnToSportPlan.doctor_id ||
+                              data.returnToSportPlan.doctor_id === sessionUserId) && (
+                              <div className="p-3 rounded-[var(--tp-radius-inner)] bg-[var(--tp-accent-primary-soft)] border border-[var(--tp-glass-border-active)] space-y-2">
+                                <p className="font-bold text-[var(--tp-accent-cyan)]">
+                                  Proposition soumise par le sportif : décider avant validation des étapes
+                                </p>
+                                <input
+                                  type="text"
+                                  value={rtsReviewNote}
+                                  onChange={(e) => setRtsReviewNote(e.target.value)}
+                                  placeholder="Note médicale au patient (requise pour ajuster ou archiver)..."
+                                  className="w-full min-h-[38px] px-3 py-1.5 text-xs"
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                  <GlassButton
+                                    type="button"
+                                    size="sm"
+                                    variant="primary"
+                                    disabled={busy}
+                                    onClick={() => handleReviewProposedPlan('approve')}
+                                  >
+                                    Accepter
+                                  </GlassButton>
+                                  <GlassButton
+                                    type="button"
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={busy}
+                                    onClick={() => handleReviewProposedPlan('adjust')}
+                                  >
+                                    Ajuster
+                                  </GlassButton>
+                                  <GlassButton
+                                    type="button"
+                                    size="sm"
+                                    variant="danger"
+                                    disabled={busy}
+                                    onClick={() => handleReviewProposedPlan('archive')}
+                                  >
+                                    Archiver
+                                  </GlassButton>
+                                </div>
+                              </div>
+                            )}
+
                           {data.returnToSportPlan.steps.map((st, idx) => (
                             <div key={st.id} className="p-3 tp-glass-subtle space-y-1.5">
                               <div className="flex items-center justify-between gap-2">
@@ -1165,6 +1244,13 @@ export default function DoctorCaseDetailPage() {
                                   </GlassButton>
                                 ) : null}
                               </div>
+                              {st.criteria && <p className="text-[var(--tp-text-secondary)]">{st.criteria}</p>}
+                              {st.athlete_note && (
+                                <p className="text-[var(--tp-text-secondary)]">Note sportif : {st.athlete_note}</p>
+                              )}
+                              {st.doctor_note && (
+                                <p className="text-[var(--tp-accent-cyan)]">Note médecin : {st.doctor_note}</p>
+                              )}
                               <p className="text-[var(--tp-text-muted)]">
                                 Sportif : {st.athlete_done_at ? 'Signalé fait' : 'En cours'} · Médecin :{' '}
                                 {st.doctor_validated_at ? 'Validé' : 'En attente'}
