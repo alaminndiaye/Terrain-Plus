@@ -12,12 +12,17 @@ import { getCachedSession } from '@/lib/sessionCache';
 
 const SHOWCASE_HASHES = new Set([
   'presentation',
+  'vision',
+  'statistiques',
   'probleme',
   'solution',
   'cas-usage',
   'maquette',
   'parcours',
+  'modele-economique',
+  'modele',
   'valeurs',
+  'valeurs-ajoutees',
   'limites',
   'etapes',
   'prochaines-etapes',

@@ -22,7 +22,9 @@ import heroBasketImg from '@/assets/images/senegal_basketball_1796087661277.jpg'
 import heroTrackImg from '@/assets/images/senegal_athletisme_1796087662063.jpg';
 import heroDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import heroStadiumImg from '@/assets/images/senegal_hero_stadium_1796087661068.jpg';
+import { BusinessModelSection } from '@/components/showcase/BusinessModelSection';
 import { PitchSlideshowModal } from '@/components/showcase/PitchSlideshowModal';
+import { VisionStorySection } from '@/components/showcase/VisionStorySection';
 import { GlassButton } from '@/components/ui/GlassButton';
 import {
   JURY_NEXT_STEPS,
@@ -121,7 +123,7 @@ export function PlatformShowcaseView() {
 
           <nav
             aria-label="Navigation du projet"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--tp-text-secondary)]"
+            className="hidden lg:flex items-center gap-5 text-xs xl:text-sm font-medium text-[var(--tp-text-secondary)]"
           >
             <a href="#probleme" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
               Problème
@@ -129,14 +131,20 @@ export function PlatformShowcaseView() {
             <a href="#solution" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
               Solution
             </a>
+            <a href="#vision" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
+              Vision &amp; Stats
+            </a>
+            <a href="#valeurs" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
+              Valeurs ajoutées
+            </a>
             <a href="#cas-usage" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
               Cas d’usage
             </a>
-            <a href="#valeurs" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
-              Valeurs &amp; Limites
+            <a href="#modele-economique" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
+              Modèle
             </a>
-            <a href="#etapes" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
-              Étapes
+            <a href="#limites" className="hover:text-[var(--tp-text-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0">
+              Limites
             </a>
           </nav>
 
@@ -151,28 +159,37 @@ export function PlatformShowcaseView() {
           </button>
         </div>
 
-        {/* Mobile Quick Anchor Bar */}
+        {/* Mobile & Tablet Quick Anchor Bar */}
         <nav
-          aria-label="Navigation mobile des sections"
-          className="md:hidden border-t border-[var(--tp-divider)] px-4 py-1.5 flex items-center gap-4 overflow-x-auto text-xs font-semibold text-[var(--tp-text-secondary)]"
+          aria-label="Navigation rapide des sections"
+          className="lg:hidden border-t border-[var(--tp-divider)] px-4 py-1.5 flex items-center gap-4 overflow-x-auto text-xs font-semibold text-[var(--tp-text-secondary)]"
         >
+          <a href="#presentation" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
+            Présentation
+          </a>
           <a href="#probleme" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
             Problème
           </a>
           <a href="#solution" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
             Solution
           </a>
+          <a href="#vision" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
+            Vision &amp; Stats
+          </a>
+          <a href="#valeurs" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
+            Valeurs ajoutées
+          </a>
           <a href="#cas-usage" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
             Cas d’usage
           </a>
-          <a href="#valeurs" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
-            Valeurs
+          <a href="#modele-economique" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
+            Modèle économique
           </a>
           <a href="#limites" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
             Limites
           </a>
-          <a href="#etapes" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
-            Étapes
+          <a href="#contact" className="whitespace-nowrap shrink-0 hover:text-[var(--tp-text-primary)]">
+            Conclusion
           </a>
         </nav>
       </header>
@@ -489,7 +506,52 @@ export function PlatformShowcaseView() {
           </div>
         </motion.section>
 
-        {/* 4. CAS D'USAGE TERRAIN (Basketball Sénégal + Maquette animée multi-cas de sélection & consentement) */}
+        {/* 4. VISION & STATISTIQUES */}
+        <VisionStorySection />
+
+        {/* 5. VALEURS AJOUTÉES */}
+        <motion.section
+          id="valeurs"
+          aria-labelledby="valeurs-title"
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.36, ease: EASE_OUT }}
+          className="scroll-mt-28 md:scroll-mt-20 rounded-[28px] bg-[#EFEAE0] p-5 sm:p-10 lg:p-12 space-y-8"
+        >
+          <div className="max-w-2xl space-y-2">
+            <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">05 · Valeurs ajoutées</p>
+            <h2
+              id="valeurs-title"
+              className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[var(--tp-text-primary)]"
+            >
+              Les valeurs ajoutées et six principes directeurs du projet
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {JURY_VALUES.map((val, idx) => (
+              <motion.article
+                key={val.index}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.28, delay: idx * 0.04, ease: EASE_OUT }}
+                className="tp-glass p-5 sm:p-6 space-y-2.5"
+              >
+                <span className="font-mono text-xs font-extrabold text-[var(--tp-accent-cyan)] tabular-nums">
+                  {val.index}
+                </span>
+                <h3 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)]">
+                  {val.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] leading-relaxed">{val.description}</p>
+              </motion.article>
+            ))}
+          </div>
+        </motion.section>
+
+        {/* 6. CAS D'USAGE TERRAIN (Basketball Sénégal + Maquette animée multi-cas de sélection & consentement) */}
         <motion.section
           id="cas-usage"
           aria-labelledby="cas-usage-title"
@@ -502,7 +564,7 @@ export function PlatformShowcaseView() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl space-y-2">
               <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
-                04 · Cas d’usage terrain (basketball, Sénégal)
+                06 · Cas d’usage terrain (basketball, Sénégal)
               </p>
               <h2
                 id="cas-usage-title"
@@ -790,49 +852,10 @@ export function PlatformShowcaseView() {
           </div>
         </motion.section>
 
-        {/* 5. LES VALEURS */}
-        <motion.section
-          id="valeurs"
-          aria-labelledby="valeurs-title"
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.36, ease: EASE_OUT }}
-          className="scroll-mt-28 md:scroll-mt-20 space-y-8"
-        >
-          <div className="max-w-2xl space-y-2">
-            <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">05 · Les valeurs</p>
-            <h2
-              id="valeurs-title"
-              className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[var(--tp-text-primary)]"
-            >
-              Six principes qui guident la conception du projet
-            </h2>
-          </div>
+        {/* 7. MODÈLE ÉCONOMIQUE (En exploration — hypothèses à valider) */}
+        <BusinessModelSection />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {JURY_VALUES.map((val, idx) => (
-              <motion.article
-                key={val.index}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.28, delay: idx * 0.04, ease: EASE_OUT }}
-                className="tp-glass p-5 sm:p-6 space-y-2.5"
-              >
-                <span className="font-mono text-xs font-extrabold text-[var(--tp-accent-cyan)] tabular-nums">
-                  {val.index}
-                </span>
-                <h3 className="font-display font-bold text-base sm:text-lg text-[var(--tp-text-primary)]">
-                  {val.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] leading-relaxed">{val.description}</p>
-              </motion.article>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* 6. LES LIMITES DU PROJET */}
+        {/* 8. LES LIMITES DU PROJET */}
         <motion.section
           id="limites"
           aria-labelledby="limites-title"
@@ -845,7 +868,7 @@ export function PlatformShowcaseView() {
           <div className="max-w-3xl space-y-3">
             <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#F59B0A]">
               <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span>06 · Les limites du projet</span>
+              <span>08 · Les limites du projet</span>
             </div>
             <h2
               id="limites-title"
@@ -895,106 +918,99 @@ export function PlatformShowcaseView() {
           </div>
         </motion.section>
 
-        {/* 7. LES PROCHAINES ÉTAPES */}
-        <motion.section
-          id="etapes"
-          aria-labelledby="etapes-title"
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.36, ease: EASE_OUT }}
-          className="scroll-mt-28 md:scroll-mt-20 space-y-8"
-        >
-          <div className="max-w-2xl space-y-2">
-            <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
-              07 · Les prochaines étapes envisagées
-            </p>
-            <h2
-              id="etapes-title"
-              className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[var(--tp-text-primary)]"
-            >
-              Une progression par étapes pour valider le concept sur le terrain
-            </h2>
-            <p className="text-sm text-[var(--tp-text-secondary)]">
-              Ces étapes sont celles envisagées pour la suite de la réflexion et n’ont pas encore été réalisées.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-            {JURY_NEXT_STEPS.map((step, idx) => (
-              <motion.article
-                key={step.index}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.28, delay: idx * 0.05, ease: EASE_OUT }}
-                className="tp-glass p-5 sm:p-6 flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-2">
-                  <span className="font-mono text-xs font-extrabold text-[var(--tp-accent-cyan)] tabular-nums">
-                    Étape {step.index}
-                  </span>
-                  <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">{step.title}</h3>
-                  <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-                <p className="text-[11px] font-medium text-[var(--tp-text-muted)] pt-2 border-t border-[var(--tp-divider)]">
-                  Phase envisagée
-                </p>
-              </motion.article>
-            ))}
-          </div>
-        </motion.section>
-
-        {/* 8. CONCLUSION */}
+        {/* 9. CONCLUSION (incluant la suite envisagée) */}
         <motion.section
           id="contact"
           aria-labelledby="conclusion-title"
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: true, amount: 0.12 }}
           transition={{ duration: 0.36, ease: EASE_OUT }}
-          className="scroll-mt-28 md:scroll-mt-20 rounded-[24px] overflow-hidden relative bg-[#053320] text-[#FAF7F0]"
+          className="scroll-mt-28 md:scroll-mt-20 space-y-10"
         >
-          <img
-            src={heroStadiumImg.src}
-            alt="Sportifs au Sénégal"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full object-cover object-center opacity-30"
-          />
-          <div className="relative z-10 p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-8 space-y-2.5">
-              <p className="font-mono text-xs font-bold text-[#F59B0A]">08 · Conclusion</p>
+          <div id="etapes" className="scroll-mt-28 md:scroll-mt-24 space-y-6">
+            <div className="max-w-2xl space-y-2">
+              <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
+                09 · Conclusion &amp; prochaines étapes
+              </p>
               <h2
                 id="conclusion-title"
-                className="font-display text-2xl sm:text-4xl font-extrabold text-[#FAF7F0] leading-tight"
+                className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[var(--tp-text-primary)]"
               >
-                Le sport continue. Le parcours de santé aussi.
+                Une progression par étapes pour valider le concept sur le terrain
               </h2>
-              <p className="text-sm sm:text-base text-[#D7E4DD] max-w-xl leading-relaxed">
-                Ce dossier de conception pose les bases d’un travail d’écoute et d’amélioration continue, avec les
-                sportifs et les soignants au Sénégal.
+              <p className="text-sm text-[var(--tp-text-secondary)]">
+                Ces étapes sont celles envisagées pour la suite de la réflexion et n’ont pas encore été réalisées.
               </p>
             </div>
 
-            <div className="lg:col-span-4 flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => setExchangeOpen(true)}
-                className="min-h-[48px] px-6 py-3 rounded-[var(--tp-radius-pill)] bg-[#F59B0A] text-[#053320] font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#fbbf24] transition-colors cursor-pointer"
-              >
-                <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={2} />
-                <span>Échanger autour du projet</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPitchOpen(true)}
-                className="min-h-[44px] px-5 py-2.5 rounded-[var(--tp-radius-pill)] border border-[#FAF7F0]/30 text-[#FAF7F0] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 hover:bg-[#FAF7F0]/10 transition-colors cursor-pointer"
-              >
-                <Play className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span>Parcourir en mode diaporama</span>
-              </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              {JURY_NEXT_STEPS.map((step, idx) => (
+                <motion.article
+                  key={step.index}
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.28, delay: idx * 0.05, ease: EASE_OUT }}
+                  className="tp-glass p-5 sm:p-6 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <span className="font-mono text-xs font-extrabold text-[var(--tp-accent-cyan)] tabular-nums">
+                      Étape {step.index}
+                    </span>
+                    <h3 className="font-display font-bold text-base text-[var(--tp-text-primary)]">{step.title}</h3>
+                    <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] leading-relaxed">
+                      {step.description}
+                    </p>
+                  </div>
+                  <p className="text-[11px] font-medium text-[var(--tp-text-muted)] pt-2 border-t border-[var(--tp-divider)]">
+                    Phase envisagée
+                  </p>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+
+          <div
+            id="conclusion"
+            className="rounded-[24px] overflow-hidden relative bg-[#053320] text-[#FAF7F0]"
+          >
+            <img
+              src={heroStadiumImg.src}
+              alt="Sportifs au Sénégal"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 h-full w-full object-cover object-center opacity-30"
+            />
+            <div className="relative z-10 p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-8 space-y-2.5">
+                <p className="font-mono text-xs font-bold text-[#F59B0A]">Conclusion</p>
+                <p className="font-display text-2xl sm:text-4xl font-extrabold text-[#FAF7F0] leading-tight">
+                  Le sport continue. Le parcours de santé aussi.
+                </p>
+                <p className="text-sm sm:text-base text-[#D7E4DD] max-w-xl leading-relaxed">
+                  Ce dossier de conception pose les bases d’un travail d’écoute et d’amélioration continue, avec les
+                  sportifs et les soignants au Sénégal.
+                </p>
+              </div>
+
+              <div className="lg:col-span-4 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setExchangeOpen(true)}
+                  className="min-h-[48px] px-6 py-3 rounded-[var(--tp-radius-pill)] bg-[#F59B0A] text-[#053320] font-display font-extrabold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#fbbf24] transition-colors cursor-pointer"
+                >
+                  <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>Échanger autour du projet</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPitchOpen(true)}
+                  className="min-h-[44px] px-5 py-2.5 rounded-[var(--tp-radius-pill)] border border-[#FAF7F0]/30 text-[#FAF7F0] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 hover:bg-[#FAF7F0]/10 transition-colors cursor-pointer"
+                >
+                  <Play className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <span>Parcourir en mode diaporama</span>
+                </button>
+              </div>
             </div>
           </div>
         </motion.section>
@@ -1013,18 +1029,33 @@ export function PlatformShowcaseView() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--tp-text-secondary)]">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-xs font-medium text-[var(--tp-text-secondary)]">
+              <a href="#presentation" className="hover:text-[var(--tp-text-primary)]">
+                Présentation
+              </a>
               <a href="#probleme" className="hover:text-[var(--tp-text-primary)]">
                 Problème
               </a>
               <a href="#solution" className="hover:text-[var(--tp-text-primary)]">
                 Solution
               </a>
+              <a href="#vision" className="hover:text-[var(--tp-text-primary)]">
+                Vision &amp; Stats
+              </a>
+              <a href="#valeurs" className="hover:text-[var(--tp-text-primary)]">
+                Valeurs ajoutées
+              </a>
               <a href="#cas-usage" className="hover:text-[var(--tp-text-primary)]">
                 Cas d’usage
               </a>
+              <a href="#modele-economique" className="hover:text-[var(--tp-text-primary)]">
+                Modèle économique
+              </a>
               <a href="#limites" className="hover:text-[var(--tp-text-primary)]">
                 Limites
+              </a>
+              <a href="#contact" className="hover:text-[var(--tp-text-primary)]">
+                Conclusion
               </a>
             </div>
           </div>

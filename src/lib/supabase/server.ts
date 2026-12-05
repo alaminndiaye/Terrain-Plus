@@ -7,6 +7,7 @@ import { signHmacHex, verifyHmacHex } from '../security/crypto';
 import { verifyMockCredentials } from './mockStore';
 
 const DEMO_COOKIE_NAME = 'terrain_demo_uid';
+const PERSISTENT_SESSION_MAX_AGE = 60 * 60 * 24 * 400; // 400 jours (max navigateur mobile/desktop)
 
 function encodeSignedUserId(userId: string, secret: string): string {
   const sig = signHmacHex(userId, secret);
@@ -48,8 +49,26 @@ export async function setSignedSessionCookie(userId: string): Promise<void> {
       httpOnly: true,
       sameSite: secureCtx ? 'none' : 'lax',
       secure: secureCtx,
+      ...(secureCtx ? { partitioned: true } : {}),
       path: '/',
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: PERSISTENT_SESSION_MAX_AGE,
+    });
+  } catch {
+    // No-op in Server Components
+  }
+}
+
+async function clearSignedSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  const secureCtx = await isHttpsRequest();
+  try {
+    cookieStore.set(DEMO_COOKIE_NAME, '', {
+      httpOnly: true,
+      sameSite: secureCtx ? 'none' : 'lax',
+      secure: secureCtx,
+      ...(secureCtx ? { partitioned: true } : {}),
+      path: '/',
+      maxAge: 0,
     });
   } catch {
     // No-op in Server Components
@@ -69,6 +88,7 @@ export async function createSupabaseServerClient() {
           if (!uid) {
             return { data: { user: null }, error: { message: 'No session' } };
           }
+          await setSignedSessionCookie(uid);
           return { data: { user: { id: uid } }, error: null };
         },
         async signInWithPassword({ email, password }: { email: string; password: string }) {
@@ -83,25 +103,15 @@ export async function createSupabaseServerClient() {
           return { data: { user: { id: uid }, session: { access_token: 'session' } }, error: null };
         },
         async signOut() {
-          const secureCtx = await isHttpsRequest();
-          try {
-            cookieStore.set(DEMO_COOKIE_NAME, '', {
-              httpOnly: true,
-              sameSite: secureCtx ? 'none' : 'lax',
-              secure: secureCtx,
-              path: '/',
-              maxAge: 0,
-            });
-          } catch {
-            // No-op in Server Components
-          }
+          await clearSignedSessionCookie();
           return { error: null };
         },
       },
     };
   }
 
-  return createServerClient(supabaseUrl, supabaseAnonKey, {
+  const secureCtx = await isHttpsRequest();
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -109,7 +119,18 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet: Array<{ name: string; value: string; options?: CookieOptions }>) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            const isDeletion = options?.maxAge === 0 || value === '';
+            cookieStore.set(name, value, {
+              ...options,
+              httpOnly: options?.httpOnly ?? true,
+              sameSite: secureCtx ? 'none' : (options?.sameSite ?? 'lax'),
+              secure: secureCtx || Boolean(options?.secure),
+              ...(secureCtx ? { partitioned: true } : {}),
+              path: options?.path || '/',
+              maxAge: isDeletion
+                ? 0
+                : Math.max(options?.maxAge ?? 0, PERSISTENT_SESSION_MAX_AGE),
+            });
           });
         } catch {
           // Called inside a Server Component where setting cookies is a no-op
@@ -117,4 +138,36 @@ export async function createSupabaseServerClient() {
       },
     },
   });
+
+  return {
+    ...supabase,
+    auth: {
+      async getUser() {
+        const res = await supabase.auth.getUser();
+        if (res.data?.user && !res.error) {
+          await setSignedSessionCookie(res.data.user.id);
+          return res;
+        }
+        const raw = cookieStore.get(DEMO_COOKIE_NAME)?.value;
+        const uid = decodeSignedUserId(raw, sessionSecret);
+        if (uid) {
+          await setSignedSessionCookie(uid);
+          return { data: { user: { id: uid } }, error: null };
+        }
+        return res;
+      },
+      async signInWithPassword(credentials: { email: string; password: string }) {
+        const res = await supabase.auth.signInWithPassword(credentials);
+        if (!res.error && res.data?.user?.id) {
+          await setSignedSessionCookie(res.data.user.id);
+        }
+        return res;
+      },
+      async signOut() {
+        const res = await supabase.auth.signOut();
+        await clearSignedSessionCookie();
+        return res;
+      },
+    },
+  };
 }

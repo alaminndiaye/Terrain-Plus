@@ -96,33 +96,45 @@ export function AppShell({
     }
 
     let active = true;
-    getCachedSession()
-      .then((res) => {
-        if (!active) return;
-        setSession(res);
-        if (res.authenticated && res.user) {
-          if (!res.user.phoneVerified && pathname !== '/auth') {
-            router.replace('/auth?step=otp');
-            return;
-          }
-          if (
-            res.user.role === 'athlete' &&
-            res.user.phoneVerified &&
-            !res.user.onboardingCompleted &&
-            pathname !== '/sportif/onboarding'
-          ) {
-            router.replace('/sportif/onboarding');
-            return;
-          }
-          if (requireAuthRole && res.user.role !== requireAuthRole) {
-            router.replace('/presentation');
-          }
-        } else if (requireAuth || requireAuthRole) {
-          router.replace('/auth?tab=login');
+    const handleSessionResult = (res: SessionData) => {
+      if (!active) return;
+      setSession(res);
+      if (res.authenticated && res.user) {
+        if (!res.user.phoneVerified && pathname !== '/auth') {
+          router.replace('/auth?step=otp');
+          return;
         }
-      })
+        if (
+          res.user.role === 'athlete' &&
+          res.user.phoneVerified &&
+          !res.user.onboardingCompleted &&
+          pathname !== '/sportif/onboarding'
+        ) {
+          router.replace('/sportif/onboarding');
+          return;
+        }
+        if (requireAuthRole && res.user.role !== requireAuthRole) {
+          router.replace('/presentation');
+        }
+      } else if (requireAuth || requireAuthRole) {
+        router.replace('/auth?tab=login');
+      }
+    };
+
+    getCachedSession()
+      .then(handleSessionResult)
       .catch(() => {
-        if (requireAuth || requireAuthRole) router.replace('/auth?tab=login');
+        if (!active) return;
+        window.setTimeout(() => {
+          if (!active) return;
+          getCachedSession(true)
+            .then(handleSessionResult)
+            .catch(() => {
+              if (active && (requireAuth || requireAuthRole)) {
+                router.replace('/auth?tab=login');
+              }
+            });
+        }, 500);
       });
 
     return () => {

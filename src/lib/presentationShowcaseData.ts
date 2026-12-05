@@ -51,6 +51,47 @@ export interface JuryNextStep {
   description: string;
 }
 
+export interface VisionFragmentItem {
+  id: 'documents' | 'echanges' | 'suivi';
+  label: string;
+  sublabel: string;
+}
+
+export interface BusinessModelRoleCard {
+  id: string;
+  index: string;
+  title: string;
+  description: string;
+}
+
+export interface BusinessModelQuestionItem {
+  id: string;
+  iconKey: 'users' | 'compass' | 'scale';
+  question: string;
+}
+
+export interface BusinessModelToDefineItem {
+  id: string;
+  label: string;
+}
+
+export interface VisionStatComparison {
+  id: string;
+  label: string;
+  beforeValue: string;
+  afterValue: string;
+  beforeRatio: number;
+  afterRatio: number;
+  note: string;
+}
+
+export interface VisionStudyMarker {
+  id: string;
+  figure: string;
+  label: string;
+  detail: string;
+}
+
 export const JURY_PROBLEM_ITEMS: JuryProblemItem[] = [
   {
     index: '01',
@@ -383,6 +424,170 @@ export const PITCH_SLIDES: PitchSlide[] = [
     ],
     footnote: 'Merci pour votre attention — échange ouvert avec le jury.',
   },
+];
+
+export const VISION_SECTION_COPY = {
+  eyebrow: '04 · NOTRE VISION & STATISTIQUES',
+  title: 'Le sport continue. Le parcours de santé aussi.',
+  lead: 'Aider les sportifs à mieux relier les étapes de leur parcours, en commençant par le basketball au Sénégal.',
+  illustrationCaption: 'Parcours illustratif — projet en conception',
+  stage1Title: 'Un parcours aujourd’hui morcelé',
+  stage1Body:
+    'Entre les séances sur le terrain, les échanges ponctuels et les documents gardés séparément, les repères du sportif restent espacés.',
+  stage2Title: 'Relier les étapes avec mesure',
+  stage2Body:
+    'Le projet explore une manière de mieux organiser les informations et les échanges du parcours.',
+  stage3Title: 'Maîtrise et consentement explicite',
+  stage3MockupBadge: 'Exemple de parcours — maquette',
+  stage3Label: 'Le sportif choisit ce qu’il partage.',
+  stage3GuardNote:
+    'Aucun partage automatique, aucune validation médicale et aucune promesse de service déjà disponible.',
+  finalTitle: 'Un fil stable entre le terrain et le suivi',
+  finalBody: 'Une vision centrée sur le sportif, conçue avec les réalités du terrain en tête.',
+} as const;
+
+export const VISION_STATS_COPY = {
+  eyebrow: 'Statistiques & repères de conception',
+  title: 'Structuration envisagée du parcours',
+  disclaimer:
+    'Repères structurels du dossier de conception — aucune donnée médicale réelle ni prévision financière n’est présentée à ce stade.',
+} as const;
+
+export const VISION_STATS_COMPARISONS: VisionStatComparison[] = [
+  {
+    id: 'supports',
+    label: 'Supports à consulter avant un rendez-vous',
+    beforeValue: '3 supports séparés',
+    afterValue: '1 espace organisé',
+    beforeRatio: 1,
+    afterRatio: 0.34,
+    note: 'Papier, messages et notes dispersés réunis en un fil lisible par le sportif.',
+  },
+  {
+    id: 'etapes',
+    label: 'Jalons du parcours structurés en maquette',
+    beforeValue: '0 fil continu',
+    afterValue: '4 étapes reliées',
+    beforeRatio: 0.14,
+    afterRatio: 1,
+    note: 'Terrain, pièces, préparation de consultation et consentement explicite.',
+  },
+  {
+    id: 'partage',
+    label: 'Partage sans accord préalable du sportif',
+    beforeValue: 'Transmission orale',
+    afterValue: '0 partage automatique',
+    beforeRatio: 0.65,
+    afterRatio: 0.08,
+    note: 'Chaque pièce transmise nécessite une sélection manuelle et un accord explicite.',
+  },
+];
+
+export const VISION_STUDY_MARKERS: VisionStudyMarker[] = [
+  {
+    id: 'discipline',
+    figure: '1',
+    label: 'Terrain prioritaire',
+    detail: 'Basketball au Sénégal pour le premier périmètre d’observation.',
+  },
+  {
+    id: 'etapes-maquette',
+    figure: '4',
+    label: 'Étapes du cas d’usage',
+    detail: 'Séquence complète modélisée en maquette du terrain au rendez-vous.',
+  },
+  {
+    id: 'valeurs',
+    figure: '6',
+    label: 'Principes directeurs',
+    detail: 'Autonomie, consentement, confidentialité et complémentarité clinique.',
+  },
+  {
+    id: 'auto-share',
+    figure: '0',
+    label: 'Décision automatisée',
+    detail: 'Aucun diagnostic, aucune reprise décidée ni envoi automatique.',
+  },
+];
+
+export const VISION_FRAGMENTS: VisionFragmentItem[] = [
+  {
+    id: 'documents',
+    label: 'Documents',
+    sublabel: 'Feuille de suivi abstraite',
+  },
+  {
+    id: 'echanges',
+    label: 'Échanges',
+    sublabel: 'Cartes d’échange abstraites',
+  },
+  {
+    id: 'suivi',
+    label: 'Étapes du suivi',
+    sublabel: 'Jalon du parcours',
+  },
+];
+
+export const BUSINESS_MODEL_SECTION_COPY = {
+  eyebrow: 'MODÈLE ÉCONOMIQUE',
+  title: 'Un modèle à construire avec les acteurs concernés',
+  lead: 'Le projet devra trouver un équilibre entre utilité pour les sportifs, faisabilité opérationnelle et pérennité. Les pistes restent à valider.',
+  statusBadge: 'En exploration — hypothèses à valider',
+  rolesTitle: 'Distinguer les rôles autour du parcours',
+  questionsTitle: 'Les questions ouvertes à travailler',
+  questionsClosing:
+    'Ces éléments doivent être étudiés et discutés avec les sportifs, les professionnels et les futurs partenaires éventuels.',
+  toDefineTitle: 'À préciser',
+  toDefineNote:
+    'Aucune tarification, aucun payeur ni aucun partenariat n’est arrêté à ce stade de conception.',
+} as const;
+
+export const BUSINESS_MODEL_ROLES: BusinessModelRoleCard[] = [
+  {
+    id: 'users',
+    index: '01',
+    title: 'Utilisateurs pressentis',
+    description: 'Sportifs et professionnels qui pourraient participer au parcours',
+  },
+  {
+    id: 'value',
+    index: '02',
+    title: 'Valeur recherchée',
+    description: 'Mieux organiser les informations, les échanges et les étapes convenues',
+  },
+  {
+    id: 'sustainability',
+    index: '03',
+    title: 'Financement et pérennité',
+    description: 'À définir et à valider avec les parties concernées',
+  },
+];
+
+export const BUSINESS_MODEL_QUESTIONS: BusinessModelQuestionItem[] = [
+  {
+    id: 'who-uses',
+    iconKey: 'users',
+    question: 'Qui utilisera la solution ?',
+  },
+  {
+    id: 'who-benefits',
+    iconKey: 'compass',
+    question: 'Qui en tirera une valeur concrète ?',
+  },
+  {
+    id: 'how-sustainable',
+    iconKey: 'scale',
+    question: 'Comment le projet pourrait-il devenir pérenne ?',
+  },
+];
+
+/* Le projet étant en conception sans piste économique validée (SEED_FUNDING_BREAKDOWN = []), on affiche le bloc neutre « À préciser ». */
+export const BUSINESS_MODEL_VALIDATED_TRACKS: Array<{ id: string; title: string; summary: string }> = [];
+
+export const BUSINESS_MODEL_TO_DEFINE: BusinessModelToDefineItem[] = [
+  { id: 'sources', label: 'Sources de financement' },
+  { id: 'costs', label: 'Coûts de fonctionnement' },
+  { id: 'access', label: 'Conditions d’accès' },
 ];
 
 /* Legacy exports preserved so standalone unused VisionPredictionCharts remains type-safe without modifying unrelated modules */

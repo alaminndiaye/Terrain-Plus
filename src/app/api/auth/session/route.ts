@@ -51,8 +51,21 @@ export async function GET() {
   }
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   try {
+    const origin = req.headers.get('origin');
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+    if (origin && host) {
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        return jsonError(new Error('Origine invalide.'));
+      }
+      if (originHost !== host.split(',')[0].trim()) {
+        return jsonError(new Error('Origine non autorisée.'));
+      }
+    }
     const supabase = await createSupabaseServerClient();
     await supabase.auth.signOut();
     return jsonOk({ ok: true });
