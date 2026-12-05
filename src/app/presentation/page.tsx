@@ -188,7 +188,9 @@ export default function PresentationPage() {
                     />
                   );
                 })}
-                <span className="ml-auto text-xs font-mono text-[var(--tp-text-muted)]">2 / 3</span>
+                <span className="ml-auto text-xs font-mono text-[var(--tp-text-muted)] tabular-nums">
+                  {slideIndex + 1} / {INTRO_SLIDES.length}
+                </span>
               </div>
 
               <AnimatePresence mode="wait" initial={false} custom={direction}>

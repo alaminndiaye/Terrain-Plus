@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { TouchlineMarker } from '@/components/ui/BrandSignatures';
@@ -81,45 +82,54 @@ export function PitchSlideshowModal({
 
       {/* Main Slide Canvas */}
       <div className="max-w-5xl w-full mx-auto my-auto py-6 sm:py-10">
-        <div className="tp-glass-elevated p-6 sm:p-10 lg:p-12 space-y-8">
-          <div className="space-y-4">
-            <p className="font-mono text-xs font-semibold text-[var(--tp-accent-cyan)]">
-              {slide.chapter}
-            </p>
-            <h2 className="font-display text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.12] text-[var(--tp-text-primary)] max-w-4xl">
-              {slide.title}
-            </h2>
-            <p className="text-base sm:text-lg text-[var(--tp-text-secondary)] leading-relaxed max-w-3xl">
-              {slide.lead}
-            </p>
-          </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={slide.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="tp-glass-elevated p-6 sm:p-10 lg:p-12 space-y-8"
+          >
+            <div className="space-y-4">
+              <p className="font-mono text-xs font-semibold text-[var(--tp-accent-cyan)]">
+                {slide.chapter}
+              </p>
+              <h2 className="font-display text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.12] text-[var(--tp-text-primary)] max-w-4xl">
+                {slide.title}
+              </h2>
+              <p className="text-base sm:text-lg text-[var(--tp-text-secondary)] leading-relaxed max-w-3xl">
+                {slide.lead}
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            {slide.highlights.map((item) => (
-              <div key={item.label} className="tp-glass-subtle p-4 sm:p-5 space-y-1.5">
-                <p className="text-xs font-medium text-[var(--tp-text-muted)]">{item.label}</p>
-                <p className="font-display font-bold text-sm sm:text-base text-[var(--tp-text-primary)] leading-snug">
-                  {item.value}
-                </p>
-              </div>
-            ))}
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              {slide.highlights.map((item) => (
+                <div key={item.label} className="tp-glass-subtle p-4 sm:p-5 space-y-1.5">
+                  <p className="text-xs font-medium text-[var(--tp-text-muted)]">{item.label}</p>
+                  <p className="font-display font-bold text-sm sm:text-base text-[var(--tp-text-primary)] leading-snug">
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
 
-          <div className="pt-4 border-t border-[var(--tp-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-xs text-[var(--tp-text-muted)]">{slide.footnote}</p>
-            {isLast && (
-              <GlassButton
-                type="button"
-                variant="primary"
-                size="lg"
-                onClick={onEnterPlatform}
-              >
-                <span>{platformCtaLabel}</span>
-                <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              </GlassButton>
-            )}
-          </div>
-        </div>
+            <div className="pt-4 border-t border-[var(--tp-divider)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-xs text-[var(--tp-text-muted)]">{slide.footnote}</p>
+              {isLast && (
+                <GlassButton
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  onClick={onEnterPlatform}
+                >
+                  <span>{platformCtaLabel}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                </GlassButton>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Bottom Controls & Slide Progress */}
@@ -142,7 +152,7 @@ export function PitchSlideshowModal({
                     : 'text-[var(--tp-text-muted)] hover:text-[var(--tp-text-primary)] hover:bg-[var(--tp-surface-subtle)]'
                 }`}
               >
-                0{i}
+                0{i + 1}
               </button>
             ))}
           </div>
@@ -160,7 +170,7 @@ export function PitchSlideshowModal({
             </GlassButton>
             {isLast ? (
               <GlassButton type="button" variant="primary" size="md" onClick={onEnterPlatform}>
-                <span>Ouvrir la plateforme</span>
+                <span>{platformCtaLabel}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               </GlassButton>
             ) : (
