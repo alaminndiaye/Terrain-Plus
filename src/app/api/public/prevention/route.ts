@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     const { data } = await query;
     return jsonOk({
       disclaimer:
-        'Contenus éducatifs validés : repères généraux de prévention ne remplaçant jamais une consultation médicale.',
+        'Projet en conception — contenus illustratifs de démonstration. Ne constitue pas un avis médical validé.',
       articles: data || [],
     });
   } catch (err) {

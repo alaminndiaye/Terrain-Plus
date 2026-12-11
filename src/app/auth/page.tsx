@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   GraduationCap,
+  Info,
   KeyRound,
   Lock,
   LogIn,
@@ -27,7 +28,6 @@ import {
 import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
-import { OnmsnSeal } from '@/components/ui/BrandSignatures';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
@@ -546,49 +546,70 @@ function AuthPageContent() {
 
   return (
     <main className="min-h-screen tp-ambient flex flex-col px-4 py-5 sm:py-8 overflow-x-hidden">
-      <div className="max-w-5xl w-full mx-auto flex-1 flex flex-col gap-6">
+      <div className="max-w-5xl w-full mx-auto flex-1 flex flex-col gap-5 sm:gap-6">
+        <a
+          href="#auth-card"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[10px] focus:bg-[#053320] focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-[#FAF7F0] focus:shadow-lg"
+        >
+          Passer au formulaire
+        </a>
+
         {/* Clean Top Navigation Header */}
-        <header className="flex items-center justify-between gap-3">
-          <Link href="/presentation" className="inline-flex items-center shrink-0" aria-label="Terrain+ Présentation">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/#presentation" className="inline-flex items-center min-h-[44px] shrink-0" aria-label="Terrain+ Dossier de présentation">
             <BrandLockup size="sm" />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <nav aria-label="Navigation de la page de démonstration" className="flex items-center gap-2 sm:gap-3">
             <Link
-              href="/presentation"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[40px] px-2.5 transition-colors"
+              href="/#presentation"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] px-2.5 transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span>Présentation</span>
+              <span>Dossier de présentation</span>
             </Link>
             <Link
               href="/urgence"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tp-status-danger-bg)] border border-[var(--tp-status-danger-border)] px-3 py-2 text-xs font-semibold text-[var(--tp-status-danger-text)] hover:opacity-90 transition-opacity min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tp-status-danger-bg)] border border-[var(--tp-status-danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--tp-status-danger-text)] hover:opacity-90 transition-opacity min-h-[44px] whitespace-nowrap"
             >
               <PhoneCall className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span>1515 / 18</span>
+              <span>Consignes d’urgence</span>
             </Link>
-          </div>
+          </nav>
         </header>
 
-        {/* Balanced Split Layout: Sticky Showcase Left + Structured Auth Card Right */}
+        {/* Statut unifié du projet */}
+        <div
+          role="note"
+          className="rounded-[14px] border border-[var(--tp-status-warning-border)] bg-[var(--tp-surface-base)] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <p className="inline-flex items-center gap-2 font-semibold text-[var(--tp-text-primary)]">
+            <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
+            <span>Projet en conception — maquettes illustratives</span>
+          </p>
+          <p className="text-[var(--tp-text-secondary)]">
+            Accès réservé à la démonstration du prototype. Aucun service médical ouvert au public.
+          </p>
+        </div>
+
+        {/* Balanced Split Layout: Showcase Left + Structured Auth Card Right */}
         <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Desktop Brand Showcase Panel */}
           <aside className="hidden lg:flex lg:col-span-5 lg:sticky lg:top-8 flex-col overflow-hidden rounded-[var(--tp-radius-card-lg)] border border-[var(--tp-glass-border)] bg-[#041A10] text-[#FAF7F0] shadow-[var(--tp-shadow-surface)]">
             <div className="relative h-56 overflow-hidden">
               <img
                 src={sportsDoctorImg.src}
-                alt="Médecin du sport sénégalais en consultation"
+                alt="Illustration d’un échange entre un sportif et un professionnel de santé"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover object-center"
               />
               <div className="absolute inset-0 tp-hero-scrim" aria-hidden="true" />
               <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                <span className="rounded-full bg-[#041A10]/85 border border-[#FAF7F0]/20 px-3 py-1.5">
-                  <OnmsnSeal label="Praticiens ONMSN" tone="on-dark" />
+                <span className="rounded-[10px] bg-[#041A10]/88 border border-[#FAF7F0]/20 px-3 py-1.5 text-[11px] font-mono font-bold text-[#F59B0A]">
+                  Espace de démonstration
                 </span>
-                <span className="text-[11px] font-mono font-semibold text-[#F59B0A] bg-[#041A10]/85 border border-[#FAF7F0]/15 rounded-full px-2.5 py-1">
-                  18+ Sénégal
+                <span className="text-[11px] font-mono font-semibold text-[#FAF7F0] bg-[#041A10]/85 border border-[#FAF7F0]/15 rounded-[10px] px-2.5 py-1">
+                  En conception · Sénégal
                 </span>
               </div>
             </div>
@@ -596,49 +617,49 @@ function AuthPageContent() {
             <div className="p-6 space-y-5">
               <div className="space-y-2">
                 <h2 className="font-display text-xl font-extrabold leading-snug text-[#FAF7F0]">
-                  Votre espace médical et sportif sécurisé.
+                  Prototype d’accès sportif et praticien.
                 </h2>
                 <p className="text-xs text-[#DCE7DF] leading-relaxed">
-                  Un accès unique pour les sportifs majeurs, étudiants des campus sénégalais et médecins du sport vérifiés.
+                  Cet écran illustre le futur parcours d’authentification étudié pour les sportifs majeurs et les professionnels de santé, encore en conception.
                 </p>
               </div>
 
               <ul className="space-y-2.5 text-xs text-[#DCE7DF]">
                 <li className="flex items-start gap-2.5">
                   <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Téléconsultations vidéo et rendez-vous cabinet avec médecins inscrits à l’Ordre National des Médecins du Sénégal (ONMSN)</span>
+                  <span>Piste explorée : préparer un rendez-vous et retrouver les étapes convenues avec un soignant</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Journal d’entraînement privé sans partage sans votre consentement</span>
+                  <span>Principe de conception : partage uniquement sur sélection manuelle et consentement explicite</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Tarif étudiant (-50 %) via votre adresse e-mail universitaire</span>
+                  <span>Aucune tarification, aucun partenariat ni validation clinique confirmée à ce stade</span>
                 </li>
               </ul>
 
               <div className="pt-4 border-t border-[#FAF7F0]/15 flex items-center justify-between gap-3 text-xs">
                 <Link
                   href="/prevention"
-                  className="font-semibold text-[#F59B0A] hover:underline inline-flex items-center gap-1"
+                  className="font-semibold text-[#F59B0A] hover:underline inline-flex items-center gap-1 min-h-[44px]"
                 >
-                  <span>Consulter les fiches prévention</span>
+                  <span>Fiches prévention (maquette)</span>
                 </Link>
-                <span className="text-[#B6C9BE] font-mono">OTP e-mail</span>
+                <span className="text-[#B6C9BE] font-mono">Mode démo</span>
               </div>
             </div>
           </aside>
 
           {/* Main Auth Card */}
-          <div className="lg:col-span-7 w-full">
+          <div id="auth-card" tabIndex={-1} className="lg:col-span-7 w-full">
             <GlassCard variant="default" padding="lg" className="w-full space-y-5">
               {/* Mobile summary strip */}
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--tp-divider)] lg:hidden">
                 <span className="text-xs font-semibold text-[var(--tp-text-secondary)]">
-                  Espace Sportif · Étudiant · Médecin
+                  Accès démonstration · Projet en conception
                 </span>
-                <OnmsnSeal label="ONMSN" />
+                <span className="font-mono text-[11px] font-bold text-[var(--tp-accent-cyan)]">Maquette</span>
               </div>
 
               {/* Segmented tab switcher between Connexion and Inscription */}

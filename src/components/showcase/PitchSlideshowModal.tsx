@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { TouchlineMarker } from '@/components/ui/BrandSignatures';
@@ -21,6 +21,7 @@ export function PitchSlideshowModal({
   onEnterPlatform,
   platformCtaLabel,
 }: PitchSlideshowModalProps) {
+  const prefersReduced = useReducedMotion();
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export function PitchSlideshowModal({
             type="button"
             onClick={onClose}
             aria-label="Quitter le mode diaporama"
-            className="min-h-[40px] px-3 py-1.5 rounded-[var(--tp-radius-pill)] border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] text-xs font-semibold text-[var(--tp-text-primary)] hover:bg-[var(--tp-surface-subtle)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-[var(--tp-radius-pill)] border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] text-xs font-semibold text-[var(--tp-text-primary)] hover:bg-[var(--tp-surface-subtle)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A4506]"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
             <span>Quitter</span>
@@ -85,10 +86,10 @@ export function PitchSlideshowModal({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={slide.id}
-            initial={{ opacity: 0, y: 10 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            exit={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -8 }}
+            transition={{ duration: prefersReduced ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
             className="tp-glass-elevated p-6 sm:p-10 lg:p-12 space-y-8"
           >
             <div className="space-y-4">
@@ -146,7 +147,9 @@ export function PitchSlideshowModal({
                 key={s.id}
                 type="button"
                 onClick={() => setIndex(i)}
-                className={`min-h-[36px] px-2.5 py-1 text-xs font-mono rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                aria-label={`Aller à la diapositive ${i + 1}`}
+                aria-current={i === index ? 'step' : undefined}
+                className={`min-h-[44px] min-w-[44px] px-2.5 py-1.5 text-xs font-mono rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A4506] ${
                   i === index
                     ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] font-bold'
                     : 'text-[var(--tp-text-muted)] hover:text-[var(--tp-text-primary)] hover:bg-[var(--tp-surface-subtle)]'

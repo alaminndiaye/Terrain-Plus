@@ -1,13 +1,12 @@
 :root {
   color-scheme: light;
 
-  /* Terrain+ Light Brand Palette (from terrain-mark-light & terrain-logo): Warm Ivory (#F7F3EA), Crisp White (#FFFFFF), Deep Pine (#053320), Amber Gold (#F59B0A) */
+  /* Terrain+ Brand Palette (from terrain-logo & terrain-mark): Warm Ivory (#F7F3EA), Deep Pine (#053320), Amber Gold (#F59B0A), Warm Sand (#EFEAE0) */
   --tp-bg-night: #f7f3ea;
   --tp-bg-mid: #faf7f0;
   --tp-bg-electric: #ffffff;
   --tp-bg-canvas: #f7f3ea;
 
-  /* Crisp structural surfaces (<= 7% delta from canvas; blur reserved strictly for pill nav & focal hero) */
   --tp-surface-base: #ffffff;
   --tp-surface-elevated: #fffdf8;
   --tp-surface-subtle: #efeae0;
@@ -24,41 +23,34 @@
   --tp-glass-blur-sm: blur(10px);
   --tp-glass-blur-lg: blur(16px);
 
-  /* Crisp 1px structural borders */
   --tp-glass-border: rgba(5, 51, 32, 0.11);
   --tp-glass-border-subtle: rgba(5, 51, 32, 0.08);
   --tp-glass-border-active: rgba(217, 119, 6, 0.55);
   --tp-divider: rgba(5, 51, 32, 0.1);
 
-  /* Signature Brand Accent: Logo Amber Gold (#F59B0A) & Deep Forest Pine (#053320) */
+  /* Couleurs du logo Terrain+ */
   --tp-accent-gold: #f59b0a;
   --tp-accent-forest: #053320;
   --tp-accent-forest-bright: #059669;
-  /* Soft amber surface used for sent chat bubbles / subtle highlights paired with dark text */
   --tp-accent-primary: #fef3c7;
   --tp-accent-primary-hover: #fde68a;
   --tp-accent-primary-soft: rgba(245, 155, 10, 0.15);
-  /* Rich golden-ochre for crisp >= 4.5:1 text accents on light ivory/white surfaces */
   --tp-accent-cyan: #9a4506;
   --tp-accent-cyan-soft: rgba(245, 155, 10, 0.15);
   --tp-accent-cyan-ink: #053320;
   --tp-accent-sky: #059669;
 
-  /* Primary CTA (deep forest pine matching Terrain+ wordmark) */
   --tp-cta-primary-bg: #053320;
   --tp-cta-primary-hover: #0a4a30;
   --tp-cta-primary-ink: #faf7f0;
 
-  /* Text hierarchy (>= 4.5:1 on #FFFFFF and #F7F3EA) */
   --tp-text-primary: #053320;
   --tp-text-secondary: #2b503e;
   --tp-text-muted: #527062;
 
-  /* Explicit high-contrast colors when sitting on dark photo scrims */
   --tp-on-media-primary: #faf7f0;
   --tp-on-media-secondary: #dce7df;
 
-  /* Semantic statuses (paired with icons/borders, >= 4.5:1 on light surfaces) */
   --tp-status-success-bg: rgba(5, 150, 105, 0.11);
   --tp-status-success-border: rgba(5, 150, 105, 0.32);
   --tp-status-success-text: #047857;
@@ -71,26 +63,22 @@
   --tp-status-danger-solid: #dc2626;
   --tp-status-danger-solid-hover: #b91c1c;
 
-  /* Inputs & native select controls */
   --tp-input-bg: #ffffff;
   --tp-input-solid: #ffffff;
   --tp-input-border: rgba(5, 51, 32, 0.18);
   --tp-input-placeholder: #6b8578;
 
-  /* Strict Radii Scale (12px / 20px + pill) */
   --tp-radius-card: 20px;
   --tp-radius-card-lg: 24px;
   --tp-radius-inner: 12px;
   --tp-radius-pill: 999px;
 
-  /* Single restrained shadow token */
   --tp-shadow-surface: 0 8px 24px -14px rgba(5, 51, 32, 0.14);
   --tp-shadow-halo: var(--tp-shadow-surface);
   --tp-shadow-halo-cyan: var(--tp-shadow-surface);
   --tp-shadow-pill: 0 12px 30px -10px rgba(5, 51, 32, 0.2);
   --tp-shadow-cta: 0 4px 14px -4px rgba(5, 51, 32, 0.22);
 
-  /* Scrims in deep canopy pine for photo legibility */
   --tp-scrim-hero: linear-gradient(
     180deg,
     rgba(4, 26, 16, 0.2) 0%,
@@ -104,7 +92,6 @@
     rgba(4, 26, 16, 0.92) 100%
   );
 
-  /* Focus ring & restrained motion (150-250ms) */
   --tp-focus-ring: 0 0 0 2px var(--tp-bg-night), 0 0 0 4px var(--tp-accent-gold);
   --tp-transition: 200ms cubic-bezier(0.16, 1, 0.3, 1);
   --tp-transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, Clock, Info, SlidersHorizontal } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -9,7 +9,6 @@ import { MediaShowcaseCard } from '@/components/ui/MediaShowcaseCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateFr } from '@/lib/apiClient';
-import { getCachedSession, peekCachedSession } from '@/lib/sessionCache';
 import type { PreventionArticle } from '@/lib/types';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -36,19 +35,6 @@ export default function PreventionLibraryPage() {
   const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(peekCachedSession()?.authenticated));
-
-  useEffect(() => {
-    let active = true;
-    getCachedSession()
-      .then((sess) => {
-        if (active) setIsAuthenticated(Boolean(sess.authenticated));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const loadArticles = useCallback(async () => {
     setLoading(true);
@@ -78,11 +64,22 @@ export default function PreventionLibraryPage() {
     <AppShell>
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Explorer · Fiches relues par nos praticiens"
-          title="Prévention et préparation physique"
-          subtitle="Repères pratiques pour préparer l’effort, récupérer et limiter le risque de blessure. Ne remplace pas un avis médical."
-          backHref="/presentation"
+          eyebrow="Projet en conception · Fiches illustratives"
+          title="Prévention et préparation physique (démonstration)"
+          subtitle="Exemples de repères généraux présentés à titre de maquette. Aucune relecture médicale ni validation clinique n’est encore confirmée."
+          backHref="/#presentation"
         />
+
+        <div
+          role="note"
+          className="rounded-[14px] border border-[var(--tp-status-warning-border)] bg-[var(--tp-surface-base)] px-4 py-3 flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)]"
+        >
+          <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" strokeWidth={1.75} />
+          <span>
+            <strong className="text-[var(--tp-text-primary)]">Projet en conception — maquettes illustratives :</strong>{' '}
+            ces fiches montrent le format envisagé pour l’information préventive ; elles devront être validées par des professionnels de santé avant toute mise en service.
+          </span>
+        </div>
 
         <GlassCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--tp-text-secondary)]">
@@ -122,7 +119,7 @@ export default function PreventionLibraryPage() {
           <EmptyState
             icon={<BookOpen className="h-5 w-5" strokeWidth={1.75} />}
             title="Aucune fiche dans cette catégorie"
-            description="Sélectionnez un autre thème pour afficher les guides de prévention disponibles."
+            description="Sélectionnez un autre thème pour afficher les maquettes disponibles."
             actionLabel="Afficher toutes les fiches"
             onAction={() => setCategory('all')}
           />
@@ -138,11 +135,11 @@ export default function PreventionLibraryPage() {
                 aspectClass="min-h-[260px] sm:min-h-[300px]"
                 metaItems={[
                   {
-                    icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#6EE7B7]" strokeWidth={1.75} />,
-                    text: `Relu par ${featured.reviewer_name}`,
+                    icon: <Info className="w-3.5 h-3.5 text-[#F59B0A]" strokeWidth={1.75} />,
+                    text: 'Contenu de démonstration — relecture médicale à confirmer',
                   },
                   {
-                    icon: <Clock className="w-3.5 h-3.5 text-[#F59B0A]" strokeWidth={1.75} />,
+                    icon: <Clock className="w-3.5 h-3.5 text-[#DCE7DF]" strokeWidth={1.75} />,
                     text: formatDateFr(featured.validated_at),
                   },
                 ]}
@@ -167,8 +164,8 @@ export default function PreventionLibraryPage() {
                     aspectClass="min-h-[240px]"
                     metaItems={[
                       {
-                        icon: <CheckCircle2 className="w-3.5 h-3.5 text-[#6EE7B7]" strokeWidth={1.75} />,
-                        text: art.reviewer_name,
+                        icon: <Info className="w-3.5 h-3.5 text-[#F59B0A]" strokeWidth={1.75} />,
+                        text: 'Exemple illustratif · Relecture médicale à confirmer',
                       },
                       {
                         text: formatDateFr(art.validated_at),
@@ -189,21 +186,20 @@ export default function PreventionLibraryPage() {
         <GlassCard className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="font-display font-bold text-base text-[var(--tp-text-primary)]">
-              Une gêne persiste à l’entraînement ?
+              Explorer l’ensemble du concept
             </p>
             <p className="text-xs text-[var(--tp-text-secondary)]">
-              {isAuthenticated
-                ? 'Parcourez les profils de nos médecins du sport vérifiés à l’ONMSN.'
-                : 'Connectez-vous pour consulter les médecins du sport vérifiés à l’ONMSN.'}
+              Consultez le dossier complet du projet ou testez l’espace de démonstration.
             </p>
           </div>
-          <GlassLinkButton
-            href={isAuthenticated ? '/medecins' : '/auth?tab=login'}
-            variant="primary"
-            size="md"
-          >
-            {isAuthenticated ? 'Voir les médecins' : 'Se connecter pour consulter'}
-          </GlassLinkButton>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlassLinkButton href="/#presentation" variant="primary" size="md">
+              Voir le dossier de présentation
+            </GlassLinkButton>
+            <GlassLinkButton href="/auth?tab=login" variant="ghost" size="md">
+              Connexion démonstration
+            </GlassLinkButton>
+          </div>
         </GlassCard>
       </div>
     </AppShell>

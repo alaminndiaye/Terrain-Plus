@@ -193,7 +193,8 @@ export function AppShell({
           { href: '/medecins', label: 'Médecins', icon: Search },
         ]
       : [
-          { href: '/presentation', label: 'Accueil', icon: Home },
+          { href: '/#presentation', label: 'Dossier projet', icon: Compass },
+          { href: '/presentation', label: 'Introduction', icon: Home },
           { href: '/prevention', label: 'Prévention', icon: Activity },
           { href: '/urgence', label: 'Urgences', icon: Shield },
         ];
@@ -231,10 +232,10 @@ export function AppShell({
           { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
         ]
       : [
-          { href: '/presentation', label: 'Accueil', icon: Home, isActive: pathname === '/presentation' || pathname === '/' },
+          { href: '/#presentation', label: 'Dossier', icon: Compass, isActive: pathname === '/' },
+          { href: '/presentation', label: 'Intro', icon: Home, isActive: pathname === '/presentation' },
           { href: '/prevention', label: 'Prévention', icon: BarChart3, isActive: pathname.startsWith('/prevention') },
           { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
-          { href: '/auth', label: 'Connexion', icon: User, isActive: pathname.startsWith('/auth') },
         ];
 
   const showMobileOverflowMenu =
@@ -340,6 +341,12 @@ export function AppShell({
   if (isPortalRoute) {
     return (
       <div className="min-h-screen tp-ambient flex flex-col md:flex-row pb-24 md:pb-0 overflow-x-hidden">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[10px] focus:bg-[#053320] focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-[#FAF7F0] focus:shadow-lg"
+        >
+          Passer au contenu
+        </a>
         <aside className="hidden md:flex md:w-64 lg:w-68 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-screen md:overflow-y-auto border-r border-[var(--tp-divider)] bg-[var(--tp-surface-base)]">
           <div className="p-5 border-b border-[var(--tp-divider)]">
             <Link href="/presentation" className="inline-flex items-center">
@@ -482,7 +489,7 @@ export function AppShell({
             )}
           </header>
 
-          <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+          <main id="main-content" tabIndex={-1} className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
             {(requireAuth || requireAuthRole) && (!session || !session.authenticated) ? (
               <div className="space-y-4">
                 <SkeletonCard rows={3} />
@@ -503,26 +510,39 @@ export function AppShell({
 
   return (
     <div className="min-h-screen tp-ambient flex flex-col pb-24 md:pb-0 overflow-x-hidden">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[10px] focus:bg-[#053320] focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-[#FAF7F0] focus:shadow-lg"
+      >
+        Passer au contenu
+      </a>
+
       <header className="sticky top-0 z-30 border-b border-[var(--tp-divider)] bg-[var(--tp-surface-base)]/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <Link href="/presentation" className="flex items-center shrink-0 min-w-0" aria-label="Terrain+ Accueil">
+          <Link href="/#presentation" className="flex items-center shrink-0 min-w-0 min-h-[44px]" aria-label="Terrain+ Dossier de présentation">
             <BrandLockup size="sm" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--tp-text-secondary)]">
+          <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--tp-text-secondary)]">
+            <Link
+              href="/#presentation"
+              className="hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center"
+            >
+              Dossier projet
+            </Link>
             <Link
               href="/presentation"
-              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
-                pathname === '/presentation' ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
+              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center ${
+                pathname === '/presentation' ? 'text-[var(--tp-accent-cyan)] font-bold underline underline-offset-4' : ''
               }`}
             >
-              Accueil
+              Introduction
             </Link>
             {user && (
               <Link
                 href="/medecins"
-                className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
-                  pathname.startsWith('/medecins') ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
+                className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center ${
+                  pathname.startsWith('/medecins') ? 'text-[var(--tp-accent-cyan)] font-bold underline underline-offset-4' : ''
                 }`}
               >
                 Médecins
@@ -530,16 +550,16 @@ export function AppShell({
             )}
             <Link
               href="/prevention"
-              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 ${
-                pathname.startsWith('/prevention') ? 'text-[var(--tp-accent-cyan)] font-bold' : ''
+              className={`hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center ${
+                pathname.startsWith('/prevention') ? 'text-[var(--tp-accent-cyan)] font-bold underline underline-offset-4' : ''
               }`}
             >
               Prévention
             </Link>
             <Link
               href="/urgence"
-              className={`hover:text-[var(--tp-status-danger-text)] transition-colors whitespace-nowrap shrink-0 ${
-                pathname.startsWith('/urgence') ? 'text-[var(--tp-status-danger-text)] font-bold' : ''
+              className={`hover:text-[var(--tp-status-danger-text)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center ${
+                pathname.startsWith('/urgence') ? 'text-[var(--tp-status-danger-text)] font-bold underline underline-offset-4' : ''
               }`}
             >
               Urgences
@@ -596,7 +616,7 @@ export function AppShell({
         </div>
       </header>
 
-      <main className={fullBleedMain ? 'flex-1 w-full' : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8'}>
+      <main id="main-content" tabIndex={-1} className={fullBleedMain ? 'flex-1 w-full' : 'flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8'}>
         {children}
       </main>
 

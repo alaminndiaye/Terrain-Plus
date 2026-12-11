@@ -19,7 +19,7 @@ type VisionStage = 1 | 2 | 3 | 4;
  * Sober architectural SVG illustration of a basketball court and Cheikh (fictional athlete).
  * Uses only clean geometric strokes in brand deep pine (#053320), warm sand (#EFEAE0), and ochre (#F59B0A).
  */
-function CourtCheikhIllustration({
+export function CourtCheikhIllustration({
   mode = 'intro',
 }: {
   mode?: 'intro' | 'fragmented' | 'linked' | 'final';
@@ -106,7 +106,7 @@ function CourtCheikhIllustration({
             strokeOpacity="0.35"
             strokeWidth="1.5"
             strokeDasharray={isFinal ? '0' : '4 4'}
-            initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
+            initial={prefersReduced ? false : { pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: prefersReduced ? 0 : 0.5, ease: EASE_CRISP }}
           />
@@ -241,7 +241,7 @@ function CourtCheikhIllustration({
  * Visualizes Étape 1 (fragmented around Cheikh) & Étape 2 (fine connecting line + closer unified thread).
  * Contains ZERO readable personal data and ZERO real medical dossier simulation.
  */
-function JourneyThreadCanvas({ linked }: { linked: boolean }) {
+export function JourneyThreadCanvas({ linked }: { linked: boolean }) {
   const prefersReduced = useReducedMotion();
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const canvasInView = useInView(canvasRef, { once: true, amount: 0.35 });
@@ -298,7 +298,7 @@ function JourneyThreadCanvas({ linked }: { linked: boolean }) {
             stroke="#053320"
             strokeOpacity="0.45"
             strokeWidth="2"
-            initial={{ pathLength: 0, opacity: 0 }}
+            initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
             animate={
               showLinked
                 ? { pathLength: 1, opacity: 1 }
@@ -317,16 +317,13 @@ function JourneyThreadCanvas({ linked }: { linked: boolean }) {
             return (
               <motion.div
                 key={item.id}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
+                initial={false}
                 animate={
                   prefersReduced
                     ? { x: 0, y: 0 }
                     : { x: offset.x, y: offset.y }
                 }
                 transition={{
-                  opacity: { duration: 0.35, delay: prefersReduced ? 0 : idx * 0.17, ease: EASE_CRISP },
                   x: { duration: prefersReduced ? 0 : 0.48, ease: EASE_CRISP },
                   y: { duration: prefersReduced ? 0 : 0.48, ease: EASE_CRISP },
                 }}
@@ -387,24 +384,10 @@ function JourneyThreadCanvas({ linked }: { linked: boolean }) {
  * Demonstrates Cheikh selecting an abstract document AND checking explicit consent.
  * The sharing indicator turns active ONLY after both deliberate actions.
  */
-function ConsentPhoneMockup({ active }: { active: boolean }) {
+export function ConsentPhoneMockup() {
   const prefersReduced = useReducedMotion();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const inView = useInView(containerRef, { once: true, amount: 0.4 });
   const [docSelected, setDocSelected] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
-  const [autoPlayed, setAutoPlayed] = useState(false);
-
-  useEffect(() => {
-    if (!active || !inView || autoPlayed || prefersReduced) return;
-    setAutoPlayed(true);
-    const t1 = window.setTimeout(() => setDocSelected(true), 420);
-    const t2 = window.setTimeout(() => setConsentChecked(true), 920);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [active, inView, autoPlayed, prefersReduced]);
 
   const shareIndicatorActive = docSelected && consentChecked;
 
@@ -414,10 +397,7 @@ function ConsentPhoneMockup({ active }: { active: boolean }) {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="rounded-[20px] border border-[var(--tp-glass-border)] bg-[#FFFDF8] p-5 sm:p-6 space-y-5"
-    >
+    <div className="rounded-[20px] border border-[var(--tp-glass-border)] bg-[#FFFDF8] p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] font-bold text-[var(--tp-accent-cyan)]">
           {VISION_SECTION_COPY.stage3MockupBadge}
@@ -425,9 +405,9 @@ function ConsentPhoneMockup({ active }: { active: boolean }) {
         <button
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] px-2 py-1 rounded-[8px] hover:bg-[var(--tp-surface-subtle)] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] min-h-[44px] px-3 py-1.5 rounded-[10px] hover:bg-[var(--tp-surface-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A4506]"
         >
-          <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
           <span>Réinitialiser l’exemple</span>
         </button>
       </div>
@@ -444,7 +424,7 @@ function ConsentPhoneMockup({ active }: { active: boolean }) {
         {/* 1. Simple document selection */}
         <div className="space-y-2">
           <p className="text-[11px] font-semibold text-[var(--tp-text-muted)]">
-            1. Sélectionner un document abstrait
+            1. Cliquez pour sélectionner un document abstrait
           </p>
           <button
             type="button"
@@ -481,7 +461,7 @@ function ConsentPhoneMockup({ active }: { active: boolean }) {
         {/* 2. Deliberate consent checkbox */}
         <div className="space-y-2">
           <p className="text-[11px] font-semibold text-[var(--tp-text-muted)]">
-            2. Cocher l’accord volontaire
+            2. Cochez votre accord volontaire
           </p>
           <button
             type="button"
@@ -640,10 +620,10 @@ export function VisionStorySection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         <div className="lg:col-span-6 space-y-4">
           <motion.p
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.4, ease: EASE_CRISP }}
+            transition={{ duration: prefersReduced ? 0 : 0.4, ease: EASE_CRISP }}
             className="font-mono text-xs font-bold tracking-wider text-[var(--tp-accent-cyan)]"
           >
             {VISION_SECTION_COPY.eyebrow}
@@ -651,20 +631,20 @@ export function VisionStorySection() {
 
           <motion.h2
             id="vision-title"
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.45, delay: prefersReduced ? 0 : 0.08, ease: EASE_CRISP }}
+            transition={{ duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : 0.08, ease: EASE_CRISP }}
             className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-[var(--tp-text-primary)] leading-[1.12]"
           >
             {VISION_SECTION_COPY.title}
           </motion.h2>
 
           <motion.p
-            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.45, delay: prefersReduced ? 0 : 0.16, ease: EASE_CRISP }}
+            transition={{ duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : 0.16, ease: EASE_CRISP }}
             className="text-sm sm:text-base text-[var(--tp-text-secondary)] leading-relaxed max-w-xl"
           >
             {VISION_SECTION_COPY.lead}
@@ -673,10 +653,10 @@ export function VisionStorySection() {
 
         {/* Sober basketball court + Cheikh illustration (right on desktop, below on mobile) */}
         <motion.div
-          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.48, delay: prefersReduced ? 0 : 0.14, ease: EASE_CRISP }}
+          transition={{ duration: prefersReduced ? 0 : 0.48, delay: prefersReduced ? 0 : 0.14, ease: EASE_CRISP }}
           className="lg:col-span-6"
         >
           <CourtCheikhIllustration mode="intro" />
@@ -724,7 +704,7 @@ export function VisionStorySection() {
           {(activeStage === 1 || activeStage === 2) && (
             <JourneyThreadCanvas linked={activeStage === 2} />
           )}
-          {activeStage === 3 && <ConsentPhoneMockup active={activeStage === 3} />}
+          {activeStage === 3 && <ConsentPhoneMockup />}
           {activeStage === 4 && <VisionFinalComposition />}
         </div>
       </div>
@@ -749,7 +729,7 @@ export function VisionStorySection() {
           <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
             Étape 3 · Maîtrise et consentement
           </p>
-          <ConsentPhoneMockup active />
+          <ConsentPhoneMockup />
         </div>
 
         <div className="space-y-3">
@@ -760,129 +740,86 @@ export function VisionStorySection() {
         </div>
       </div>
 
-      {/* Statistiques & repères structurels de conception */}
-      <div
-        id="statistiques"
-        aria-labelledby="statistiques-title"
-        className="scroll-mt-28 md:scroll-mt-24 tp-glass-elevated p-5 sm:p-8 lg:p-10 space-y-8"
-      >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-5 border-b border-[var(--tp-divider)]">
-          <div className="space-y-1.5">
-            <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
-              {VISION_STATS_COPY.eyebrow}
-            </p>
-            <h3
-              id="statistiques-title"
-              className="font-display text-xl sm:text-2xl font-extrabold text-[var(--tp-text-primary)]"
-            >
-              {VISION_STATS_COPY.title}
-            </h3>
-          </div>
-          <span className="font-mono text-[11px] font-semibold text-[var(--tp-text-muted)]">
-            Données de conception · Aucun chiffre médical réel
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Comparative structural bars */}
-          <div className="lg:col-span-7 space-y-4">
-            {VISION_STATS_COMPARISONS.map((row, idx) => (
-              <motion.div
-                key={row.id}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.4,
-                  delay: prefersReduced ? 0 : idx * 0.1,
-                  ease: EASE_CRISP,
-                }}
-                className="rounded-[16px] border border-[var(--tp-glass-border-subtle)] bg-[var(--tp-surface-subtle)] p-4 sm:p-5 space-y-3"
+      {/* Statistiques & repères structurels de conception (affichés uniquement si renseignés) */}
+      {(VISION_STATS_COMPARISONS.length > 0 || VISION_STUDY_MARKERS.length > 0) && (
+        <div
+          id="statistiques"
+          aria-labelledby="statistiques-title"
+          className="scroll-mt-28 md:scroll-mt-24 tp-glass-elevated p-5 sm:p-8 lg:p-10 space-y-8"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-5 border-b border-[var(--tp-divider)]">
+            <div className="space-y-1.5">
+              <p className="font-mono text-xs font-bold text-[var(--tp-accent-cyan)]">
+                {VISION_STATS_COPY.eyebrow}
+              </p>
+              <h3
+                id="statistiques-title"
+                className="font-display text-xl sm:text-2xl font-extrabold text-[var(--tp-text-primary)]"
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                {VISION_STATS_COPY.title}
+              </h3>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[var(--tp-text-muted)]">
+              Données de conception · Aucun chiffre médical réel
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <div className="lg:col-span-7 space-y-4">
+              {VISION_STATS_COMPARISONS.map((row, idx) => (
+                <motion.div
+                  key={row.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: prefersReduced ? 0 : 0.4,
+                    delay: prefersReduced ? 0 : idx * 0.1,
+                    ease: EASE_CRISP,
+                  }}
+                  className="rounded-[16px] border border-[var(--tp-glass-border-subtle)] bg-[var(--tp-surface-subtle)] p-4 sm:p-5 space-y-3"
+                >
                   <p className="font-display text-sm font-bold text-[var(--tp-text-primary)]">{row.label}</p>
-                </div>
+                  <p className="text-[11px] text-[var(--tp-text-secondary)]">{row.note}</p>
+                </motion.div>
+              ))}
+            </div>
 
-                <div className="space-y-2 text-xs">
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3.5 sm:gap-4">
+              {VISION_STUDY_MARKERS.map((marker, idx) => (
+                <motion.div
+                  key={marker.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: prefersReduced ? 0 : 0.38,
+                    delay: prefersReduced ? 0 : idx * 0.08,
+                    ease: EASE_CRISP,
+                  }}
+                  className="rounded-[16px] border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] p-4 sm:p-5 flex flex-col justify-between gap-2"
+                >
+                  <span className="font-display text-2xl sm:text-3xl font-extrabold text-[#053320] tabular-nums">
+                    {marker.figure}
+                  </span>
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[var(--tp-text-muted)]">
-                      <span>Situation fragmentée</span>
-                      <span className="font-mono font-semibold tabular-nums">{row.beforeValue}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-white/80 overflow-hidden">
-                      <motion.div
-                        initial={{ scaleX: prefersReduced ? row.beforeRatio : 0 }}
-                        whileInView={{ scaleX: row.beforeRatio }}
-                        viewport={{ once: true, amount: 0.25 }}
-                        transition={{ duration: prefersReduced ? 0 : 0.48, ease: EASE_CRISP }}
-                        style={{ transformOrigin: 'left' }}
-                        className="h-full w-full rounded-full bg-[#053320]/30"
-                      />
-                    </div>
+                    <p className="font-display text-xs sm:text-sm font-bold text-[var(--tp-text-primary)]">
+                      {marker.label}
+                    </p>
+                    <p className="text-[11px] text-[var(--tp-text-secondary)] leading-relaxed">
+                      {marker.detail}
+                    </p>
                   </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[var(--tp-text-primary)]">
-                      <span className="font-semibold">Parcours envisagé</span>
-                      <span className="font-mono font-bold text-[#053320] tabular-nums">{row.afterValue}</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-white/80 overflow-hidden">
-                      <motion.div
-                        initial={{ scaleX: prefersReduced ? row.afterRatio : 0 }}
-                        whileInView={{ scaleX: row.afterRatio }}
-                        viewport={{ once: true, amount: 0.25 }}
-                        transition={{
-                          duration: prefersReduced ? 0 : 0.52,
-                          delay: prefersReduced ? 0 : 0.08,
-                          ease: EASE_CRISP,
-                        }}
-                        style={{ transformOrigin: 'left' }}
-                        className="h-full w-full rounded-full bg-[#053320]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-[var(--tp-text-secondary)]">{row.note}</p>
-              </motion.div>
-            ))}
+                </motion.div>
+              ))}
+            </div>
           </div>
 
-          {/* 4 Factual Conception Markers */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3.5 sm:gap-4">
-            {VISION_STUDY_MARKERS.map((marker, idx) => (
-              <motion.div
-                key={marker.id}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{
-                  duration: 0.38,
-                  delay: prefersReduced ? 0 : idx * 0.08,
-                  ease: EASE_CRISP,
-                }}
-                className="rounded-[16px] border border-[var(--tp-glass-border)] bg-[var(--tp-surface-base)] p-4 sm:p-5 flex flex-col justify-between gap-2"
-              >
-                <span className="font-display text-2xl sm:text-3xl font-extrabold text-[#053320] tabular-nums">
-                  {marker.figure}
-                </span>
-                <div className="space-y-1">
-                  <p className="font-display text-xs sm:text-sm font-bold text-[var(--tp-text-primary)]">
-                    {marker.label}
-                  </p>
-                  <p className="text-[11px] text-[var(--tp-text-secondary)] leading-relaxed">
-                    {marker.detail}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          <p className="text-[11px] text-[var(--tp-text-muted)] pt-3 border-t border-[var(--tp-divider)]">
+            {VISION_STATS_COPY.disclaimer}
+          </p>
         </div>
-
-        <p className="text-[11px] text-[var(--tp-text-muted)] pt-3 border-t border-[var(--tp-divider)]">
-          {VISION_STATS_COPY.disclaimer}
-        </p>
-      </div>
+      )}
     </section>
   );
 }

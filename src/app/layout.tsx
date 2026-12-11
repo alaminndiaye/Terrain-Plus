@@ -25,18 +25,18 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Terrain+ | Médecine du sport & suivi terrain',
+  title: 'Terrain Plus | Défis 2 — Sport, santé et performance',
   description:
-    'Consultations vidéo et suivi médical pour sportifs majeurs (18+) au Sénégal : médecins vérifiés ONMSN, journal de charge et prévention.',
+    'Dossier de présentation de Terrain Plus (Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye, Université Iba Der Thiam) — projet en conception au Sénégal autour du basketball.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.svg',
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'Terrain+ | Médecine du sport & suivi terrain',
+    title: 'Terrain Plus | Défis 2 — Sport, santé et performance',
     description:
-      'Consultations vidéo avec des médecins vérifiés, journal d’entraînement et suivi de reprise sportive au Sénégal.',
+      'Dossier de conception et maquette interactive sans inscription — Université Iba Der Thiam, Sénégal (basketball).',
     type: 'website',
     locale: 'fr_SN',
   },

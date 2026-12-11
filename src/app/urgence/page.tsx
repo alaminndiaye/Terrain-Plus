@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { PhoneCall, ShieldAlert } from 'lucide-react';
+import { Info, PhoneCall, ShieldAlert } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -9,28 +9,34 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
 
+interface EmergencyContact {
+  label: string;
+  value: string;
+  provisional?: boolean;
+}
+
 interface EmergencyData {
   title: string;
   banner: string;
   guidance: string[];
-  emergencyContacts: Array<{ label: string; value: string }>;
+  emergencyContacts: EmergencyContact[];
   disclaimer: string;
 }
 
 const FALLBACK_EMERGENCY: EmergencyData = {
   title: 'Consignes d’urgence',
-  banner: 'En cas de malaise, choc à la tête ou douleur thoracique, appelez immédiatement les secours.',
+  banner: 'En cas de malaise, choc à la tête ou douleur thoracique, adressez-vous immédiatement aux secours locaux.',
   guidance: [
     'Interrompez immédiatement toute activité physique.',
     'Mettez la personne au repos et ne la laissez pas seule.',
-    'En cas de perte de connaissance, douleur thoracique ou traumatisme crânien, contactez le SAMU ou les sapeurs-pompiers sans délai.',
+    'En cas de perte de connaissance, douleur thoracique ou traumatisme crânien, contactez les services d’urgence médicale ou les sapeurs-pompiers sans délai.',
   ],
   emergencyContacts: [
-    { label: 'SAMU Sénégal', value: '1515' },
-    { label: 'Sapeurs-Pompiers', value: '18' },
-    { label: 'Police Secours', value: '17' },
+    { label: 'Secours médicaux locaux (SAMU)', value: 'À confirmer selon la localité', provisional: true },
+    { label: 'Sapeurs-Pompiers (référence nationale)', value: '18', provisional: false },
   ],
-  disclaimer: 'Terrain+ n’est pas un service de régulation d’urgence médicale.',
+  disclaimer:
+    'Projet en conception — maquettes illustratives. Terrain+ n’est pas un service de régulation d’urgence médicale.',
 };
 
 export default function EmergencySafetyPage() {
@@ -45,7 +51,7 @@ export default function EmergencySafetyPage() {
       const res = await apiFetch<EmergencyData>('/api/public/emergency-safety');
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Actualisation impossible ; numéros de secours affichés ci-dessous.');
+      setError(err instanceof Error ? err.message : 'Actualisation impossible ; consignes provisoires affichées ci-dessous.');
     } finally {
       setLoading(false);
     }
@@ -59,10 +65,22 @@ export default function EmergencySafetyPage() {
     <AppShell>
       <div className="max-w-3xl mx-auto space-y-6">
         <PageHeader
-          eyebrow="Sécurité terrain · Sénégal"
+          eyebrow="Projet en conception · Sécurité terrain"
           title={data.title}
-          backHref="/presentation"
+          subtitle="Page d’information illustrative. En cas d’urgence réelle, contactez directement les secours officiels de votre localité."
+          backHref="/#presentation"
         />
+
+        <div
+          role="note"
+          className="rounded-[14px] border border-[var(--tp-status-warning-border)] bg-[var(--tp-surface-base)] px-4 py-3 flex items-start gap-2.5 text-xs text-[var(--tp-text-secondary)]"
+        >
+          <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" strokeWidth={1.75} />
+          <span>
+            <strong className="text-[var(--tp-text-primary)]">Projet en conception — maquettes illustratives :</strong>{' '}
+            les numéros locaux non encore validés par zone sont signalés comme informations provisoires avant déploiement.
+          </span>
+        </div>
 
         {error && <ErrorBanner message={error} onRetry={loadEmergency} />}
 
@@ -75,19 +93,36 @@ export default function EmergencySafetyPage() {
               <span>{data.banner}</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {data.emergencyContacts.map((c) => (
-                <div
-                  key={c.label}
-                  className="tp-glass-subtle p-4 flex flex-col justify-between gap-1"
-                >
-                  <span className="text-xs font-medium text-[var(--tp-text-secondary)]">{c.label}</span>
-                  <span className="font-mono text-2xl font-extrabold text-[var(--tp-accent-cyan)] tabular-nums inline-flex items-center gap-2">
-                    <PhoneCall className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    {c.value}
-                  </span>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {data.emergencyContacts.map((c) => {
+                const isProvisional =
+                  Boolean(c.provisional) || /à vérifier|à confirmer/i.test(c.value);
+                return (
+                  <div
+                    key={c.label}
+                    className="tp-glass-subtle p-4 flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--tp-text-secondary)]">{c.label}</span>
+                      {isProvisional && (
+                        <span className="font-mono text-[10px] font-bold text-[var(--tp-status-warning-text)]">
+                          Information provisoire
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`font-mono font-extrabold tabular-nums inline-flex items-center gap-2 ${
+                        isProvisional
+                          ? 'text-sm text-[var(--tp-text-primary)]'
+                          : 'text-2xl text-[var(--tp-accent-cyan)]'
+                      }`}
+                    >
+                      <PhoneCall className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      <span>{isProvisional ? 'Numéro local à vérifier avant déploiement' : c.value}</span>
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             <ul className="space-y-2.5 list-disc pl-5 text-sm text-[var(--tp-text-primary)] leading-relaxed">
@@ -100,9 +135,14 @@ export default function EmergencySafetyPage() {
               {data.disclaimer}
             </p>
 
-            <GlassLinkButton href="/presentation" variant="ghost" size="md">
-              Retour à l’accueil
-            </GlassLinkButton>
+            <div className="flex flex-wrap items-center gap-3">
+              <GlassLinkButton href="/#presentation" variant="primary" size="md">
+                Voir le dossier de présentation
+              </GlassLinkButton>
+              <GlassLinkButton href="/presentation" variant="ghost" size="md">
+                Retour à l’introduction
+              </GlassLinkButton>
+            </div>
           </GlassCard>
         )}
       </div>

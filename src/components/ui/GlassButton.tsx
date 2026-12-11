@@ -36,7 +36,7 @@ export function GlassButton({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:pointer-events-none ${
+      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A4506] disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none disabled:border disabled:border-dashed disabled:border-[#053320]/30 ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
       {...rest}
@@ -66,7 +66,7 @@ export function GlassLinkButton({
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 ${
+      className={`inline-flex items-center justify-center gap-2 text-center sm:whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A4506] ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
     >

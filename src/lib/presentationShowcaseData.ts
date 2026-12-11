@@ -1,8 +1,119 @@
-export interface JuryProblemItem {
+export type EpistemicStatus =
+  | 'Confirmé'
+  | 'Hypothèse'
+  | 'À valider'
+  | 'Maquette'
+  | 'Prototype'
+  | 'Démonstration de concept';
+
+export interface JuryIdentity {
+  projectName: string;
+  tagline: string;
+  contextBadge: string;
+  binome: string;
+  institution: string;
+  challenge: string;
+  introParagraph: string;
+  statusBanner: string;
+}
+
+export const JURY_IDENTITY: JuryIdentity = {
+  projectName: 'Terrain Plus',
+  tagline: 'Le sport continue. Le parcours de santé aussi.',
+  contextBadge: 'Projet en conception · Sénégal · Basketball prioritaire',
+  binome: 'Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye',
+  institution: 'Université Iba Der Thiam',
+  challenge: 'Défis 2 — Sport, santé et performance',
+  introParagraph:
+    'Un futur espace pour aider les sportifs au Sénégal — d’abord au basketball — à garder leurs documents et consignes au même endroit.',
+  statusBanner:
+    'Projet en conception — les écrans présentés sont des maquettes illustratives. Aucun service n’est lancé.',
+};
+
+export interface ProblemPoint {
   index: string;
+  status: EpistemicStatus;
   title: string;
   description: string;
 }
+
+export const PROBLEM_SECTION_COPY = {
+  eyebrow: '02 · Problème étudié',
+  title: 'Entre deux étapes du suivi, les repères peuvent se perdre.',
+  lead: 'Quatre hypothèses de terrain observées autour de la pratique sportive, à vérifier au Sénégal.',
+  hypothesisNotice:
+    'Hypothèses à valider sur le terrain : entretiens exploratoires, observation, questionnaire anonymisé et tests de maquette.',
+  validationTitle: 'Comment valider ce besoin ?',
+  validationIntro: 'Démarche prévue avant toute conclusion chiffrée :',
+} as const;
+
+export const PROBLEM_POINTS: ProblemPoint[] = [
+  {
+    index: '01',
+    status: 'Hypothèse',
+    title: 'Documents dispersés',
+    description: 'Ordonnances papier, photos d’examens et notes restent éparpillées.',
+  },
+  {
+    index: '02',
+    status: 'Hypothèse',
+    title: 'Consignes oubliées',
+    description: 'Difficile de retrouver les recommandations entre deux entraînements.',
+  },
+  {
+    index: '03',
+    status: 'Hypothèse',
+    title: 'Parcours réexpliqué',
+    description: 'Chronologie souvent reconstruite de mémoire face à un nouvel avis.',
+  },
+  {
+    index: '04',
+    status: 'Hypothèse',
+    title: 'Repères flous',
+    description: 'Hésitation sur les pièces utiles ou le professionnel à solliciter.',
+  },
+];
+
+export interface ValidationMethodItem {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export const PROBLEM_VALIDATION_METHODS: ValidationMethodItem[] = [
+  {
+    id: 'entretiens',
+    title: 'Entretiens',
+    detail: 'Joueurs, encadrants et soignants.',
+  },
+  {
+    id: 'observation',
+    title: 'Observation',
+    detail: 'Circulation réelle des pièces.',
+  },
+  {
+    id: 'questionnaire',
+    title: 'Questionnaire',
+    detail: 'Fréquence des difficultés vécues.',
+  },
+  {
+    id: 'tests-maquette',
+    title: 'Tests maquette',
+    detail: 'Utilité perçue et prise en main.',
+  },
+];
+
+export const SOLUTION_SECTION_COPY = {
+  eyebrow: '03 · Solution envisagée',
+  title: 'Relier les étapes, sous le contrôle du sportif.',
+  lead: 'Avant et après ses rendez-vous, le sportif garderait la main sur ses repères et ses partages.',
+  differentiationTitle: 'Angle différenciant recherché',
+  differentiationBody:
+    'Autonomie du sportif, lisibilité du fil de suivi et accord explicite avant tout envoi.',
+  mockupTag: 'Exemple de parcours — maquette',
+  medicalGuard:
+    'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
+} as const;
 
 export interface JurySolutionFeature {
   id: string;
@@ -14,68 +125,669 @@ export interface JurySolutionFeature {
   mockupItems: string[];
 }
 
-export interface UsageScenarioPhase {
+export const JURY_SOLUTION_FEATURES: JurySolutionFeature[] = [
+  {
+    id: 'etapes',
+    index: '01',
+    shortLabel: 'Étapes du suivi',
+    title: 'Retrouver ses étapes convenues',
+    conditionalDescription:
+      'Chronologie claire des rendez-vous et consignes de prudence entre deux séances.',
+    mockupPreviewTitle: 'Exemple de parcours — maquette',
+    mockupItems: [
+      'Jalons classés dans le temps',
+      'Zéro décision de reprise sportive',
+    ],
+  },
+  {
+    id: 'documents',
+    index: '02',
+    shortLabel: 'Documents',
+    title: 'Organiser ses pièces utiles',
+    conditionalDescription:
+      'Regrouper comptes rendus, ordonnances et notes avant de consulter.',
+    mockupPreviewTitle: 'Exemple de parcours — maquette',
+    mockupItems: [
+      'Classement personnel simple',
+      'Rien diffusé sans votre action',
+    ],
+  },
+  {
+    id: 'professionnel',
+    index: '03',
+    shortLabel: 'Professionnel',
+    title: 'Préparer le contact (si validé)',
+    conditionalDescription:
+      'Consulter les repères pratiques d’un professionnel, sous réserve de faisabilité.',
+    mockupPreviewTitle: 'Exemple de parcours — maquette',
+    mockupItems: [
+      'Aucun annuaire actif à ce stade',
+      'Validation juridique requise',
+    ],
+  },
+  {
+    id: 'consentement',
+    index: '04',
+    shortLabel: 'Partage choisi',
+    title: 'Consentir pièce par pièce',
+    conditionalDescription:
+      'Sélectionner manuellement ce qui est montré et cocher un accord explicite.',
+    mockupPreviewTitle: 'Exemple de parcours — maquette',
+    mockupItems: [
+      'Choix manuel obligatoire',
+      'Aucun partage automatique',
+    ],
+  },
+];
+
+export const MARKET_SECTION_COPY = {
+  eyebrow: '04 · Marché et cibles',
+  title: 'Commencer par un terrain d’usage précis.',
+  lead: 'Démarrage étudié sur le basketball au Sénégal avant tout élargissement.',
+  marketSizingTitle: 'Dimensionnement du marché',
+  marketSizingNotice:
+    'Taille de marché : estimation à construire après validation des cibles et des données disponibles.',
+  marketSizingDetail:
+    'Aucun TAM/SAM/SOM fiable n’est encore publié sans recensement sourcé.',
+} as const;
+
+export interface MarketTargetCard {
   id: string;
-  stepNumber: string;
+  status: EpistemicStatus;
+  category: string;
   title: string;
-  summary: string;
-  caption: string;
+  description: string;
 }
 
-export interface UsageMockDocument {
+export const MARKET_TARGETS: MarketTargetCard[] = [
+  {
+    id: 'athletes',
+    status: 'À valider',
+    category: 'Usagers prioritaires',
+    title: 'Sportifs majeurs (basketball)',
+    description: 'Pratiquants amateurs, universitaires ou en club au Sénégal.',
+  },
+  {
+    id: 'clinicians',
+    status: 'À valider',
+    category: 'Interlocuteurs santé',
+    title: 'Professionnels de santé',
+    description: 'Médecins et kinésithérapeutes impliqués dans le suivi sportif.',
+  },
+  {
+    id: 'orgs',
+    status: 'À valider',
+    category: 'Relais collectifs',
+    title: 'Clubs et universités',
+    description: 'Structures pouvant faciliter les tests ou porter un accès collectif.',
+  },
+  {
+    id: 'geo',
+    status: 'Confirmé',
+    category: 'Périmètre initial',
+    title: 'Sénégal en priorité',
+    description: 'Ancrage local prioritaire avant toute extension géographique.',
+  },
+];
+
+export interface MarketActorRole {
+  id: string;
+  role: string;
+  definition: string;
+}
+
+export const MARKET_ACTOR_ROLES: MarketActorRole[] = [
+  {
+    id: 'users',
+    role: 'Utilisateurs',
+    definition: 'Sportifs et praticiens qui manipulent l’outil.',
+  },
+  {
+    id: 'beneficiaries',
+    role: 'Bénéficiaires',
+    definition: 'Sportifs mieux organisés et échanges mieux préparés.',
+  },
+  {
+    id: 'payers',
+    role: 'Payeurs potentiels',
+    definition: 'Clubs, universités ou partenaires — encore à déterminer.',
+  },
+];
+
+export const BUSINESS_MODEL_SECTION_COPY = {
+  eyebrow: '05 · Modèle économique',
+  title: 'Un modèle à valider sur le terrain.',
+  lead: 'Hypothèses ouvertes, sans offre commerciale arrêtée à ce stade.',
+  tracksTitle: 'Pistes à étudier',
+  costsTitle: 'Postes de coûts identifiés',
+  validationQuestionsTitle: '3 questions clés à trancher',
+  noPricingNotice:
+    'Les sources de revenus, les coûts détaillés et les prix restent à tester. Aucune offre commerciale n’est fixée à ce stade.',
+} as const;
+
+export interface BusinessModelTrack {
+  id: string;
+  status: EpistemicStatus;
+  title: string;
+  detail: string;
+}
+
+export const BUSINESS_MODEL_TRACKS: BusinessModelTrack[] = [
+  {
+    id: 'free-or-affordable',
+    status: 'Hypothèse',
+    title: 'Accès gratuit ou abordable pour les sportifs',
+    detail: 'Éviter que le coût bloque les amateurs et étudiants.',
+  },
+  {
+    id: 'orgs-offer',
+    status: 'À valider',
+    title: 'Offre clubs, fédérations ou universités',
+    detail: 'Piste collective à tester auprès des structures.',
+  },
+  {
+    id: 'partnerships',
+    status: 'À valider',
+    title: 'Partenariats et appuis non confirmés',
+    detail: 'Programmes sport-santé ou mécénat à étudier.',
+  },
+];
+
+export const BUSINESS_MODEL_COSTS: string[] = [
+  'Conception & développement',
+  'Hébergement & maintenance',
+  'Sécurité & données',
+  'Accompagnement usagers',
+  'Contenus validés',
+  'Opérations terrain',
+];
+
+export const BUSINESS_MODEL_VALIDATION_QUESTIONS: string[] = [
+  'Qui pourrait payer ?',
+  'Quel niveau de service serait utile ?',
+  'Quel prix serait acceptable ?',
+];
+
+export const PROTOTYPE_SECTION_COPY = {
+  eyebrow: '06 · Prototype et démonstration',
+  title: 'Tester le parcours en 4 gestes clés.',
+  lead: 'Maquette interactive sans inscription autour de Cheikh (personnage fictif, zéro donnée réelle).',
+} as const;
+
+export interface PrototypeArtifact {
+  id: string;
+  stateLabel: 'Maquette' | 'Prototype' | 'Démonstration de concept';
+  title: string;
+  description: string;
+  href?: string;
+  ctaLabel?: string;
+}
+
+export const PROTOTYPE_ARTIFACTS: PrototypeArtifact[] = [
+  {
+    id: 'demo-parcours',
+    stateLabel: 'Démonstration de concept',
+    title: 'Parcours interactif en 4 étapes',
+    description: 'Sélection manuelle et accord explicite avant partage.',
+  },
+  {
+    id: 'maquette-urgence',
+    stateLabel: 'Maquette',
+    title: 'Repères d’urgence',
+    description: 'Séparation stricte avec le recours médical immédiat.',
+    href: '/urgence',
+    ctaLabel: 'Maquette Urgences',
+  },
+  {
+    id: 'maquette-prevention',
+    stateLabel: 'Maquette',
+    title: 'Fiches prévention',
+    description: 'Repères simples autour de la pratique.',
+    href: '/prevention',
+    ctaLabel: 'Maquette Prévention',
+  },
+];
+
+export interface PrototypeWalkthroughStep {
+  stepNumber: number;
+  id: 'etape' | 'selection' | 'verification' | 'consentement';
+  title: string;
+  summary: string;
+}
+
+export const PROTOTYPE_WALKTHROUGH_STEPS: PrototypeWalkthroughStep[] = [
+  {
+    stepNumber: 1,
+    id: 'etape',
+    title: 'Voir son rappel',
+    summary: 'Cheikh vérifie sa prochaine étape avant l’entraînement.',
+  },
+  {
+    stepNumber: 2,
+    id: 'selection',
+    title: 'Choisir ses pièces',
+    summary: 'Il coche seulement ce qu’il veut montrer.',
+  },
+  {
+    stepNumber: 3,
+    id: 'verification',
+    title: 'Relire son choix',
+    summary: 'Les autres pièces restent privées.',
+  },
+  {
+    stepNumber: 4,
+    id: 'consentement',
+    title: 'Donner son accord',
+    summary: 'Rien n’est partagé sans son clic volontaire.',
+  },
+];
+
+export interface DemoDocumentItem {
   id: string;
   title: string;
-  origin: string;
-  dateLabel: string;
+  category: string;
   note: string;
 }
 
-export interface UsageScenarioPreset {
-  id: 'genou' | 'cheville';
-  label: string;
-  contextLine: string;
-  consultationGoal: string;
-  documents: UsageMockDocument[];
-  defaultSelectedIds: string[];
+export const PROTOTYPE_DEMO_DOCUMENTS: DemoDocumentItem[] = [
+  {
+    id: 'doc-step',
+    title: 'Rappel de séance (exemple fictif)',
+    category: 'Repère',
+    note: 'Questions pour le prochain rendez-vous.',
+  },
+  {
+    id: 'doc-notes',
+    title: 'Consignes notées (exemple fictif)',
+    category: 'Précautions',
+    note: 'Conseils à relire entre deux séances.',
+  },
+  {
+    id: 'doc-archive',
+    title: 'Ancien document personnel (exemple fictif)',
+    category: 'Privé par défaut',
+    note: 'Reste caché si Cheikh ne le coche pas.',
+  },
+];
+
+export const COMPETITION_SECTION_COPY = {
+  eyebrow: '07 · Concurrence et avantage',
+  title: 'Comparer les usages actuels.',
+  lead: 'Lecture neutre des pratiques existantes sur quatre critères concrets.',
+  pendingNotice:
+    'Analyse concurrentielle en cours — l’avantage de Terrain Plus reste à valider.',
+} as const;
+
+export interface CompetitionCategoryRow {
+  id: string;
+  category: string;
+  continuity: string;
+  organization: string;
+  shareControl: string;
+  contextFit: string;
 }
 
-export interface JuryValueItem {
-  index: string;
-  title: string;
+export const COMPETITION_CATEGORIES: CompetitionCategoryRow[] = [
+  {
+    id: 'paper-notes',
+    category: 'Papier & carnets',
+    continuity: 'Risque de perte ou d’oubli',
+    organization: 'Feuilles dispersées',
+    shareControl: 'En main propre',
+    contextFit: 'Universel, hors ligne',
+  },
+  {
+    id: 'messaging-phone',
+    category: 'Messagerie téléphone',
+    continuity: 'Noyé dans le fil de discussion',
+    organization: 'Peu structurée',
+    shareControl: 'Envoi rapide, peu ciblé',
+    contextFit: 'Usage quotidien massif',
+  },
+  {
+    id: 'sport-apps',
+    category: 'Apps de suivi sportif',
+    continuity: 'Centrées performance',
+    organization: 'Peu adaptées à la santé',
+    shareControl: 'Variable selon éditeur',
+    contextFit: 'Souvent hors contexte local',
+  },
+  {
+    id: 'booking-tools',
+    category: 'Outils de RDV (si existants)',
+    continuity: 'Centrés sur une structure',
+    organization: 'Agenda établissement',
+    shareControl: 'Logique institutionnelle',
+    contextFit: 'Adoption locale à documenter',
+  },
+];
+
+export const IMPACT_SECTION_COPY = {
+  eyebrow: '08 · Impact visé',
+  title: 'Objectifs à tester sur le terrain.',
+  lead: 'Effets visés à évaluer lors des futurs tests — aucun résultat mesuré à ce stade.',
+  notice: 'Impact visé — indicateurs et résultats à définir avec les personnes concernées.',
+} as const;
+
+export interface ImpactDimensionCard {
+  id: string;
+  dimension: string;
+  objective: string;
+  exampleIndicator: string;
+}
+
+export const IMPACT_DIMENSIONS: ImpactDimensionCard[] = [
+  {
+    id: 'social',
+    dimension: 'Social',
+    objective: 'Rendre les échanges entre sportifs et soignants plus fluides.',
+    exampleIndicator: 'Test : clarté perçue du parcours.',
+  },
+  {
+    id: 'sportif',
+    dimension: 'Sportif',
+    objective: 'Mieux relire les consignes sans encourager de reprise hâtive.',
+    exampleIndicator: 'Test : facilité à retrouver une étape.',
+  },
+  {
+    id: 'economique',
+    dimension: 'Économique',
+    objective: 'Limiter les répétitions d’examens ou pertes de pièces.',
+    exampleIndicator: 'Test : gain de préparation ressenti.',
+  },
+  {
+    id: 'inclusion',
+    dimension: 'Inclusion',
+    objective: 'Rester lisible sur des téléphones et connexions modestes.',
+    exampleIndicator: 'Test : profils variés interrogés.',
+  },
+  {
+    id: 'genre',
+    dimension: 'Genre',
+    objective: 'Intégrer pleinement les attentes des sportives et des sportifs.',
+    exampleIndicator: 'Test : parité des retours recueillis.',
+  },
+];
+
+export const TEAM_SECTION_COPY = {
+  eyebrow: '09 · Équipe et feuille de route (12 mois)',
+  title: 'Avancer par paliers, en validant chaque hypothèse.',
+  rolesNotice:
+    'Ndeye Amy Kambaye (Communication et marketing) · Mouhamadou Al Amin Ndiaye (Développeur web junior).',
+  roadmapLabel: 'Prévision indicative sur 12 mois — aucun test ou accord déjà réalisé',
+  roadmapDisclaimer:
+    'Calendrier prévisionnel dépendant des moyens réunis et des retours terrain.',
+} as const;
+
+export interface TeamMember {
+  id: string;
+  fullName: string;
+  institution: string;
+  roleNotice: string;
+}
+
+export const TEAM_MEMBERS: TeamMember[] = [
+  {
+    id: 'ndeye-amy',
+    fullName: 'Ndeye Amy Kambaye',
+    institution: 'Université Iba Der Thiam',
+    roleNotice: 'Communication et marketing',
+  },
+  {
+    id: 'mouhamadou-alamin',
+    fullName: 'Mouhamadou Al Amin Ndiaye',
+    institution: 'Université Iba Der Thiam',
+    roleNotice: 'Développeur web junior',
+  },
+];
+
+export interface RoadmapStep {
+  id: string;
+  horizon: string;
   description: string;
 }
 
-export interface JuryNextStep {
-  index: string;
+export const ROADMAP_12_MONTHS: RoadmapStep[] = [
+  {
+    id: 'm1-2',
+    horizon: 'Mois 1–2',
+    description: 'Écouter joueurs et soignants',
+  },
+  {
+    id: 'm3-4',
+    horizon: 'Mois 3–4',
+    description: 'Préciser le besoin',
+  },
+  {
+    id: 'm5-6',
+    horizon: 'Mois 5–6',
+    description: 'Améliorer la maquette',
+  },
+  {
+    id: 'm7-8',
+    horizon: 'Mois 7–8',
+    description: 'Tester sur le terrain',
+  },
+  {
+    id: 'm9-10',
+    horizon: 'Mois 9–10',
+    description: 'Valider coûts et sécurité',
+  },
+  {
+    id: 'm11-12',
+    horizon: 'Mois 11–12',
+    description: 'Lancer un pilote éventuel',
+  },
+];
+
+export const NEEDS_SECTION_COPY = {
+  eyebrow: '10 · Besoins recherchés',
+  title: 'Les appuis recherchés pour avancer.',
+  lead: 'Pistes à confirmer par le binôme — aucun montant ni partenaire présenté comme acquis.',
+  contactNotice:
+    'Coordonnées directes à compléter par Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye — aucun formulaire fictif.',
+} as const;
+
+export const PROJECT_NEEDS: string[] = [
+  'Mentorat produit et entrepreneuriat',
+  'Expertise sport et santé',
+  'Mise en relation terrain (sportifs & soignants)',
+  'Conseils protection des données et cadre légal',
+  'Partenaires pilotes potentiels',
+  'Soutien financier pour les tests terrain',
+];
+
+export const CONCLUSION_COPY = {
+  eyebrow: 'Conclusion',
+  title: 'Le sport continue. Le parcours de santé aussi.',
+  body: 'Terrain Plus — Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam, Défis 2 — Sport, santé et performance. Projet en conception démarrant par le basketball au Sénégal ; maquettes illustratives uniquement.',
+} as const;
+
+export interface FrameworkItem {
+  letter: string;
   title: string;
-  description: string;
+  tag: string;
+  summary: string;
+  points?: string[];
 }
 
+export const PAIN_SECTION = {
+  eyebrow: '01 · PAIN',
+  title: 'Problème, Audience, Impact, Nécessité',
+  lead: 'Le besoin étudié en quatre points simples.',
+  items: [
+    {
+      letter: 'P',
+      title: 'Problème',
+      tag: 'Hypothèse',
+      summary: 'Ordonnances, photos et consignes se perdent entre papier et téléphone.',
+    },
+    {
+      letter: 'A',
+      title: 'Audience',
+      tag: 'À valider',
+      summary: 'D’abord les basketteurs majeurs au Sénégal, leurs soignants, clubs et universités.',
+    },
+    {
+      letter: 'I',
+      title: 'Impact',
+      tag: 'Objectif futur',
+      summary: 'Un suivi plus clair avant et après les rendez-vous (aucun résultat mesuré à ce stade).',
+    },
+    {
+      letter: 'N',
+      title: 'Nécessité',
+      tag: 'À vérifier',
+      summary: 'Confirmer ce besoin sur le terrain par des entretiens et des tests simples.',
+    },
+  ] as FrameworkItem[],
+} as const;
+
+export const TAP_SECTION = {
+  eyebrow: '02 · TAP',
+  title: 'Traiter, Atténuer, Projeter',
+  lead: 'La réponse imaginée et ses limites claires.',
+  items: [
+    {
+      letter: 'T',
+      title: 'Traiter',
+      tag: 'Idée',
+      summary: 'Rassembler étapes, documents et rappels, partagés uniquement si le sportif le décide.',
+    },
+    {
+      letter: 'A',
+      title: 'Atténuer',
+      tag: 'Limite',
+      summary:
+        'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
+    },
+    {
+      letter: 'P',
+      title: 'Projeter',
+      tag: 'Maquette',
+      summary: 'Tester le parcours fictif de Cheikh ci-dessous, en 4 gestes et sans inscription.',
+    },
+  ] as FrameworkItem[],
+} as const;
+
+export const BASE_SECTION = {
+  eyebrow: '03 · BASE',
+  title: 'Big Picture, Audience, Shift, Evidence',
+  lead: 'Où l’on va, ce qui change et ce qu’il reste à prouver.',
+  items: [
+    {
+      letter: 'B',
+      title: 'Big Picture',
+      tag: 'Cap',
+      summary:
+        'Commencer par le basketball au Sénégal. Taille de marché : estimation à construire après validation des cibles et des données disponibles.',
+    },
+    {
+      letter: 'A',
+      title: 'Audience',
+      tag: 'À préciser',
+      summary: 'Face au papier et aux messageries, séparer les usagers de ceux qui pourraient financer.',
+    },
+    {
+      letter: 'S',
+      title: 'Shift',
+      tag: 'Changement',
+      summary: 'Passer de notes éparpillées à un suivi simple, choisi par le sportif.',
+    },
+    {
+      letter: 'E',
+      title: 'Evidence',
+      tag: 'Transparence',
+      summary: 'Zéro chiffre ni test clinique avancé ici : tout reste à prouver sur le terrain.',
+    },
+  ] as FrameworkItem[],
+} as const;
+
+export const SIMPLE_SECTION = {
+  eyebrow: '04 · SIMPLE',
+  title: 'Stratégie, Implémentation, Moyens, Personne, Logistiques, Expansion',
+  lead: 'Comment avancer étape par étape.',
+  items: [
+    {
+      letter: 'S',
+      title: 'Stratégie',
+      tag: 'Modèle ouvert',
+      summary:
+        'Rester accessible aux sportifs et tester l’intérêt des clubs. Les sources de revenus, les coûts détaillés et les prix restent à tester. Aucune offre commerciale n’est fixée à ce stade.',
+    },
+    {
+      letter: 'I',
+      title: 'Implémentation',
+      tag: '12 mois',
+      summary: 'Avancer par petites étapes sur 12 mois, avant tout lancement :',
+    },
+    {
+      letter: 'M',
+      title: 'Moyens',
+      tag: 'Appuis',
+      summary: 'Conseils produit et santé, contacts terrain et aide pour financer les premiers tests.',
+    },
+    {
+      letter: 'P',
+      title: 'Personne',
+      tag: 'Équipe',
+      summary:
+        'Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam.',
+    },
+    {
+      letter: 'L',
+      title: 'Logistiques',
+      tag: 'Terrain',
+      summary: 'Pensé pour des téléphones simples et connexions modestes ; coûts à chiffrer avant lancement.',
+    },
+    {
+      letter: 'E',
+      title: 'Expansion',
+      tag: 'Plus tard',
+      summary: 'Valider d’abord le basketball au Sénégal avant d’élargir à d’autres sports.',
+    },
+  ] as FrameworkItem[],
+} as const;
+
+
+/* Legacy compatibility exports kept type-safe for VisionStorySection / VisionPredictionCharts / PitchSlideshowModal */
 export interface VisionFragmentItem {
   id: 'documents' | 'echanges' | 'suivi';
   label: string;
   sublabel: string;
 }
 
-export interface BusinessModelRoleCard {
-  id: string;
-  index: string;
-  title: string;
-  description: string;
-}
+export const VISION_FRAGMENTS: VisionFragmentItem[] = [
+  { id: 'documents', label: 'Documents', sublabel: 'Pièces dispersées ou regroupées' },
+  { id: 'echanges', label: 'Échanges', sublabel: 'Préparation des rendez-vous' },
+  { id: 'suivi', label: 'Étapes du suivi', sublabel: 'Consignes relues entre deux séances' },
+];
 
-export interface BusinessModelQuestionItem {
-  id: string;
-  iconKey: 'users' | 'compass' | 'scale';
-  question: string;
-}
+export const VISION_SECTION_COPY = {
+  eyebrow: '03 · PARCOURS VISUEL ILLUSTRATIF',
+  title: 'Relier les étapes, sous le contrôle du sportif.',
+  lead: 'Exemple visuel autour de Cheikh (personnage fictif, basketball au Sénégal) : passer de repères séparés à une organisation plus lisible.',
+  illustrationCaption: 'Exemple de parcours — maquette (personnage fictif Cheikh)',
+  stage1Title: 'Des repères parfois séparés',
+  stage1Body: 'Entre téléphone, papier et notes personnelles, les informations utiles peuvent se disperser.',
+  stage2Title: 'Un fil de suivi organisé',
+  stage2Body: 'Le sportif pourrait retrouver ses repères et préparer ce qu’il montre avant chaque échange.',
+  stage3Title: 'Consentement explicite avant partage',
+  stage3MockupBadge: 'Exemple de parcours — maquette',
+  stage3Label: 'Le sportif choisit lui-même les pièces qu’il partage.',
+  stage3GuardNote:
+    'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
+  finalTitle: 'Un appui d’organisation au service du dialogue',
+  finalBody: 'Conçu pour compléter la relation avec les soignants, jamais pour les remplacer.',
+} as const;
 
-export interface BusinessModelToDefineItem {
-  id: string;
-  label: string;
-}
+export const VISION_STATS_COPY = {
+  eyebrow: 'Repères de conception',
+  title: 'Structuration envisagée',
+  disclaimer: 'Aucune donnée médicale réelle ni statistique terrain chiffrée n’est revendiquée à ce stade.',
+} as const;
 
-export interface VisionStatComparison {
+export const VISION_STATS_COMPARISONS: Array<{
   id: string;
   label: string;
   beforeValue: string;
@@ -83,264 +795,14 @@ export interface VisionStatComparison {
   beforeRatio: number;
   afterRatio: number;
   note: string;
-}
+}> = [];
 
-export interface VisionStudyMarker {
+export const VISION_STUDY_MARKERS: Array<{
   id: string;
   figure: string;
   label: string;
   detail: string;
-}
-
-export const JURY_PROBLEM_ITEMS: JuryProblemItem[] = [
-  {
-    index: '01',
-    title: 'Des documents dispersés entre téléphone et papier',
-    description:
-      'Selon les situations, une ordonnance papier, une photo d’examen ou un message échangé après une séance se retrouvent éparpillés sur plusieurs supports.',
-  },
-  {
-    index: '02',
-    title: 'Des consignes parfois difficiles à retrouver',
-    description:
-      'Quelques jours ou semaines après un échange avec un soignant, il peut devenir difficile de retrouver exactement les précautions ou repères recommandés.',
-  },
-  {
-    index: '03',
-    title: 'Le besoin de réexpliquer son parcours',
-    description:
-      'Lorsqu’un sportif consulte un nouvel interlocuteur, il doit souvent retracer de mémoire ses douleurs passées, ses examens déjà faits et ses tentatives de reprise.',
-  },
-  {
-    index: '04',
-    title: 'Une hésitation sur les professionnels ou les pièces utiles',
-    description:
-      'Tous les sportifs ne vivent pas la même situation, mais beaucoup s’interrogent sur le bon professionnel à contacter ou sur les documents réellement nécessaires à transmettre.',
-  },
-];
-
-export const JURY_SOLUTION_FEATURES: JurySolutionFeature[] = [
-  {
-    id: 'pro',
-    index: '01',
-    shortLabel: 'Professionnel',
-    title: 'Rechercher un professionnel et consulter son profil',
-    conditionalDescription:
-      'La plateforme pourrait proposer un espace clair permettant au sportif de consulter le profil, la spécialité et les modalités d’échange d’un professionnel de santé avant de le contacter.',
-    mockupPreviewTitle: 'Profil praticien (piste explorée)',
-    mockupItems: [
-      'Spécialité et domaine d’accompagnement',
-      'Lieu d’exercice ou modalité d’échange possible',
-      'Repères pratiques avant la prise de contact',
-    ],
-  },
-  {
-    id: 'suivi',
-    index: '02',
-    shortLabel: 'Étapes convenues',
-    title: 'Retrouver les étapes convenues du suivi',
-    conditionalDescription:
-      'Le concept viserait à rassembler au même endroit les repères notés avec les soignants afin que le sportif puisse relire tranquillement les étapes convenues entre deux rendez-vous.',
-    mockupPreviewTitle: 'Repères de suivi (piste explorée)',
-    mockupItems: [
-      'Date du dernier échange avec un soignant',
-      'Consignes de prudence notées pour mémoire',
-      'Prochaine étape envisagée lors de la consultation',
-    ],
-  },
-  {
-    id: 'documents',
-    index: '03',
-    shortLabel: 'Documents',
-    title: 'Organiser certains documents de parcours',
-    conditionalDescription:
-      'Le sportif pourrait regrouper volontairement quelques pièces importantes (comptes rendus, bilans, notes personnelles) sans devoir fouiller ses messages ou classeurs papier.',
-    mockupPreviewTitle: 'Classement personnel (piste explorée)',
-    mockupItems: [
-      'Dossier centralisé sous le contrôle du sportif',
-      'Intitulé clair et date de chaque pièce ajoutée',
-      'Aucune transmission automatique vers l’extérieur',
-    ],
-  },
-  {
-    id: 'consentement',
-    index: '04',
-    shortLabel: 'Partage choisi',
-    title: 'Choisir soi-même les documents et autoriser explicitement le partage',
-    conditionalDescription:
-      'Avant un rendez-vous, le sportif sélectionnerait un par un les documents qu’il souhaite montrer, puis confirmerait explicitement son accord pour ce partage ciblé.',
-    mockupPreviewTitle: 'Autorisation explicite (piste explorée)',
-    mockupItems: [
-      'Sélection manuelle document par document',
-      'Case d’accord explicite requise avant tout envoi',
-      'Possibilité d’arrêter ou modifier le choix à tout moment',
-    ],
-  },
-];
-
-export const USAGE_SCENARIO_PHASES: UsageScenarioPhase[] = [
-  {
-    id: 'terrain',
-    stepNumber: '01',
-    title: 'Sur le terrain — apparition d’une gêne',
-    summary:
-      'En contexte basketball au Sénégal (club ou terrain universitaire), un joueur ressent une douleur persistante après plusieurs séances et décide de demander un avis médical.',
-    caption: 'Début du parcours entre pratique sportive et premier recours aux soins.',
-  },
-  {
-    id: 'dispersion',
-    stepNumber: '02',
-    title: 'Morcellement des pièces entre deux avis',
-    summary:
-      'Une note papier de première consultation, un compte rendu d’imagerie reçu sur téléphone et des consignes orales de repos se retrouvent sur des supports séparés.',
-    caption: 'Difficulté fréquente pour garder une vision continue du suivi.',
-  },
-  {
-    id: 'preparation',
-    stepNumber: '03',
-    title: 'Préparation volontaire avant le rendez-vous',
-    summary:
-      'Le concept permettrait au sportif de regrouper les repères utiles dans un seul espace personnel avant de rencontrer un kinésithérapeute ou un médecin du sport.',
-    caption: 'Gain de clarté pour le sportif sans automatisation médicale.',
-  },
-  {
-    id: 'consentement',
-    stepNumber: '04',
-    title: 'Sélection manuelle et partage consenti (maquette)',
-    summary:
-      'La maquette ci-contre montre comment le sportif choisirait pièce par pièce ce qu’il souhaite transmettre, puis validerait un consentement explicite avant tout partage.',
-    caption: 'Parcours illustratif — aucune décision ni autorisation de reprise.',
-  },
-];
-
-export const USAGE_SCENARIO_PRESETS: UsageScenarioPreset[] = [
-  {
-    id: 'genou',
-    label: 'Cas A · Gêne au genou',
-    contextLine: 'Exemple illustratif · Basketball (Sénégal) · Préparation d’un second avis',
-    consultationGoal: 'Préparer un rendez-vous de suivi après un premier examen d’imagerie.',
-    defaultSelectedIds: ['genou-consult', 'genou-imagerie'],
-    documents: [
-      {
-        id: 'genou-consult',
-        title: 'Note de première consultation',
-        origin: 'Feuille papier numérisée',
-        dateLabel: 'Étape 1',
-        note: 'Contexte de la douleur après appui et premiers repères notés avec le soignant.',
-      },
-      {
-        id: 'genou-imagerie',
-        title: 'Compte rendu d’examen complémentaire',
-        origin: 'Fichier reçu sur téléphone',
-        dateLabel: 'Étape 2',
-        note: 'Document utile pour éviter de refaire ou de résumer l’examen de mémoire.',
-      },
-      {
-        id: 'genou-consignes',
-        title: 'Consignes de prudence et repos notées',
-        origin: 'Mémo personnel de suivi',
-        dateLabel: 'Étape 3',
-        note: 'Rappel des précautions convenues en attendant la prochaine évaluation médicale.',
-      },
-    ],
-  },
-  {
-    id: 'cheville',
-    label: 'Cas B · Entorse de cheville',
-    contextLine: 'Exemple illustratif · Basketball (Sénégal) · Coordination médecin / kiné',
-    consultationGoal: 'Transmettre uniquement les pièces utiles avant une séance de rééducation.',
-    defaultSelectedIds: ['cheville-bilan', 'cheville-consignes'],
-    documents: [
-      {
-        id: 'cheville-bilan',
-        title: 'Fiche de bilan initial',
-        origin: 'Compte rendu remis après consultation',
-        dateLabel: 'Étape 1',
-        note: 'Date du traumatisme en entraînement et observations cliniques de départ.',
-      },
-      {
-        id: 'cheville-consignes',
-        title: 'Étapes convenues avec le soignant',
-        origin: 'Repères de suivi enregistrés',
-        dateLabel: 'Étape 2',
-        note: 'Précautions de charge et délais d’évaluation envisagés lors du rendez-vous.',
-      },
-      {
-        id: 'cheville-notes',
-        title: 'Journal personnel de ressenti',
-        origin: 'Notes privées du sportif',
-        dateLabel: 'Facultatif',
-        note: 'Ressenti après marche ou exercices légers — partagé uniquement si souhaité.',
-      },
-    ],
-  },
-];
-
-export const JURY_VALUES: JuryValueItem[] = [
-  {
-    index: '01',
-    title: 'Maîtrise du parcours par le sportif',
-    description:
-      'Le sportif reste libre d’organiser ses informations, de choisir ce qu’il conserve et de décider comment il prépare ses rendez-vous.',
-  },
-  {
-    index: '02',
-    title: 'Consentement explicite',
-    description:
-      'Aucun document n’est partagé par défaut : chaque transmission repose sur une sélection manuelle et un accord clair de la personne.',
-  },
-  {
-    index: '03',
-    title: 'Respect de la vie privée',
-    description:
-      'Le projet est pensé dès l’origine pour limiter les données recueillies au strict nécessaire et protéger la confidentialité des échanges.',
-  },
-  {
-    index: '04',
-    title: 'Complémentarité avec les professionnels de santé',
-    description:
-      'L’outil cherche à faciliter la préparation et la continuité des rendez-vous, au service de la relation humaine avec les soignants.',
-  },
-  {
-    index: '05',
-    title: 'Écoute des personnes concernées au Sénégal',
-    description:
-      'Les choix d’ergonomie et de contenu doivent être confrontés directement aux réalités des pratiquants de basketball et des soignants au Sénégal.',
-  },
-  {
-    index: '06',
-    title: 'Clarté sur les limites du projet',
-    description:
-      'Dire honnêtement ce que le concept peut apporter et ce qu’il ne fera jamais fait partie intégrante de la démarche de confiance.',
-  },
-];
-
-export const JURY_NEXT_STEPS: JuryNextStep[] = [
-  {
-    index: '01',
-    title: 'Écouter les sportifs et les professionnels',
-    description:
-      'Mener des entretiens de terrain au Sénégal, en priorité autour du basketball, pour recueillir le vécu réel des joueurs et des soignants.',
-  },
-  {
-    index: '02',
-    title: 'Préciser les besoins prioritaires',
-    description:
-      'Distinguer ce qui aide concrètement au quotidien de ce qui alourdirait inutilement le parcours.',
-  },
-  {
-    index: '03',
-    title: 'Tester les maquettes',
-    description:
-      'Présenter ces écrans illustratifs à des utilisateurs potentiels pour vérifier la compréhension du consentement et de la navigation.',
-  },
-  {
-    index: '04',
-    title: 'Améliorer le concept',
-    description:
-      'Ajuster les parcours, le vocabulaire et les fonctionnalités envisagées à partir des retours recueillis avant tout développement complet.',
-  },
-];
+}> = [];
 
 export interface PitchSlide {
   id: string;
@@ -353,246 +815,68 @@ export interface PitchSlide {
 
 export const PITCH_SLIDES: PitchSlide[] = [
   {
-    id: 'presentation',
-    chapter: '01 · Présentation',
+    id: 'titre',
+    chapter: '01 · Titre — Terrain Plus',
     title: 'Le sport continue. Le parcours de santé aussi.',
-    lead: 'Un projet numérique en conception visant à aider les sportifs au Sénégal — avec le basketball comme terrain prioritaire — à mieux relier les étapes de leur suivi.',
+    lead: 'Terrain Plus — Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam, Défis 2 — Sport, santé et performance.',
     highlights: [
-      { label: 'Statut du projet', value: 'Concept en cours de conception et d’étude' },
-      { label: 'Premier contexte', value: 'Sénégal · terrain prioritaire : basketball' },
-      { label: 'Nature des écrans', value: 'Maquettes illustratives pour présentation' },
+      { label: 'Contexte', value: 'Sénégal · Basketball comme terrain prioritaire' },
+      { label: 'Statut', value: 'Projet en conception — maquettes illustratives' },
+      { label: 'Service', value: 'Aucun service lancé à ce stade' },
     ],
-    footnote: 'Aucune fonctionnalité ni aucun partenaire n’est présenté comme déjà lancé.',
+    footnote: 'Dossier de présentation destiné à un jury d’innovation.',
   },
   {
     id: 'probleme',
-    chapter: '02 · Le problème',
-    title: 'Des informations souvent difficiles à rassembler d’une étape à l’autre',
-    lead: 'Sans prétendre que tous les sportifs vivent la même chose, plusieurs freins apparaissent régulièrement entre deux consultations.',
+    chapter: '02 · Problème et besoin identifié',
+    title: 'Entre deux étapes du suivi, les repères peuvent se perdre.',
+    lead: 'Hypothèses de conception à confronter aux entretiens, observations, questionnaires et tests avec des sportifs et professionnels au Sénégal.',
     highlights: [
-      { label: 'Dispersion', value: 'Documents répartis entre téléphone et papier' },
-      { label: 'Mémoire', value: 'Consignes dures à retrouver et parcours à réexpliquer' },
-      { label: 'Orientation', value: 'Hésitation sur les pros à contacter ou les pièces à transmettre' },
+      { label: 'Supports', value: 'Documents parfois répartis entre téléphone et papier' },
+      { label: 'Continuité', value: 'Consignes parfois difficiles à retrouver' },
+      { label: 'Méthode', value: 'Besoins à documenter avant toute affirmation' },
     ],
-    footnote: 'Constat de départ à approfondir avec les personnes concernées.',
+    footnote: 'Aucune statistique ni aucun témoignage inventé.',
   },
   {
-    id: 'solution',
-    chapter: '03 · La solution envisagée',
-    title: 'Un espace simple pour organiser et consentir au partage',
-    lead: 'Le concept pourrait aider le sportif à mieux relier ses informations sans jamais lui retirer le contrôle de ses choix.',
+    id: 'solution-demo',
+    chapter: '03 & 06 · Solution & Prototype',
+    title: 'Relier les étapes, sous le contrôle du sportif.',
+    lead: 'Le sportif pourrait retrouver ses étapes, organiser ses documents et donner un consentement explicite pièce par pièce avant tout partage.',
     highlights: [
-      { label: 'Repères', value: 'Consulter un profil pro et retrouver les étapes convenues' },
-      { label: 'Organisation', value: 'Classer certains documents personnels au même endroit' },
-      { label: 'Consentement', value: 'Choisir les pièces à partager et autoriser explicitement' },
+      { label: 'Maquette', value: 'Démonstration de concept interactive en 4 étapes' },
+      { label: 'Personnage fictif', value: 'Parcours illustré avec Cheikh (zéro donnée réelle)' },
+      { label: 'Garde-fou', value: 'Ne remplace pas les soignants ; zéro diagnostic' },
     ],
-    footnote: 'Exemple de parcours — maquette en cours de réflexion.',
+    footnote: 'Exemple de parcours — maquette.',
   },
   {
-    id: 'cas-usage',
-    chapter: '04 · Cas d’usage terrain',
-    title: 'Du terrain de basketball à la préparation de consultation',
-    lead: 'Une mise en situation illustrative montre comment un sportif au Sénégal pourrait regrouper ses pièces après une gêne et autoriser explicitement le partage avant un rendez-vous.',
+    id: 'marche-modele',
+    chapter: '04, 05 & 07 · Marché, Modèle & Concurrence',
+    title: 'Un périmètre précis et des hypothèses économiques à tester.',
+    lead: 'Distinguer utilisateurs, bénéficiaires et éventuels payeurs, tout en vérifiant les coûts, les prix acceptables et les alternatives existantes.',
     highlights: [
-      { label: 'Terrain', value: 'Suivi continu entre entraînement, examen et consultation' },
-      { label: 'Maquette', value: 'Sélection manuelle des documents + accord explicite' },
-      { label: 'Prudence', value: 'Aucune décision ni autorisation médicale de reprise' },
+      { label: 'Taille de marché', value: 'Estimation à construire après validation des cibles' },
+      { label: 'Offre commerciale', value: 'Aucune offre ni tarification fixée à ce stade' },
+      { label: 'Concurrence', value: 'Analyse concurrentielle en cours' },
     ],
-    footnote: 'Parcours illustratif — projet en conception.',
+    footnote: 'Séparation claire entre confirmé, hypothèse et à valider.',
   },
   {
-    id: 'valeurs-limites',
-    chapter: '05 · Valeurs et limites',
-    title: 'La plateforme ne remplace pas les soignants.',
-    lead: 'Elle vise à aider à relier le parcours du sportif, dans le respect strict de sa maîtrise, de sa vie privée et de son consentement explicite.',
+    id: 'impact-equipe-besoins',
+    chapter: '08, 09 & 10 · Impact, Équipe & Besoins',
+    title: 'Avancer par étapes sur 12 mois, en validant chaque hypothèse.',
+    lead: 'Impact visé sur 5 dimensions, prévision de travail en 6 paliers (Mois 1–12) et pistes de soutien recherchées.',
     highlights: [
-      { label: 'Autonomie', value: 'Maîtrise du parcours et respect de la vie privée' },
-      { label: 'Éthique', value: 'Complémentarité avec les soignants et écoute terrain' },
-      { label: 'Honnêteté', value: 'Écrans en maquette, service non encore lancé' },
+      { label: 'Binôme', value: 'Ndeye Amy Kambaye & Mouhamadou Al Amin Ndiaye' },
+      { label: 'Feuille de route', value: 'Prévision de travail sur 12 mois (à ajuster)' },
+      { label: 'Besoins', value: 'Accompagnement, expertise, entretiens et partenaires' },
     ],
-    footnote: 'La clarté sur les limites est au cœur de la démarche.',
-  },
-  {
-    id: 'prochaines-etapes',
-    chapter: '06 · Prochaines étapes & Conclusion',
-    title: 'Le sport continue. Le parcours de santé aussi.',
-    lead: 'Prochaines étapes envisagées : écouter les sportifs et les professionnels, préciser les besoins prioritaires, tester ces maquettes et améliorer le concept.',
-    highlights: [
-      { label: 'Terrain', value: 'Écoute des basketteurs et soignants au Sénégal' },
-      { label: 'Validation', value: 'Tests de compréhension sur les maquettes' },
-      { label: 'Jury', value: 'Échanger autour du projet et recueillir vos avis' },
-    ],
-    footnote: 'Merci pour votre attention — échange ouvert avec le jury.',
+    footnote: 'Merci au jury pour ses retours.',
   },
 ];
 
-export const VISION_SECTION_COPY = {
-  eyebrow: '04 · NOTRE VISION & STATISTIQUES',
-  title: 'Le sport continue. Le parcours de santé aussi.',
-  lead: 'Aider les sportifs à mieux relier les étapes de leur parcours, en commençant par le basketball au Sénégal.',
-  illustrationCaption: 'Parcours illustratif — projet en conception',
-  stage1Title: 'Un parcours aujourd’hui morcelé',
-  stage1Body:
-    'Entre les séances sur le terrain, les échanges ponctuels et les documents gardés séparément, les repères du sportif restent espacés.',
-  stage2Title: 'Relier les étapes avec mesure',
-  stage2Body:
-    'Le projet explore une manière de mieux organiser les informations et les échanges du parcours.',
-  stage3Title: 'Maîtrise et consentement explicite',
-  stage3MockupBadge: 'Exemple de parcours — maquette',
-  stage3Label: 'Le sportif choisit ce qu’il partage.',
-  stage3GuardNote:
-    'Aucun partage automatique, aucune validation médicale et aucune promesse de service déjà disponible.',
-  finalTitle: 'Un fil stable entre le terrain et le suivi',
-  finalBody: 'Une vision centrée sur le sportif, conçue avec les réalités du terrain en tête.',
-} as const;
-
-export const VISION_STATS_COPY = {
-  eyebrow: 'Statistiques & repères de conception',
-  title: 'Structuration envisagée du parcours',
-  disclaimer:
-    'Repères structurels du dossier de conception — aucune donnée médicale réelle ni prévision financière n’est présentée à ce stade.',
-} as const;
-
-export const VISION_STATS_COMPARISONS: VisionStatComparison[] = [
-  {
-    id: 'supports',
-    label: 'Supports à consulter avant un rendez-vous',
-    beforeValue: '3 supports séparés',
-    afterValue: '1 espace organisé',
-    beforeRatio: 1,
-    afterRatio: 0.34,
-    note: 'Papier, messages et notes dispersés réunis en un fil lisible par le sportif.',
-  },
-  {
-    id: 'etapes',
-    label: 'Jalons du parcours structurés en maquette',
-    beforeValue: '0 fil continu',
-    afterValue: '4 étapes reliées',
-    beforeRatio: 0.14,
-    afterRatio: 1,
-    note: 'Terrain, pièces, préparation de consultation et consentement explicite.',
-  },
-  {
-    id: 'partage',
-    label: 'Partage sans accord préalable du sportif',
-    beforeValue: 'Transmission orale',
-    afterValue: '0 partage automatique',
-    beforeRatio: 0.65,
-    afterRatio: 0.08,
-    note: 'Chaque pièce transmise nécessite une sélection manuelle et un accord explicite.',
-  },
-];
-
-export const VISION_STUDY_MARKERS: VisionStudyMarker[] = [
-  {
-    id: 'discipline',
-    figure: '1',
-    label: 'Terrain prioritaire',
-    detail: 'Basketball au Sénégal pour le premier périmètre d’observation.',
-  },
-  {
-    id: 'etapes-maquette',
-    figure: '4',
-    label: 'Étapes du cas d’usage',
-    detail: 'Séquence complète modélisée en maquette du terrain au rendez-vous.',
-  },
-  {
-    id: 'valeurs',
-    figure: '6',
-    label: 'Principes directeurs',
-    detail: 'Autonomie, consentement, confidentialité et complémentarité clinique.',
-  },
-  {
-    id: 'auto-share',
-    figure: '0',
-    label: 'Décision automatisée',
-    detail: 'Aucun diagnostic, aucune reprise décidée ni envoi automatique.',
-  },
-];
-
-export const VISION_FRAGMENTS: VisionFragmentItem[] = [
-  {
-    id: 'documents',
-    label: 'Documents',
-    sublabel: 'Feuille de suivi abstraite',
-  },
-  {
-    id: 'echanges',
-    label: 'Échanges',
-    sublabel: 'Cartes d’échange abstraites',
-  },
-  {
-    id: 'suivi',
-    label: 'Étapes du suivi',
-    sublabel: 'Jalon du parcours',
-  },
-];
-
-export const BUSINESS_MODEL_SECTION_COPY = {
-  eyebrow: 'MODÈLE ÉCONOMIQUE',
-  title: 'Un modèle à construire avec les acteurs concernés',
-  lead: 'Le projet devra trouver un équilibre entre utilité pour les sportifs, faisabilité opérationnelle et pérennité. Les pistes restent à valider.',
-  statusBadge: 'En exploration — hypothèses à valider',
-  rolesTitle: 'Distinguer les rôles autour du parcours',
-  questionsTitle: 'Les questions ouvertes à travailler',
-  questionsClosing:
-    'Ces éléments doivent être étudiés et discutés avec les sportifs, les professionnels et les futurs partenaires éventuels.',
-  toDefineTitle: 'À préciser',
-  toDefineNote:
-    'Aucune tarification, aucun payeur ni aucun partenariat n’est arrêté à ce stade de conception.',
-} as const;
-
-export const BUSINESS_MODEL_ROLES: BusinessModelRoleCard[] = [
-  {
-    id: 'users',
-    index: '01',
-    title: 'Utilisateurs pressentis',
-    description: 'Sportifs et professionnels qui pourraient participer au parcours',
-  },
-  {
-    id: 'value',
-    index: '02',
-    title: 'Valeur recherchée',
-    description: 'Mieux organiser les informations, les échanges et les étapes convenues',
-  },
-  {
-    id: 'sustainability',
-    index: '03',
-    title: 'Financement et pérennité',
-    description: 'À définir et à valider avec les parties concernées',
-  },
-];
-
-export const BUSINESS_MODEL_QUESTIONS: BusinessModelQuestionItem[] = [
-  {
-    id: 'who-uses',
-    iconKey: 'users',
-    question: 'Qui utilisera la solution ?',
-  },
-  {
-    id: 'who-benefits',
-    iconKey: 'compass',
-    question: 'Qui en tirera une valeur concrète ?',
-  },
-  {
-    id: 'how-sustainable',
-    iconKey: 'scale',
-    question: 'Comment le projet pourrait-il devenir pérenne ?',
-  },
-];
-
-/* Le projet étant en conception sans piste économique validée (SEED_FUNDING_BREAKDOWN = []), on affiche le bloc neutre « À préciser ». */
-export const BUSINESS_MODEL_VALIDATED_TRACKS: Array<{ id: string; title: string; summary: string }> = [];
-
-export const BUSINESS_MODEL_TO_DEFINE: BusinessModelToDefineItem[] = [
-  { id: 'sources', label: 'Sources de financement' },
-  { id: 'costs', label: 'Coûts de fonctionnement' },
-  { id: 'access', label: 'Conditions d’accès' },
-];
-
-/* Legacy exports preserved so standalone unused VisionPredictionCharts remains type-safe without modifying unrelated modules */
 export type VisionScenarioKey = 'prudent' | 'reference' | 'ambitieux';
-
 export interface FundingAllocation {
   shortLabel: string;
   label: string;
@@ -600,7 +884,6 @@ export interface FundingAllocation {
   amountFcfa: number;
   purpose: string;
 }
-
 export interface VisionHorizon {
   shortYear: string;
   yearLabel: string;
@@ -617,7 +900,6 @@ export interface VisionHorizon {
   platformRevenueFcfa: number;
   doctorPayoutFcfa: number;
 }
-
 export interface VisionScenario {
   key: VisionScenarioKey;
   label: string;
@@ -627,9 +909,24 @@ export interface VisionScenario {
   breakevenNote: string;
   horizons: [VisionHorizon, VisionHorizon, VisionHorizon];
 }
-
 export const SEED_FUNDING_TOTAL_FCFA = 0;
 export const SEED_FUNDING_BREAKDOWN: FundingAllocation[] = [];
+const EMPTY_HORIZON: VisionHorizon = {
+  shortYear: 'Phase',
+  yearLabel: 'Phase',
+  horizonSub: 'En conception',
+  activeAthletes: 0,
+  verifiedDoctors: 0,
+  partnerStructures: 0,
+  annualConsultations: 0,
+  consultsPerDoctorMonth: 0,
+  medianWaitHours: '-',
+  studentSharePercent: 0,
+  avgTicketFcfa: 0,
+  grossVolumeFcfa: 0,
+  platformRevenueFcfa: 0,
+  doctorPayoutFcfa: 0,
+};
 export const VISION_SCENARIOS: Record<VisionScenarioKey, VisionScenario> = {
   prudent: {
     key: 'prudent',
@@ -638,56 +935,7 @@ export const VISION_SCENARIOS: Record<VisionScenarioKey, VisionScenario> = {
     assumptions: 'Aucun chiffre projeté.',
     seedFundingNeededFcfa: 0,
     breakevenNote: 'Projet en conception',
-    horizons: [
-      {
-        shortYear: 'Étape 1',
-        yearLabel: 'Étape 1',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 2',
-        yearLabel: 'Étape 2',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 3',
-        yearLabel: 'Étape 3',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-    ],
+    horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
   reference: {
     key: 'reference',
@@ -696,56 +944,7 @@ export const VISION_SCENARIOS: Record<VisionScenarioKey, VisionScenario> = {
     assumptions: 'Aucun chiffre projeté.',
     seedFundingNeededFcfa: 0,
     breakevenNote: 'Projet en conception',
-    horizons: [
-      {
-        shortYear: 'Étape 1',
-        yearLabel: 'Étape 1',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 2',
-        yearLabel: 'Étape 2',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 3',
-        yearLabel: 'Étape 3',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-    ],
+    horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
   ambitieux: {
     key: 'ambitieux',
@@ -754,55 +953,6 @@ export const VISION_SCENARIOS: Record<VisionScenarioKey, VisionScenario> = {
     assumptions: 'Aucun chiffre projeté.',
     seedFundingNeededFcfa: 0,
     breakevenNote: 'Projet en conception',
-    horizons: [
-      {
-        shortYear: 'Étape 1',
-        yearLabel: 'Étape 1',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 2',
-        yearLabel: 'Étape 2',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-      {
-        shortYear: 'Étape 3',
-        yearLabel: 'Étape 3',
-        horizonSub: 'En conception',
-        activeAthletes: 0,
-        verifiedDoctors: 0,
-        partnerStructures: 0,
-        annualConsultations: 0,
-        consultsPerDoctorMonth: 0,
-        medianWaitHours: '-',
-        studentSharePercent: 0,
-        avgTicketFcfa: 0,
-        grossVolumeFcfa: 0,
-        platformRevenueFcfa: 0,
-        doctorPayoutFcfa: 0,
-      },
-    ],
+    horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
 };
