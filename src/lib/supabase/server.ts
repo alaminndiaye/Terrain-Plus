@@ -88,7 +88,6 @@ export async function createSupabaseServerClient() {
           if (!uid) {
             return { data: { user: null }, error: { message: 'No session' } };
           }
-          await setSignedSessionCookie(uid);
           return { data: { user: { id: uid } }, error: null };
         },
         async signInWithPassword({ email, password }: { email: string; password: string }) {

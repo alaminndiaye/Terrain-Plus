@@ -25,7 +25,7 @@ export interface CachedSessionData {
   demoMode: boolean;
 }
 
-const SESSION_TTL_MS = 15_000;
+const SESSION_TTL_MS = 60_000;
 
 let cachedData: CachedSessionData | null = null;
 let cachedAt = 0;

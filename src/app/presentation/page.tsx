@@ -1,6 +1,11 @@
 import React from 'react';
+import { MotionProvider } from '@/components/MotionProvider';
 import { PlatformShowcaseView } from '@/components/showcase/PlatformShowcaseView';
 
 export default function PresentationPage() {
-  return <PlatformShowcaseView />;
+  return (
+    <MotionProvider>
+      <PlatformShowcaseView />
+    </MotionProvider>
+  );
 }

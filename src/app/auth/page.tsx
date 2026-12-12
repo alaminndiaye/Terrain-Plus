@@ -25,14 +25,12 @@ import {
   Upload,
   UserPlus,
 } from 'lucide-react';
-import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch } from '@/lib/apiClient';
-import { auth, googleAuthProvider } from '@/lib/firebase';
 import { getCachedSession, invalidateSessionCache } from '@/lib/sessionCache';
 import {
   getUniversityDomainInfo,
@@ -64,10 +62,15 @@ function AuthPageContent() {
       : 'login';
 
   const initialPlanStudent = searchParams.get('plan') === 'student';
+  const initialRole = searchParams.get('role');
 
   const [view, setView] = useState<AuthView>(initialView);
   const [accountChoice, setAccountChoice] = useState<AccountChoice>(
-    initialPlanStudent ? 'athlete_student' : 'athlete_standard'
+    initialRole === 'doctor'
+      ? 'doctor'
+      : initialPlanStudent
+      ? 'athlete_student'
+      : 'athlete_standard'
   );
   const [specialties, setSpecialties] = useState<SpecialtyOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -143,10 +146,13 @@ function AuthPageContent() {
     const step = searchParams.get('step');
     const tab = searchParams.get('tab');
     const plan = searchParams.get('plan');
+    const roleParam = searchParams.get('role');
     if (step === 'otp') setView('otp');
     else if (tab === 'register') setView('register');
     else if (tab === 'login') setView('login');
-    if (plan === 'student') setAccountChoice('athlete_student');
+    if (roleParam === 'doctor') setAccountChoice('doctor');
+    else if (plan === 'student') setAccountChoice('athlete_student');
+    else if (roleParam === 'athlete') setAccountChoice('athlete_standard');
   }, [searchParams]);
 
   useEffect(() => {
@@ -173,32 +179,37 @@ function AuthPageContent() {
         }
 
         if (paramStep !== 'otp') {
-          unsubscribeFirebase = onAuthStateChanged(auth, async (fbUser) => {
-            if (!active || !fbUser) return;
-            try {
-              const idToken = await fbUser.getIdToken();
-              const response = await fetch('/api/auth/firebase', {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${idToken}` },
-                credentials: 'include',
-              });
-              if (!active || !response.ok) return;
-              const data = await response.json().catch(() => ({}));
-              const syncedUser = data?.user as { role?: string; onboardingCompleted?: boolean } | undefined;
-              if (!syncedUser?.role) return;
-              await getCachedSession(true).catch(() => {});
+          Promise.all([import('firebase/auth'), import('@/lib/firebase')])
+            .then(([{ onAuthStateChanged }, { auth }]) => {
               if (!active) return;
-              if (syncedUser.role === 'athlete') {
-                router.replace(syncedUser.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
-              } else if (syncedUser.role === 'doctor') {
-                router.replace('/medecin');
-              } else {
-                router.replace('/admin');
-              }
-            } catch {
-              // Ignore silent background sync errors
-            }
-          });
+              unsubscribeFirebase = onAuthStateChanged(auth, async (fbUser) => {
+                if (!active || !fbUser) return;
+                try {
+                  const idToken = await fbUser.getIdToken();
+                  const response = await fetch('/api/auth/firebase', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${idToken}` },
+                    credentials: 'include',
+                  });
+                  if (!active || !response.ok) return;
+                  const data = await response.json().catch(() => ({}));
+                  const syncedUser = data?.user as { role?: string; onboardingCompleted?: boolean } | undefined;
+                  if (!syncedUser?.role) return;
+                  await getCachedSession(true).catch(() => {});
+                  if (!active) return;
+                  if (syncedUser.role === 'athlete') {
+                    router.replace(syncedUser.onboardingCompleted ? '/sportif' : '/sportif/onboarding');
+                  } else if (syncedUser.role === 'doctor') {
+                    router.replace('/medecin');
+                  } else {
+                    router.replace('/admin');
+                  }
+                } catch {
+                  // Ignore silent background sync errors
+                }
+              });
+            })
+            .catch(() => {});
         }
       })
       .catch(() => {});
@@ -256,6 +267,10 @@ function AuthPageContent() {
     setGoogleLoading(true);
     setFeedback(null);
     try {
+      const [{ signInWithPopup }, { auth, googleAuthProvider }] = await Promise.all([
+        import('firebase/auth'),
+        import('@/lib/firebase'),
+      ]);
       const credential = await signInWithPopup(auth, googleAuthProvider);
       const idToken = await credential.user.getIdToken();
       const response = await fetch('/api/auth/firebase', {

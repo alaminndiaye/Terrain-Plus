@@ -67,12 +67,17 @@ function DirectoryContent() {
     setLoading(true);
     setError(null);
     try {
-      const sess = await getCachedSession();
-      if (!sess.authenticated) return;
-      const [specRes, docRes] = await Promise.all([
+      const [sess, specRes, docRes] = await Promise.all([
+        getCachedSession(),
         apiFetch<{ specialties: Specialty[] }>('/api/public/specialties'),
-        apiFetch<{ doctors: Doctor[] }>('/api/public/doctors'),
+        apiFetch<{ doctors: Doctor[] }>('/api/public/doctors').catch((err) => {
+          if (err && typeof err === 'object' && 'status' in err && (err as { status?: number }).status === 401) {
+            return { doctors: [] as Doctor[] };
+          }
+          throw err;
+        }),
       ]);
+      if (!sess.authenticated) return;
       setSpecialties(specRes.specialties || []);
       setAllDoctors(docRes.doctors || []);
     } catch (err) {

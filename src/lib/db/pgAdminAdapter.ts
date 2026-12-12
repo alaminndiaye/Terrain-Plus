@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, eq, gt, gte, ilike, inArray, isNull, lt, lte, ne, or, type SQL } from 'drizzle-orm';
+import { and, count, eq, gt, gte, ilike, inArray, isNull, lt, lte, ne, or, type SQL } from 'drizzle-orm';
 import { getTableColumns } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { db } from '@/db/index.ts';
@@ -317,6 +317,8 @@ class PgQueryBuilder {
   private upsertOnConflict: string | null = null;
   private filters: FilterDescriptor[] = [];
   private innerRelations: string[] = [];
+  private selectedColsRaw = '*';
+  private requestedRelations = new Set<string>();
   private headOnly = false;
   private wantsCount = false;
   private orders: Array<{ col: string; asc: boolean; nullsFirst: boolean }> = [];
@@ -330,10 +332,20 @@ class PgQueryBuilder {
   select(cols?: string, opts?: { count?: string; head?: boolean }) {
     if (opts?.count === 'exact') this.wantsCount = true;
     if (opts?.head) this.headOnly = true;
-    if (cols) {
+    if (cols !== undefined) {
+      this.selectedColsRaw = cols.trim() || '*';
       const innerMatches = cols.matchAll(/([a-zA-Z0-9_]+)(?:![a-zA-Z0-9_]+)?!inner\b/g);
       for (const m of innerMatches) {
-        if (m[1]) this.innerRelations.push(m[1]);
+        if (m[1]) {
+          this.innerRelations.push(m[1]);
+          this.requestedRelations.add(m[1]);
+        }
+      }
+      const relMatches = cols.matchAll(
+        /\b(specialties|profiles|doctor_profiles|return_to_sport_steps|return_to_sport_plans|reviews)\b/g
+      );
+      for (const m of relMatches) {
+        if (m[1]) this.requestedRelations.add(m[1]);
       }
     }
     return this;
@@ -676,11 +688,28 @@ class PgQueryBuilder {
         return { data: [], error: null, ...(this.wantsCount ? { count: 0 } : {}) };
       }
 
+      if (this.mode === 'select' && this.headOnly && this.innerRelations.length === 0 && jsPredicates.length === 0) {
+        const countQuery = sqlCondition
+          ? db.select({ value: count() }).from(table).where(sqlCondition)
+          : db.select({ value: count() }).from(table);
+        const countRes = await countQuery;
+        return { data: null, error: null, count: Number(countRes[0]?.value ?? 0) };
+      }
+
       const baseQuery = sqlCondition
         ? db.select().from(table).where(sqlCondition)
         : db.select().from(table);
       const fetchedRaw = (await baseQuery) as DbRow[];
-      const enrichedAll = await enrichRows(this.tableName, fetchedRaw);
+      const hasDottedFilter = this.filters.some((f) => f.col.includes('.'));
+      const needsEnrichment =
+        this.mode !== 'select' ||
+        this.selectedColsRaw === '*' ||
+        this.requestedRelations.size > 0 ||
+        this.innerRelations.length > 0 ||
+        hasDottedFilter;
+      const enrichedAll = needsEnrichment
+        ? await enrichRows(this.tableName, fetchedRaw)
+        : fetchedRaw.map((r) => normalizeRow(this.tableName, r));
 
       const matched = enrichedAll.filter((enriched) => {
         for (const rel of this.innerRelations) {

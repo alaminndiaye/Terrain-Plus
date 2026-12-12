@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
 const plusJakarta = localFont({
@@ -56,7 +55,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}>
       <body className={`${dmSans.className} min-h-screen antialiased tp-ambient`}>
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   );

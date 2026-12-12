@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -18,39 +19,41 @@ const cspDirectives = [
   "form-action 'self'",
 ].join('; ');
 
-const nextConfig: NextConfig = {
-  output: 'standalone',
-  images: {
-    unoptimized: true,
-  },
-  experimental: {
-    optimizePackageImports: ['lucide-react', 'motion', 'recharts'],
-  },
-  async headers() {
-    return [
-      {
-        source: '/(.*)',
-        headers: [
-          { key: 'Content-Security-Policy', value: cspDirectives },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(self), microphone=(self), geolocation=()',
-          },
-        ],
-      },
-      {
-        source: '/api/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-store, no-cache, must-revalidate, private',
-          },
-        ],
-      },
-    ];
-  },
-};
-
-export default nextConfig;
+export default function nextConfig(phase: string): NextConfig {
+  return {
+    distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+    output: 'standalone',
+    images: {
+      unoptimized: true,
+    },
+    experimental: {
+      devtoolSegmentExplorer: false,
+      optimizePackageImports: ['lucide-react', 'motion', 'recharts'],
+    },
+    async headers() {
+      return [
+        {
+          source: '/(.*)',
+          headers: [
+            { key: 'Content-Security-Policy', value: cspDirectives },
+            { key: 'X-Content-Type-Options', value: 'nosniff' },
+            { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+            {
+              key: 'Permissions-Policy',
+              value: 'camera=(self), microphone=(self), geolocation=()',
+            },
+          ],
+        },
+        {
+          source: '/api/(.*)',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'no-store, no-cache, must-revalidate, private',
+            },
+          ],
+        },
+      ];
+    },
+  };
+}

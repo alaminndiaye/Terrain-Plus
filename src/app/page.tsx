@@ -1,51 +1,28 @@
-'use client';
+import React from 'react';
+import type { Metadata } from 'next';
+import { Inter, Space_Grotesk } from 'next/font/google';
+import { LandingPageView } from '@/components/landing/LandingPageView';
 
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { PlatformShowcaseView } from '@/components/showcase/PlatformShowcaseView';
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-landing-display',
+  display: 'swap',
+});
 
-const PLAN_HASHES = new Set(['plan', 'plans', 'formules', 'tarifs']);
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-landing-sans',
+  display: 'swap',
+});
 
-function normalizeHashTarget(rawHash: string): string {
-  if (!rawHash) return '';
-  const cleaned = rawHash.replace(/^#/, '');
-  try {
-    return decodeURIComponent(cleaned)
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toLowerCase();
-  } catch {
-    return cleaned.trim().toLowerCase();
-  }
-}
+export const metadata: Metadata = {
+  title: 'Terrain Plus — Se soigner et reprendre le sport, sans repartir de zéro',
+  description:
+    'Trouvez un soignant vérifié, consultez et suivez votre reprise sportive au Sénégal. Inscription gratuite.',
+};
 
-export default function HomeShowcasePage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    const syncHash = () => {
-      if (typeof window === 'undefined' || !window.location.hash) return;
-      const normalized = normalizeHashTarget(window.location.hash);
-      if (PLAN_HASHES.has(normalized)) {
-        const dest = normalized === 'formules' || normalized === 'tarifs' ? '/plan?vue=tarifs' : '/plan';
-        router.replace(dest);
-        return;
-      }
-      const el =
-        document.getElementById(normalized) ||
-        (normalized === 'presentation' ? document.getElementById('titre') : null);
-      if (el) {
-        window.requestAnimationFrame(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-    };
-
-    syncHash();
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, [router]);
-
-  return <PlatformShowcaseView />;
+export default function HomeLandingPage() {
+  return <LandingPageView fontClassName={`${spaceGrotesk.variable} ${inter.variable}`} />;
 }
