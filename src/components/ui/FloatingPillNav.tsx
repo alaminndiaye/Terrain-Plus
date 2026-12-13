@@ -45,7 +45,7 @@ export function FloatingPillNav({ items }: FloatingPillNavProps) {
                 strokeWidth={item.isActive ? 2 : 1.75}
               />
               <span
-                className={`mt-0.5 text-[10px] tracking-tight truncate max-w-full ${
+                className={`mt-0.5 text-[11px] leading-tight tracking-tight truncate max-w-full ${
                   item.isActive
                     ? 'font-bold text-[var(--tp-cta-primary-ink)]'
                     : 'font-medium text-[var(--tp-text-secondary)]'

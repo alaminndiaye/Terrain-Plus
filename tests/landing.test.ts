@@ -3,35 +3,25 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { LandingPageView } from '@/components/landing/LandingPageView';
 
-describe('Landing page mobile-first Terrain Plus', () => {
+describe('Landing page Stitch Terrain+', () => {
   const html = renderToStaticMarkup(React.createElement(LandingPageView));
 
-  it('includes the core promise, exact stats/source, pricing notes, and hackathon footer credits', () => {
-    expect(html).toContain('Se soigner et reprendre le sport, sans repartir de zéro.');
-    expect(html).toContain('Trouvez un soignant vérifié, consultez, suivez votre reprise.');
-    expect(html).toContain('70 % des 320 athlètes étudiés à Dakar ont eu des douleurs musculo-squelettiques en 12 mois');
-    expect(html).toContain('BMC Musculoskeletal Disorders, 2023');
-    expect(html).toContain('25 000 à 40 000 FCFA la consultation en présentiel');
-    expect(html).toContain('Un suivi souvent interrompu');
-    expect(html).toContain('à ajouter après accord écrit');
-    expect(html).toContain('Tarifs de lancement, susceptibles d’évoluer.');
-    expect(html).toContain('500 FCFA');
+  it('includes the core promise, ONMSN trust pillars, and transparent FCFA pricing', () => {
+    expect(html).toContain('Se soigner et reprendre le sport, sans repartir de zéro');
+    expect(html).toContain('Plateforme de santé du sport • Sénégal (18+)');
+    expect(html).toContain('Médecins vérifiés ONMSN');
+    expect(html).toContain('Dossier chiffré');
+    expect(html).toContain('5 000 FCFA');
     expect(html).toContain('10 000 FCFA');
-    expect(html).toContain('commission de la plateforme 10 %');
-    expect(html).toContain('Aidez-nous à ce qu’aucun sportif ne reparte de zéro.');
-    expect(html).toContain('Projet présenté au Hackathon CUBE 2026');
-    expect(html).toContain('Ndeye Amy Kambaye, Mouhamadou Alamine Ndiaye');
-    expect(html).toContain('Université Iba Der Thiam de Thiès');
+    expect(html).toContain('Dr. Moussa Diop');
   });
 
-  it('repeats Commencer gratuitement and links to registration and clinician onboarding in the same tab', () => {
-    const ctaMatches = html.match(/Commencer gratuitement/g) || [];
-    expect(ctaMatches.length).toBeGreaterThanOrEqual(5);
+  it('links cleanly to auth registration, student plan, and doctor directory without blank targets', () => {
     expect(html).toContain('href="/auth?tab=register"');
-    expect(html).toContain('href="/auth?tab=register&amp;role=doctor"');
-    expect(html).toContain('Je suis soignant');
-    expect(html).toContain('Rejoindre en tant que soignant');
-    expect(html).toContain('Parler à notre équipe');
+    expect(html).toContain('href="/auth?tab=register&amp;plan=student"');
+    expect(html).toContain('href="/auth?tab=login"');
+    expect(html).toContain('href="/medecins"');
+    expect(html).toContain('Commencer gratuitement');
     expect(html).not.toContain('target="_blank"');
     expect(html).not.toContain('autoPlay');
     expect(html).not.toContain('autoplay');

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getAppConfig } from '../config';
-import { deriveAuthEmail, encryptText } from '../security/crypto';
+import { deriveAuthEmail, encryptText, signMockStorageToken } from '../security/crypto';
 
 export type MockRow = Record<string, unknown>;
 
@@ -663,7 +663,7 @@ function defaultConflictKey(table: string): string {
   if (table === 'athlete_profiles' || table === 'doctor_profiles') return 'user_id';
   if (table === 'athlete_medical_records') return 'athlete_id';
   if (table === 'athlete_medical_entries' || table === 'reviews') return 'case_id';
-  if (table === 'rate_limits') return 'key';
+  if (table === 'rate_limits' || table === 'storage_objects') return 'key';
   return 'id';
 }
 
@@ -782,7 +782,12 @@ class MockQueryBuilder {
     const clauses = expr.split(',').map((c) => c.trim());
     this.filters.push((r) =>
       clauses.some((clause) => {
-        const [col, op, val] = clause.split('.');
+        const firstDot = clause.indexOf('.');
+        const secondDot = firstDot === -1 ? -1 : clause.indexOf('.', firstDot + 1);
+        if (firstDot === -1 || secondDot === -1) return false;
+        const col = clause.slice(0, firstDot);
+        const op = clause.slice(firstDot + 1, secondDot);
+        const val = clause.slice(secondDot + 1);
         if (op === 'eq') return String(resolveField(r, col)) === val;
         if (op === 'neq') return String(resolveField(r, col)) !== val;
         if (op === 'is' && val === 'null') {
@@ -985,18 +990,32 @@ export function getMockSupabaseAdmin() {
       from(bucket: string) {
         return {
           async createSignedUploadUrl(storagePath: string) {
+            const token = signMockStorageToken({
+              op: 'upload',
+              bucket,
+              path: storagePath,
+              expiresInSeconds: 300,
+            });
             return {
               data: {
-                signedUrl: `/api/mock-storage/${bucket}/${storagePath}`,
-                token: 'mock-upload-token',
+                signedUrl: `/api/mock-storage/${bucket}/${storagePath}?token=${encodeURIComponent(token)}`,
+                token,
                 path: storagePath,
               },
               error: null,
             };
           },
-          async createSignedUrl(storagePath: string) {
+          async createSignedUrl(storagePath: string, expiresInSeconds = 60) {
+            const token = signMockStorageToken({
+              op: 'download',
+              bucket,
+              path: storagePath,
+              expiresInSeconds,
+            });
             return {
-              data: { signedUrl: `/api/mock-storage/${bucket}/${storagePath}` },
+              data: {
+                signedUrl: `/api/mock-storage/${bucket}/${storagePath}?token=${encodeURIComponent(token)}`,
+              },
               error: null,
             };
           },
@@ -1128,6 +1147,7 @@ export function getMockSupabaseAdmin() {
           doctor_id: ref.to_doctor_id,
           specialty_id: targetDoc?.specialty_id || src.specialty_id,
           mode: src.mode,
+          pricing_tier: src.pricing_tier || 'standard',
           status: 'open',
           body_part: src.body_part,
           sport_context: src.sport_context,

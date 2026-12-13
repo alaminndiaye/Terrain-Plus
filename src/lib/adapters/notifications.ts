@@ -52,11 +52,14 @@ export async function sendNeutralNotification(params: {
   assertNeutralNotificationText(tpl.title, tpl.body);
 
   const admin = getSupabaseAdmin();
-  await admin.from('notifications').insert({
+  const { error } = await admin.from('notifications').insert({
     user_id: params.userId,
     channel: params.channel ?? 'push',
     title: tpl.title,
     body: tpl.body,
     target_ref: params.targetRef ?? null,
   });
+  if (error) {
+    console.error('[notifications] Failed to persist notification:', error.message);
+  }
 }

@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     const { data } = await query;
     return jsonOk({
       disclaimer:
-        'Projet en conception — contenus illustratifs de démonstration. Ne constitue pas un avis médical validé.',
+        'Contenus d’information préventive générale. Ne remplace pas une consultation médicale personnalisée.',
       articles: data || [],
     });
   } catch (err) {

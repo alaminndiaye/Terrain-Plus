@@ -64,10 +64,10 @@ export default function PreventionLibraryPage() {
     <AppShell>
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Projet en conception · Fiches illustratives"
-          title="Prévention et préparation physique (démonstration)"
-          subtitle="Exemples de repères généraux présentés à titre de maquette. Aucune relecture médicale ni validation clinique n’est encore confirmée."
-          backHref="/#presentation"
+          eyebrow="Prévention sportive"
+          title="Prévention et préparation physique"
+          subtitle="Repères généraux de récupération, hydratation et reprise du sport. Ces fiches informatives ne remplacent pas un avis médical."
+          backHref="/"
         />
 
         <div
@@ -76,8 +76,8 @@ export default function PreventionLibraryPage() {
         >
           <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" strokeWidth={1.75} />
           <span>
-            <strong className="text-[var(--tp-text-primary)]">Projet en conception — maquettes illustratives :</strong>{' '}
-            ces fiches montrent le format envisagé pour l’information préventive ; elles devront être validées par des professionnels de santé avant toute mise en service.
+            <strong className="text-[var(--tp-text-primary)]">Information préventive :</strong>{' '}
+            en cas de douleur persistante ou de traumatisme, consultez un médecin du sport vérifié ONMSN sur Terrain+.
           </span>
         </div>
 
@@ -193,11 +193,11 @@ export default function PreventionLibraryPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <GlassLinkButton href="/#presentation" variant="primary" size="md">
-              Voir le dossier de présentation
+            <GlassLinkButton href="/medecins" variant="primary" size="md">
+              Trouver un médecin
             </GlassLinkButton>
             <GlassLinkButton href="/auth?tab=login" variant="ghost" size="md">
-              Connexion démonstration
+              Connexion
             </GlassLinkButton>
           </div>
         </GlassCard>

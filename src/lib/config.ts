@@ -182,7 +182,7 @@ function isConfiguredKey(raw: string): boolean {
 
 export function getAppConfig() {
   const isProd = process.env.NODE_ENV === 'production';
-  const demoMode = (process.env.DEMO_MODE ?? 'true').toLowerCase() === 'true';
+  const demoMode = (process.env.DEMO_MODE ?? (isProd ? 'false' : 'true')).toLowerCase() === 'true';
 
   const rawEncKey = (process.env.DATA_ENCRYPTION_KEY || '').trim();
   const rawSupabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
@@ -219,7 +219,10 @@ export function getAppConfig() {
 
   const webhookSecret =
     (process.env.PAYMENT_WEBHOOK_SECRET || '').trim() ||
-    'dev-webhook-secret-change-in-production';
+    (!isProd || demoMode || !hasSupabase ? 'dev-webhook-secret-change-in-production' : '');
+  if (isProd && !demoMode && hasSupabase && webhookSecret.length < 16) {
+    throw new Error('PAYMENT_WEBHOOK_SECRET (>= 16 chars) is required in production.');
+  }
 
   const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
   const emailAdapter = (process.env.EMAIL_ADAPTER || (resendApiKey ? 'resend' : 'sandbox')).trim();

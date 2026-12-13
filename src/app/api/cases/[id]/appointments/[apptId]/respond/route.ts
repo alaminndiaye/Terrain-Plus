@@ -18,6 +18,9 @@ export async function POST(
     const auth = await requireVerifiedPhoneAuth();
     const { id: caseId, apptId } = await context.params;
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
+    if (['completed', 'transferred', 'cancelled'].includes(String(caseRow.status))) {
+      throw new AppError(403, 'CASE_READ_ONLY', 'Consultation clôturée (lecture seule).');
+    }
 
     const body = await req.json().catch(() => ({}));
     const parsed = respondSchema.safeParse(body);
@@ -35,6 +38,14 @@ export async function POST(
 
     if (!appt) {
       throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'Rendez-vous introuvable.');
+    }
+
+    if (appt.proposal_status !== 'proposed' && !(appt.proposal_status === 'confirmed' && parsed.data.decision === 'cancelled')) {
+      throw new AppError(
+        409,
+        'APPOINTMENT_STATE_CONFLICT',
+        'Cette proposition de rendez-vous ne peut plus être modifiée.'
+      );
     }
 
     if (parsed.data.decision === 'confirmed' && appt.proposed_by === auth.user.id) {

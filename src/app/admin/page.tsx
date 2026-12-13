@@ -652,7 +652,7 @@ export default function AdminPortalPage() {
                         <button
                           type="button"
                           onClick={() => setEvidencePreview(null)}
-                          className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] cursor-pointer"
+                          className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] cursor-pointer min-h-[44px] px-2.5 inline-flex items-center"
                         >
                           Fermer
                         </button>

@@ -14,6 +14,7 @@ import {
   Lock,
   Moon,
 } from 'lucide-react';
+import { formatBodyPartLabel, formatSessionType, formatSportLabel } from '@/lib/formatters';
 import { AppShell } from '@/components/AppShell';
 import { TouchlineMarker } from '@/components/ui/BrandSignatures';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
@@ -297,7 +298,7 @@ export default function AthleteSuiviPreventionPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('trends')}
-                  className="rounded-full bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border)] px-4 py-2 text-xs font-semibold text-[var(--tp-text-primary)] hover:border-[var(--tp-accent-gold)] min-h-[40px] cursor-pointer"
+                  className="rounded-full bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border)] px-4 py-2 text-xs font-semibold text-[var(--tp-text-primary)] hover:border-[var(--tp-accent-gold)] min-h-[44px] cursor-pointer"
                 >
                   7 dernières séances · Voir courbes
                 </button>
@@ -329,6 +330,8 @@ export default function AthleteSuiviPreventionPage() {
                 </button>
               ))}
             </div>
+
+            {msg && <SuccessBanner message={msg} onDismiss={() => setMsg(null)} />}
 
             {signals.length > 0 && (
               <section className="space-y-3">
@@ -576,7 +579,7 @@ export default function AthleteSuiviPreventionPage() {
                       <GlassCard key={l.id} padding="sm" className="space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <strong className="text-sm text-[var(--tp-text-primary)]">
-                            {formatDateFr(l.session_date)} · {l.sport} · {l.session_type}
+                            {formatDateFr(l.session_date)} · {formatSportLabel(l.sport)} · {formatSessionType(l.session_type)}
                           </strong>
                           <span className="text-xs font-semibold text-[var(--tp-accent-cyan)] font-mono tabular-nums">
                             {l.duration_minutes} min · RPE {l.rpe_intensity}/10
@@ -587,7 +590,7 @@ export default function AthleteSuiviPreventionPage() {
                         </p>
                         {l.has_discomfort && (
                           <span className="tp-badge-warning inline-block text-xs font-semibold px-2.5 py-1">
-                            Gêne signalée : {l.body_part?.replace(/_/g, ' ')} ({l.discomfort_level}/10)
+                            Gêne signalée : {formatBodyPartLabel(l.body_part)} ({l.discomfort_level}/10)
                           </span>
                         )}
                         {l.notes && <p className="text-xs text-[var(--tp-text-muted)]">{l.notes}</p>}

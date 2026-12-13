@@ -135,10 +135,22 @@ export default function AthleteOnboardingPage() {
             />
             <div className="space-y-1.5">
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--tp-text-primary)]">
-                Quel est votre objectif sportif ?
+                {step === 1
+                  ? 'Quel est votre sport principal ?'
+                  : step === 2
+                  ? 'Votre rythme et votre profil'
+                  : step === 3
+                  ? 'Vos repères de santé sportive'
+                  : 'Quel est votre objectif médical ?'}
               </h1>
               <p className="text-xs sm:text-sm text-[var(--tp-text-secondary)] max-w-md mx-auto">
-                Choisissez les repères adaptés à votre pratique. Vous pourrez les ajuster à tout moment.
+                {step === 1
+                  ? 'Sélectionnez votre discipline et confirmez votre majorité (18 ans et plus).'
+                  : step === 2
+                  ? 'Précisez votre fréquence hebdomadaire et, si besoin, votre statut étudiant.'
+                  : step === 3
+                  ? 'Ces informations restent chiffrées et partagées uniquement avec le médecin consulté.'
+                  : 'Choisissez les repères adaptés à votre pratique. Vous pourrez les ajuster à tout moment.'}
               </p>
             </div>
           </div>
@@ -446,6 +458,14 @@ export default function AthleteOnboardingPage() {
                     }
                     if (step === 1 && needsBirthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
                       setError('Veuillez renseigner votre date de naissance (18 ans et plus requis).');
+                      return;
+                    }
+                    if (step === 2 && !weeklyFrequency.trim()) {
+                      setError('Indiquez votre fréquence d’entraînement hebdomadaire.');
+                      return;
+                    }
+                    if (step === 2 && isStudent && (!studentInstitution.trim() || !studentEmail.trim())) {
+                      setError('Renseignez votre établissement et votre e-mail universitaire.');
                       return;
                     }
                     setError(null);

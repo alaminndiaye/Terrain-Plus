@@ -23,6 +23,7 @@ export default function nextConfig(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
     output: 'standalone',
+    outputFileTracingRoot: process.cwd(),
     images: {
       unoptimized: true,
     },
@@ -37,6 +38,7 @@ export default function nextConfig(phase: string): NextConfig {
           headers: [
             { key: 'Content-Security-Policy', value: cspDirectives },
             { key: 'X-Content-Type-Options', value: 'nosniff' },
+            { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
             { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
             {
               key: 'Permissions-Policy',

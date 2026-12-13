@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronRight,
   ClipboardCheck,
@@ -20,6 +20,7 @@ import { QrIdentityCard } from '@/components/ui/QrIdentityCard';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
 import { SENEGAL_CITIES, SENEGAL_UNIVERSITIES } from '@/lib/config';
+import { formatConsentType } from '@/lib/formatters';
 
 type ProfilePanel = 'details' | 'consents' | 'rights';
 
@@ -55,8 +56,14 @@ export default function AthleteProfilePage() {
     }
   }, []);
 
+  const [qrError, setQrError] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [sendingRequest, setSendingRequest] = useState(false);
+  const detailsFormRef = useRef<HTMLDivElement | null>(null);
+
   const loadQrPass = useCallback(async (scope: 'profile_and_dossier' | 'profile_only') => {
     setQrLoading(true);
+    setQrError(null);
     try {
       const res = await apiFetch<{
         scanPath: string;
@@ -64,8 +71,8 @@ export default function AthleteProfilePage() {
         summary: { hasMedicalRecord: boolean; plansCount: number; casesCount: number };
       }>(`/api/athlete/qr-pass?scope=${scope}`);
       setQrPass(res);
-    } catch {
-      // Non-blocking fallback
+    } catch (err) {
+      setQrError(err instanceof Error ? err.message : 'Impossible de charger votre QR code patient.');
     } finally {
       setQrLoading(false);
     }
@@ -117,6 +124,8 @@ export default function AthleteProfilePage() {
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (savingProfile) return;
+    setSavingProfile(true);
     setError(null);
     setMsg(null);
     try {
@@ -134,11 +143,15 @@ export default function AthleteProfilePage() {
       setMsg('Profil mis à jour.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible d’enregistrer les modifications.');
+    } finally {
+      setSavingProfile(false);
     }
   }
 
   async function sendDataRequest(e: React.FormEvent) {
     e.preventDefault();
+    if (sendingRequest) return;
+    setSendingRequest(true);
     setError(null);
     setMsg(null);
     try {
@@ -150,6 +163,8 @@ export default function AthleteProfilePage() {
       setReqNote('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible d’envoyer la demande.');
+    } finally {
+      setSendingRequest(false);
     }
   }
 
@@ -200,7 +215,12 @@ export default function AthleteProfilePage() {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  onClick={() => setActivePanel('details')}
+                  onClick={() => {
+                    setActivePanel('details');
+                    requestAnimationFrame(() => {
+                      detailsFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                  }}
                 >
                   <Edit3 className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>Modifier le profil</span>
@@ -224,7 +244,7 @@ export default function AthleteProfilePage() {
                   role="tab"
                   aria-selected={qrScope === 'profile_and_dossier'}
                   onClick={() => setQrScope('profile_and_dossier')}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
                     qrScope === 'profile_and_dossier'
                       ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
                       : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
@@ -237,7 +257,7 @@ export default function AthleteProfilePage() {
                   role="tab"
                   aria-selected={qrScope === 'profile_only'}
                   onClick={() => setQrScope('profile_only')}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3 py-1.5 rounded-[var(--tp-radius-button)] text-xs font-bold transition-colors cursor-pointer ${
                     qrScope === 'profile_only'
                       ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
                       : 'text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
@@ -246,6 +266,8 @@ export default function AthleteProfilePage() {
                   Identité sportive seule
                 </button>
               </div>
+
+              {qrError && <ErrorBanner message={qrError} onRetry={() => loadQrPass(qrScope)} />}
 
               <QrIdentityCard
                 title="Mon QR Code sportif & dossier"
@@ -363,6 +385,7 @@ export default function AthleteProfilePage() {
             </div>
 
             {activePanel === 'details' && (
+              <div ref={detailsFormRef}>
               <GlassCard as="div" padding="md">
                 <form onSubmit={saveProfile} className="space-y-4">
                   <div className="flex items-center gap-2 text-[var(--tp-text-primary)] font-display font-bold text-lg">
@@ -463,11 +486,12 @@ export default function AthleteProfilePage() {
                     )}
                   </GlassCard>
 
-                  <GlassButton type="submit" variant="primary" size="md" fullWidth>
-                    Enregistrer les modifications
+                  <GlassButton type="submit" disabled={savingProfile} variant="primary" size="md" fullWidth>
+                    {savingProfile ? 'Enregistrement...' : 'Enregistrer les modifications'}
                   </GlassButton>
                 </form>
               </GlassCard>
+              </div>
             )}
 
             {activePanel === 'consents' && (
@@ -486,7 +510,7 @@ export default function AthleteProfilePage() {
                         key={c.id}
                         className="tp-glass-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
                       >
-                        <span className="font-semibold text-[var(--tp-text-primary)]">{c.consent_type}</span>
+                        <span className="font-semibold text-[var(--tp-text-primary)]">{formatConsentType(c.consent_type)}</span>
                         <span className="font-mono tabular-nums">
                           <strong className="text-[var(--tp-accent-cyan)]">{c.decision}</strong> ·{' '}
                           {formatDateTimeFr(c.created_at)}

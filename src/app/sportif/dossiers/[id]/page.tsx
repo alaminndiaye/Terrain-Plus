@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -27,6 +27,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateFr, formatDateTimeFr } from '@/lib/apiClient';
+import { formatAppointmentStatus, formatCaseStatus } from '@/lib/formatters';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 
 interface AttachmentItem {
@@ -150,6 +151,7 @@ export default function AthleteCaseDetailPage() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, { url: string; kind: string }>>({});
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [activeTab, setActiveTab] = useState<'chat' | 'dossier' | 'avis'>('chat');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -217,9 +219,14 @@ export default function AthleteCaseDetailPage() {
     }
   }
 
+  const [sendingMsg, setSendingMsg] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
-    if (!msgText.trim()) return;
+    if (!msgText.trim() || sendingMsg) return;
+    setSendingMsg(true);
     setError(null);
     try {
       const res = await apiFetch<{ message: MessageItem }>(`/api/cases/${caseId}/messages`, {
@@ -228,22 +235,33 @@ export default function AthleteCaseDetailPage() {
       });
       setData((prev) => (prev ? { ...prev, messages: [...prev.messages, res.message] } : prev));
       setMsgText('');
+      requestAnimationFrame(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible d’envoyer ce message.');
+    } finally {
+      setSendingMsg(false);
     }
   }
 
   async function openAttachment(att: AttachmentItem) {
+    if (busyAction === `att:${att.id}`) return;
+    setBusyAction(`att:${att.id}`);
     setError(null);
     try {
       const res = await apiFetch<{ signedUrl: string; mediaKind: string }>(`/api/cases/${caseId}/attachments/${att.id}`);
       setMediaUrls((prev) => ({ ...prev, [att.id]: { url: res.signedUrl, kind: res.mediaKind } }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible d’ouvrir la pièce jointe.');
+    } finally {
+      setBusyAction(null);
     }
   }
 
   async function respondAppointment(apptId: string, decision: 'confirmed' | 'declined') {
+    if (busyAction === `appt:${apptId}`) return;
+    setBusyAction(`appt:${apptId}`);
     setError(null);
     try {
       await apiFetch(`/api/cases/${caseId}/appointments/${apptId}/respond`, {
@@ -254,6 +272,8 @@ export default function AthleteCaseDetailPage() {
       await loadCase();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de mettre à jour le rendez-vous.');
+    } finally {
+      setBusyAction(null);
     }
   }
 
@@ -328,7 +348,7 @@ export default function AthleteCaseDetailPage() {
       ) : (
         <div className="max-w-4xl mx-auto space-y-5">
           <PageHeader
-            eyebrow={`${c.doctor.specialtyName} · Dossier ${c.reference} · ${c.status}`}
+            eyebrow={`${c.doctor.specialtyName} · Dossier ${c.reference} · ${formatCaseStatus(c.status)}`}
             title={c.doctor.publicName}
             backHref="/sportif/dossiers"
             rightSlot={
@@ -409,6 +429,35 @@ export default function AthleteCaseDetailPage() {
             </GlassButton>
           </GlassCard>
 
+          <div
+            className="tp-glass p-1.5 grid grid-cols-3 gap-1.5"
+            role="tablist"
+            aria-label="Sections du dossier médical"
+          >
+            {[
+              { id: 'chat' as const, label: c.chatCodeRequired ? 'Déblocage & Chat' : `Échanges (${data.messages.length})` },
+              { id: 'dossier' as const, label: 'Dossier & Reprise' },
+              { id: 'avis' as const, label: `RDV & Avis (${data.appointments.length})` },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`min-h-[44px] px-2.5 py-2 rounded-[var(--tp-radius-pill)] text-xs font-bold transition-colors cursor-pointer truncate ${
+                  activeTab === t.id
+                    ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                    : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-surface-hover)] hover:text-[var(--tp-text-primary)]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'dossier' && (
+            <>
           {/* Dossier médical mis à jour par le médecin */}
           <GlassCard as="section" variant="elevated" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -513,6 +562,8 @@ export default function AthleteCaseDetailPage() {
               </div>
             </GlassCard>
           )}
+            </>
+          )}
 
           {pendingRef && (
             <GlassCard as="section" className="space-y-3 border-[var(--tp-status-warning-border)]">
@@ -543,7 +594,7 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
-          {data.appointments.length > 0 && (
+          {activeTab === 'avis' && data.appointments.length > 0 && (
             <GlassCard as="section" className="space-y-3">
               <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)] flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} /> Rendez-vous du dossier
@@ -559,14 +610,28 @@ export default function AthleteCaseDetailPage() {
                     <strong>{a.appointment_type === 'video' ? 'Visio' : 'Cabinet'}</strong> ·{' '}
                     <span className="font-mono tabular-nums">{formatDateTimeFr(a.starts_at)}</span> ·{' '}
                     <span className="text-[var(--tp-text-secondary)]">{a.location_label}</span> ·{' '}
-                    <span className="text-xs font-semibold text-[var(--tp-accent-cyan)]">{a.proposal_status}</span>
+                    <span className="text-xs font-semibold text-[var(--tp-accent-cyan)]">
+                      {formatAppointmentStatus(a.proposal_status)}
+                    </span>
                   </div>
                   {a.proposal_status === 'proposed' && a.proposed_by !== c.athlete.id && (
                     <div className="flex gap-2">
-                      <GlassButton type="button" variant="primary" size="sm" onClick={() => respondAppointment(a.id, 'confirmed')}>
-                        Confirmer
+                      <GlassButton
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={busyAction === `appt:${a.id}`}
+                        onClick={() => respondAppointment(a.id, 'confirmed')}
+                      >
+                        {busyAction === `appt:${a.id}` ? 'Mise à jour...' : 'Confirmer'}
                       </GlassButton>
-                      <GlassButton type="button" variant="ghost" size="sm" onClick={() => respondAppointment(a.id, 'declined')}>
+                      <GlassButton
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyAction === `appt:${a.id}`}
+                        onClick={() => respondAppointment(a.id, 'declined')}
+                      >
                         Décliner
                       </GlassButton>
                     </div>
@@ -576,6 +641,7 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
+          {activeTab === 'chat' && (
           <GlassCard as="section" className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
@@ -624,7 +690,7 @@ export default function AthleteCaseDetailPage() {
                   </GlassButton>
                   <Link
                     href={`/sportif/paiement/${c.id}`}
-                    className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline min-h-[36px] inline-flex items-center"
+                    className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline min-h-[44px] inline-flex items-center"
                   >
                     Retrouver mon code sur le reçu
                   </Link>
@@ -644,12 +710,12 @@ export default function AthleteCaseDetailPage() {
                       return (
                         <div key={m.id} className={`flex flex-col ${isSys ? 'items-center' : mine ? 'items-end' : 'items-start'}`}>
                           <div
-                            className={`max-w-[85%] rounded-[var(--tp-radius-inner)] px-4 py-3 text-sm space-y-2 ${
+                            className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm space-y-2 shadow-xs ${
                               isSys
-                                ? 'tp-glass-subtle text-xs text-[var(--tp-text-secondary)] text-center'
+                                ? 'bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)] text-xs text-[var(--tp-text-secondary)] text-center'
                                 : mine
-                                ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)]'
-                                : 'tp-glass text-[var(--tp-text-primary)]'
+                                ? 'bg-[#053320]/10 border border-[#053320]/15 text-[var(--tp-text-primary)] rounded-br-sm'
+                                : 'bg-white border border-[var(--tp-glass-border)] text-[var(--tp-text-primary)] rounded-bl-sm'
                             }`}
                           >
                             {!isSys && (
@@ -665,10 +731,13 @@ export default function AthleteCaseDetailPage() {
                                   {!loaded ? (
                                     <button
                                       type="button"
+                                      disabled={busyAction === `att:${att.id}`}
                                       onClick={() => openAttachment(att)}
-                                      className="text-xs font-bold underline text-[var(--tp-accent-cyan)] cursor-pointer"
+                                      className="text-xs font-bold underline text-[var(--tp-accent-cyan)] cursor-pointer min-h-[44px] inline-flex items-center disabled:opacity-60"
                                     >
-                                      Ouvrir {att.originalName} ({att.mediaKind === 'document' ? 'PDF' : att.mediaKind})
+                                      {busyAction === `att:${att.id}`
+                                        ? 'Ouverture...'
+                                        : `Ouvrir ${att.originalName} (${att.mediaKind === 'document' ? 'PDF' : att.mediaKind})`}
                                     </button>
                                   ) : loaded.kind === 'image' ? (
                                     <img src={loaded.url} alt={att.originalName} className="max-h-64 rounded-lg" />
@@ -687,6 +756,7 @@ export default function AthleteCaseDetailPage() {
                       );
                     })
                   )}
+                  <div ref={messagesEndRef} />
                 </div>
 
                 {c.canMessage ? (
@@ -706,7 +776,7 @@ export default function AthleteCaseDetailPage() {
                       placeholder="Écrire au médecin ou commenter une pièce jointe..."
                       className="min-w-0 w-full sm:w-auto sm:flex-1 px-4 py-2.5 text-sm min-h-[44px]"
                     />
-                    <GlassButton type="submit" variant="primary" size="md" aria-label="Envoyer">
+                    <GlassButton type="submit" disabled={sendingMsg} variant="primary" size="md" aria-label="Envoyer">
                       <Send className="w-4 h-4" strokeWidth={1.75} />
                     </GlassButton>
                   </form>
@@ -727,8 +797,9 @@ export default function AthleteCaseDetailPage() {
               </>
             )}
           </GlassCard>
+          )}
 
-          {c.canReview && (
+          {activeTab === 'avis' && c.canReview && (
             <GlassCard as="section" className="space-y-3">
               <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
                 <Star className="w-5 h-5 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
@@ -768,7 +839,7 @@ export default function AthleteCaseDetailPage() {
             </GlassCard>
           )}
 
-          {data.review && (
+          {activeTab === 'avis' && data.review && (
             <div className="tp-badge-success p-4 text-sm flex items-start gap-2">
               <Star className="h-4 w-4 shrink-0 mt-0.5 fill-current" strokeWidth={1.75} />
               <div>

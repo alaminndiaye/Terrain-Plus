@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { QrScannerWidget } from '@/components/ui/QrScannerWidget';
 import { ErrorBanner, SkeletonCard, SuccessBanner } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateFr, formatDateTimeFr } from '@/lib/apiClient';
+import { formatCaseStatus, formatSportLabel } from '@/lib/formatters';
 
 interface ScannedPatientResponse {
   scope: 'profile_and_dossier' | 'profile_only';
@@ -376,7 +377,7 @@ function DoctorScannerContent() {
                                     setReviewNotes((prev) => ({ ...prev, [plan.id]: e.target.value }))
                                   }
                                   placeholder="Remarque médicale pour le patient (requise pour ajuster ou archiver)..."
-                                  className="w-full min-h-[38px] px-3 py-1.5 text-xs"
+                                  className="w-full min-h-[44px] px-3 py-2 text-xs"
                                 />
                                 <div className="flex flex-wrap gap-2">
                                   <GlassButton
@@ -433,8 +434,8 @@ function DoctorScannerContent() {
                       <ul className="space-y-2 text-xs">
                         {result.dossier.recentLogs.map((log) => (
                           <li key={log.id} className="tp-glass-subtle p-2.5 flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--tp-text-primary)] capitalize">
-                              {log.sport} · {log.duration_minutes} min
+                            <span className="font-semibold text-[var(--tp-text-primary)]">
+                              {formatSportLabel(log.sport)} · {log.duration_minutes} min
                             </span>
                             <span className="font-mono text-[var(--tp-text-secondary)] tabular-nums">
                               RPE {log.rpe_intensity}/10{log.has_discomfort ? ' · Gêne' : ''}
@@ -464,7 +465,9 @@ function DoctorScannerContent() {
                                 Ouvrir
                               </GlassLinkButton>
                             ) : (
-                              <span className="text-[11px] text-[var(--tp-text-muted)]">{c.status}</span>
+                              <span className="text-[11px] text-[var(--tp-text-muted)]">
+                                {formatCaseStatus(c.status)}
+                              </span>
                             )}
                           </li>
                         ))}

@@ -5,7 +5,56 @@
   --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-dm-sans), "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Stitch Material-3 Design Tokens (Terrain+ Sénégal) */
+  --color-primary: #001c0f;
+  --color-primary-container: #053320;
+  --color-on-primary: #ffffff;
+  --color-primary-fixed: #bfedd0;
+  --color-on-primary-fixed: #002112;
+  --color-on-primary-fixed-variant: #254f3a;
+  --color-secondary: #875300;
+  --color-secondary-container: #fda217;
+  --color-secondary-fixed: #ffddb9;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-fixed: #2b1700;
+  --color-on-secondary-fixed-variant: #663e00;
+  --color-on-secondary-container: #673e00;
+  --color-surface: #fdf9f0;
+  --color-surface-container-low: #f7f3ea;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container: #f1eee5;
+  --color-surface-container-high: #ece8df;
+  --color-surface-container-highest: #e6e2d9;
+  --color-on-surface: #1c1c16;
+  --color-on-surface-variant: #414943;
+  --color-outline: #717973;
+  --color-outline-variant: #c1c8c1;
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  /* Stitch Spacing Tokens */
+  --spacing-margin: 1.5rem;
+  --spacing-gutter: 1rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
 }
+
+/* Stitch Typography Scale */
+.text-headline-lg { font-family: var(--font-display); font-size: 2.25rem; line-height: 2.75rem; letter-spacing: -0.02em; font-weight: 700; }
+.text-headline-md { font-family: var(--font-display); font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; font-weight: 600; }
+.text-headline-sm { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
+.text-title-md { font-family: var(--font-display); font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.text-body-lg { font-family: var(--font-sans); font-size: 1rem; line-height: 1.5rem; font-weight: 400; }
+.text-body-md { font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; }
+.text-body-sm { font-family: var(--font-sans); font-size: 0.75rem; line-height: 1rem; font-weight: 400; }
+.text-label-lg { font-family: var(--font-sans); font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; }
+.text-label-md { font-family: var(--font-sans); font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+.text-label-sm { font-family: var(--font-sans); font-size: 0.6875rem; line-height: 0.875rem; font-weight: 500; }
 
 @layer base {
   html {
@@ -92,14 +141,14 @@
   color: var(--tp-text-primary);
 }
 
-/* Standard card: crisp solid surface, 1px hairline border, no blur clutter */
+/* Standard card: crisp solid surface, 1px hairline border, subtle Stitch elevation */
 .tp-glass {
   background-color: var(--tp-surface-base);
   border: 1px solid var(--tp-glass-border);
   border-radius: var(--tp-radius-card);
-  box-shadow: var(--tp-shadow-surface);
+  box-shadow: 0 10px 28px -16px rgba(5, 51, 32, 0.14), 0 1px 3px rgba(5, 51, 32, 0.04);
   transition: background-color var(--tp-transition), border-color var(--tp-transition),
-    transform var(--tp-transition);
+    box-shadow var(--tp-transition), transform var(--tp-transition);
 }
 
 /* Elevated hero / featured card (solid crisp surface without GPU blur overhead) */

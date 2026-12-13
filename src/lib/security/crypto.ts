@@ -65,6 +65,67 @@ export function decryptText(cipherPayload: string | null | undefined, keyBuffer?
   return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
 }
 
+export function safeDecryptText(cipherPayload: unknown, fallback = ''): string {
+  if (typeof cipherPayload !== 'string' || !cipherPayload) return fallback;
+  try {
+    return decryptText(cipherPayload);
+  } catch {
+    return fallback;
+  }
+}
+
+export function signMockStorageToken(params: {
+  op: 'upload' | 'download';
+  bucket: string;
+  path: string;
+  expiresInSeconds?: number;
+}): string {
+  const exp = Math.floor(Date.now() / 1000) + Math.max(10, params.expiresInSeconds ?? 300);
+  const payload = Buffer.from(
+    JSON.stringify({
+      op: params.op,
+      bucket: params.bucket,
+      path: params.path,
+      exp,
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = signHmacHex(payload, `${getAppConfig().sessionSecret}:mock-storage-v1`);
+  return `${payload}.${sig}`;
+}
+
+export function verifyMockStorageToken(
+  token: string | null,
+  expected: { op: 'upload' | 'download'; bucket: string; path: string }
+): boolean {
+  if (!token || !token.includes('.')) return false;
+  const dotIdx = token.lastIndexOf('.');
+  const payload = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!payload || !sig) return false;
+  if (!verifyHmacHex(payload, sig, `${getAppConfig().sessionSecret}:mock-storage-v1`)) {
+    return false;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      op?: string;
+      bucket?: string;
+      path?: string;
+      exp?: number;
+    };
+    const nowSec = Math.floor(Date.now() / 1000);
+    return (
+      parsed.op === expected.op &&
+      parsed.bucket === expected.bucket &&
+      parsed.path === expected.path &&
+      typeof parsed.exp === 'number' &&
+      parsed.exp >= nowSec
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Normalize Senegalese / E.164 phone numbers cleanly.
  * Accepts local 9-digit numbers starting with 70/75/76/77/78/33 and normalizes to +221XXXXXXXXX.

@@ -6,7 +6,13 @@ import { db } from '@/db/index.ts';
 import * as schema from '@/db/schema.ts';
 import { ensureCloudSqlSeeded } from '@/db/seed.ts';
 import { getAppConfig } from '@/lib/config';
-import { deriveAuthEmail, encryptText, hashPassword, verifyPassword } from '@/lib/security/crypto';
+import {
+  deriveAuthEmail,
+  encryptText,
+  hashPassword,
+  signMockStorageToken,
+  verifyPassword,
+} from '@/lib/security/crypto';
 
 export type DbRow = Record<string, unknown>;
 
@@ -469,7 +475,15 @@ class PgQueryBuilder {
         let allSql = true;
 
         for (const clause of clauses) {
-          const [colName, op, val] = clause.split('.');
+          const firstDot = clause.indexOf('.');
+          const secondDot = firstDot === -1 ? -1 : clause.indexOf('.', firstDot + 1);
+          if (firstDot === -1 || secondDot === -1) {
+            allSql = false;
+            break;
+          }
+          const colName = clause.slice(0, firstDot);
+          const op = clause.slice(firstDot + 1, secondDot);
+          const val = clause.slice(secondDot + 1);
           const column = colName ? cols[colName] : undefined;
           if (!column) {
             allSql = false;
@@ -492,7 +506,12 @@ class PgQueryBuilder {
         } else {
           jsPredicates.push((r) =>
             clauses.some((clause) => {
-              const [col, op, val] = clause.split('.');
+              const firstDot = clause.indexOf('.');
+              const secondDot = firstDot === -1 ? -1 : clause.indexOf('.', firstDot + 1);
+              if (firstDot === -1 || secondDot === -1) return false;
+              const col = clause.slice(0, firstDot);
+              const op = clause.slice(firstDot + 1, secondDot);
+              const val = clause.slice(secondDot + 1);
               if (op === 'eq') return String(resolveField(r, col)) === val;
               if (op === 'neq') return String(resolveField(r, col)) !== val;
               if (op === 'is' && val === 'null') {
@@ -720,13 +739,16 @@ class PgQueryBuilder {
 
       if (this.mode === 'update') {
         const cleanPatch = filterPayloadToTable(table, this.payload as DbRow);
+        const cols = getTableColumns(table) as Record<string, unknown>;
+        if ('updated_at' in cols && !('updated_at' in cleanPatch)) {
+          cleanPatch.updated_at = new Date().toISOString();
+        }
         if (matched.length === 0 || Object.keys(cleanPatch).length === 0) {
           if (this.expectSingle === 'single' || this.expectSingle === 'maybe') {
             return { data: matched[0] ?? null, error: null };
           }
           return { data: matched, error: null };
         }
-        const cols = getTableColumns(table) as Record<string, unknown>;
         const pkColName = defaultConflictKey(this.tableName);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const pkCol = (cols[pkColName] || cols.id) as any;
@@ -968,18 +990,32 @@ export function getPgAdminClient() {
       from(bucket: string) {
         return {
           async createSignedUploadUrl(storagePath: string) {
+            const token = signMockStorageToken({
+              op: 'upload',
+              bucket,
+              path: storagePath,
+              expiresInSeconds: 300,
+            });
             return {
               data: {
-                signedUrl: `/api/mock-storage/${bucket}/${storagePath}`,
-                token: 'cloudsql-upload-token',
+                signedUrl: `/api/mock-storage/${bucket}/${storagePath}?token=${encodeURIComponent(token)}`,
+                token,
                 path: storagePath,
               },
               error: null,
             };
           },
-          async createSignedUrl(storagePath: string) {
+          async createSignedUrl(storagePath: string, expiresInSeconds = 60) {
+            const token = signMockStorageToken({
+              op: 'download',
+              bucket,
+              path: storagePath,
+              expiresInSeconds,
+            });
             return {
-              data: { signedUrl: `/api/mock-storage/${bucket}/${storagePath}` },
+              data: {
+                signedUrl: `/api/mock-storage/${bucket}/${storagePath}?token=${encodeURIComponent(token)}`,
+              },
               error: null,
             };
           },

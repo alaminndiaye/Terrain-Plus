@@ -1,29 +1,25 @@
 import { z } from 'zod';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
-import { requireAuth } from '@/lib/auth/session';
+import { requireVerifiedPhoneAuth } from '@/lib/auth/session';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { evaluatePreventionSignals } from '@/lib/prevention/alerts';
 import { assertCanAccessCase } from '@/lib/security/caseAccess';
-import { decryptText } from '@/lib/security/crypto';
+import { safeDecryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import type { TrainingLog } from '@/lib/types';
 
-function safeDecryptNote(value: unknown): string {
-  if (typeof value !== 'string' || !value) return '';
-  try {
-    return decryptText(value);
-  } catch {
-    return '';
-  }
-}
+const uuidSchema = z.string().uuid();
 
 export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireVerifiedPhoneAuth();
     const { id: caseId } = await context.params;
+    if (!uuidSchema.safeParse(caseId).success) {
+      throw new AppError(400, 'INVALID_CASE_ID', 'Identifiant de dossier invalide.');
+    }
     const { caseRow, accessType, grantExpiresAt } = await assertCanAccessCase(auth, caseId);
     const admin = getSupabaseAdmin();
 
@@ -95,7 +91,7 @@ export async function GET(
         senderId: m.sender_id,
         senderRole: m.sender_role,
         messageType: m.message_type,
-        body: decryptText(m.body_enc),
+        body: safeDecryptText(m.body_enc),
         metadata: m.metadata_json || {},
         attachments: attByMsg.get(m.id) || [],
         createdAt: m.created_at,
@@ -119,9 +115,9 @@ export async function GET(
       const docMap = new Map((allDocs || []).map((d) => [d.user_id, d.public_name]));
       if (rec) {
         longitudinalRecord = {
-          clinicalSummary: decryptText(rec.clinical_summary_enc),
-          contraindications: rec.contraindications_enc ? decryptText(rec.contraindications_enc) : '',
-          fitnessGuidance: rec.fitness_guidance_enc ? decryptText(rec.fitness_guidance_enc) : '',
+          clinicalSummary: safeDecryptText(rec.clinical_summary_enc),
+          contraindications: rec.contraindications_enc ? safeDecryptText(rec.contraindications_enc) : '',
+          fitnessGuidance: rec.fitness_guidance_enc ? safeDecryptText(rec.fitness_guidance_enc) : '',
           nextFollowupAt: rec.next_followup_at,
           lastUpdatedByDoctorName: rec.last_updated_by_doctor_id
             ? docMap.get(rec.last_updated_by_doctor_id) || 'Médecin Terrain+'
@@ -133,8 +129,8 @@ export async function GET(
         id: e.id,
         caseId: e.case_id,
         doctorName: docMap.get(e.doctor_id) || 'Médecin Terrain+',
-        summary: decryptText(e.entry_summary_enc),
-        recommendations: decryptText(e.recommendations_enc),
+        summary: safeDecryptText(e.entry_summary_enc),
+        recommendations: safeDecryptText(e.recommendations_enc),
         fitnessStatus: e.fitness_status,
         nextFollowupAt: e.next_followup_at,
         createdAt: e.created_at,
@@ -204,7 +200,7 @@ export async function GET(
         expectedFeeFcfa: expectedPricing.grossAmountFcfa,
         bodyPart: caseRow.body_part,
         sportContext: caseRow.sport_context,
-        initialReason: decryptText(String(caseRow.initial_reason_enc)),
+        initialReason: safeDecryptText(caseRow.initial_reason_enc),
         headTraumaFlagged: Boolean(caseRow.head_trauma_flagged),
         shareTrainingTrends: Boolean(caseRow.share_training_trends),
         paymentUnlocked: unlocked,
@@ -227,9 +223,9 @@ export async function GET(
           primarySport: athleteProf?.primary_sport || '',
           practiceLevel: athleteProf?.practice_level || '',
           weeklyFrequency: athleteProf?.weekly_frequency || '',
-          priorInjuries: athleteProf?.prior_injuries_enc ? decryptText(athleteProf.prior_injuries_enc) : '',
+          priorInjuries: athleteProf?.prior_injuries_enc ? safeDecryptText(athleteProf.prior_injuries_enc) : '',
           allergiesConditions: athleteProf?.allergies_conditions_enc
-            ? decryptText(athleteProf.allergies_conditions_enc)
+            ? safeDecryptText(athleteProf.allergies_conditions_enc)
             : '',
         },
         doctor: {
@@ -270,7 +266,7 @@ export async function GET(
           toDoctorName: td?.public_name || 'Confrère vérifié',
           toDoctorSpecialty: td?.specialties?.name || '',
           toDoctorFacility: td?.facility_name || '',
-          reason: decryptText(r.reason_enc),
+          reason: safeDecryptText(r.reason_enc),
           sharedFields: r.shared_fields_json || [],
           status: r.status,
           targetCaseId: r.target_case_id,
@@ -289,8 +285,8 @@ export async function GET(
               .sort((a, b) => Number(a.step_order) - Number(b.step_order))
               .map((s) => ({
                 ...s,
-                athlete_note: safeDecryptNote(s.athlete_note_enc),
-                doctor_note: safeDecryptNote(s.doctor_note_enc),
+                athlete_note: safeDecryptText(s.athlete_note_enc),
+                doctor_note: safeDecryptText(s.doctor_note_enc),
               })),
           }
         : null,
@@ -309,8 +305,11 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireVerifiedPhoneAuth();
     const { id: caseId } = await context.params;
+    if (!uuidSchema.safeParse(caseId).success) {
+      throw new AppError(400, 'INVALID_CASE_ID', 'Identifiant de dossier invalide.');
+    }
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
     if (auth.user.role !== 'athlete' || caseRow.athlete_id !== auth.user.id) {
       throw new AppError(403, 'FORBIDDEN', 'Seul le sportif peut modifier ce consentement.');

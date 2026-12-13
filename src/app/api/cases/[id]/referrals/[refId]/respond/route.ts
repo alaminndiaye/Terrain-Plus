@@ -4,7 +4,7 @@ import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { assertCanAccessCase } from '@/lib/security/caseAccess';
-import { decryptText, encryptText, randomId } from '@/lib/security/crypto';
+import { encryptText, randomId, safeDecryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const respondSchema = z.object({
@@ -73,8 +73,8 @@ export async function POST(
     }
 
     const sharedFields = (referral.shared_fields_json as string[]) || [];
-    const reasonText = decryptText(referral.reason_enc);
-    const originalComplaint = decryptText(String(caseRow.initial_reason_enc));
+    const reasonText = safeDecryptText(referral.reason_enc);
+    const originalComplaint = safeDecryptText(String(caseRow.initial_reason_enc));
     const newSummaryText = [
       `Transfert / Orientation depuis dossier ${caseRow.reference}`,
       `Motif : ${reasonText}`,

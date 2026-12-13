@@ -191,7 +191,7 @@ export function AppShell({
           { href: '/medecins', label: 'Médecins', icon: Search },
         ]
       : [
-          { href: '/#presentation', label: 'Dossier projet', icon: Compass },
+          { href: '/dossier', label: 'Dossier projet', icon: Compass },
           { href: '/presentation', label: 'Introduction', icon: Home },
           { href: '/prevention', label: 'Prévention', icon: Activity },
           { href: '/urgence', label: 'Urgences', icon: Shield },
@@ -230,14 +230,13 @@ export function AppShell({
           { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
         ]
       : [
-          { href: '/#presentation', label: 'Dossier', icon: Compass, isActive: pathname === '/' },
-          { href: '/presentation', label: 'Intro', icon: Home, isActive: pathname === '/presentation' },
+          { href: '/', label: 'Accueil', icon: Home, isActive: pathname === '/' },
+          { href: '/dossier', label: 'Dossier', icon: Compass, isActive: pathname === '/dossier' },
           { href: '/prevention', label: 'Prévention', icon: BarChart3, isActive: pathname.startsWith('/prevention') },
           { href: '/urgence', label: 'Urgences', icon: ShieldCheck, isActive: pathname.startsWith('/urgence') },
         ];
 
-  const showMobileOverflowMenu =
-    user?.role === 'doctor' ? false : navItems.length > mobilePillItems.length;
+  const showMobileOverflowMenu = navItems.length > mobilePillItems.length;
 
   const portalSubtitle =
     user?.role === 'athlete'
@@ -275,6 +274,18 @@ export function AppShell({
     }
   }, [user?.phoneVerified]);
 
+  useEffect(() => {
+    if (!notifOpen && !mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [notifOpen, mobileMenuOpen]);
+
   async function openNotifications() {
     const next = !notifOpen;
     setNotifOpen(next);
@@ -310,7 +321,7 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setNotifOpen(false)}
-          className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] min-h-[32px] px-2 cursor-pointer"
+          className="text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] min-h-[44px] px-2.5 inline-flex items-center cursor-pointer"
         >
           Fermer
         </button>
@@ -349,7 +360,7 @@ export function AppShell({
         </a>
         <aside className="hidden md:flex md:w-64 lg:w-68 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-screen md:overflow-y-auto border-r border-[var(--tp-divider)] bg-[var(--tp-surface-base)]">
           <div className="p-5 border-b border-[var(--tp-divider)]">
-            <Link href="/presentation" className="inline-flex items-center">
+            <Link href={portalHomeHref} className="inline-flex items-center">
               <BrandLockup size="md" subtitle={portalSubtitle} />
             </Link>
             {user && (
@@ -386,6 +397,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={openNotifications}
+                  aria-expanded={notifOpen}
                   className="w-full inline-flex items-center justify-between gap-2 tp-btn-ghost px-4 py-2.5 text-xs min-h-[44px] cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
@@ -426,7 +438,7 @@ export function AppShell({
                     )}
                   </button>
                 )}
-                <Link href="/presentation" className="shrink-0">
+                <Link href={portalHomeHref} className="shrink-0">
                   <BrandLockup size="sm" />
                 </Link>
               </div>
@@ -447,7 +459,8 @@ export function AppShell({
                     type="button"
                     onClick={openNotifications}
                     aria-label="Notifications"
-                    className="h-10 w-10 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)] cursor-pointer"
+                    aria-expanded={notifOpen}
+                    className="h-11 w-11 rounded-full tp-glass-subtle inline-flex items-center justify-center text-[var(--tp-text-primary)] cursor-pointer"
                   >
                     <Bell className="w-4 h-4" strokeWidth={1.75} />
                   </button>
@@ -500,7 +513,7 @@ export function AppShell({
             )}
           </main>
 
-          {user?.phoneVerified && <LegalFooter showNavLinks isAuthenticated />}
+          <LegalFooter showNavLinks isAuthenticated={Boolean(user?.phoneVerified)} />
         </div>
 
         <FloatingPillNav items={mobilePillItems} />
@@ -519,13 +532,13 @@ export function AppShell({
 
       <header className="sticky top-0 z-30 border-b border-[var(--tp-divider)] bg-[var(--tp-surface-base)]/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <Link href="/#presentation" className="flex items-center shrink-0 min-w-0 min-h-[44px]" aria-label="Terrain+ Dossier de présentation">
+          <Link href="/" className="flex items-center shrink-0 min-w-0 min-h-[44px]" aria-label="Terrain+ Accueil">
             <BrandLockup size="sm" />
           </Link>
 
           <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--tp-text-secondary)]">
             <Link
-              href="/#presentation"
+              href="/dossier"
               className="hover:text-[var(--tp-text-primary)] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center"
             >
               Dossier projet
@@ -620,7 +633,7 @@ export function AppShell({
         {children}
       </main>
 
-      {user?.phoneVerified && <LegalFooter showNavLinks isAuthenticated />}
+      <LegalFooter showNavLinks isAuthenticated={Boolean(user?.phoneVerified)} />
 
       <FloatingPillNav items={mobilePillItems} />
     </div>

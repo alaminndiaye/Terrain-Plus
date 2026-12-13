@@ -1,5 +1,7 @@
 :root {
   color-scheme: light;
+  --font-landing-display: var(--font-jakarta), system-ui, sans-serif;
+  --font-landing-sans: var(--font-dm-sans), system-ui, sans-serif;
 
   /* Terrain+ Brand Palette (from terrain-logo & terrain-mark): Warm Ivory (#F7F3EA), Deep Pine (#053320), Amber Gold (#F59B0A), Warm Sand (#EFEAE0) */
   --tp-bg-night: #f7f3ea;
@@ -72,6 +74,7 @@
   --tp-radius-card-lg: 24px;
   --tp-radius-inner: 12px;
   --tp-radius-pill: 999px;
+  --tp-radius-button: 999px;
 
   --tp-shadow-surface: 0 8px 24px -14px rgba(5, 51, 32, 0.14);
   --tp-shadow-halo: var(--tp-shadow-surface);

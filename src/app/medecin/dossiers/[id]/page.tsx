@@ -188,6 +188,8 @@ const APPT_STATUS_LABELS: Record<string, string> = {
 export default function DoctorCaseDetailPage() {
   const { id: caseId } = useParams<{ id: string }>();
   const [data, setData] = useState<CasePayload | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [activeDocTab, setActiveDocTab] = useState<'chat' | 'rdv' | 'cloture' | 'orientation'>('chat');
   const [colleagues, setColleagues] = useState<ColleagueItem[]>([]);
   const [sessionUserId, setSessionUserId] = useState('');
   const [mediaUrls, setMediaUrls] = useState<Record<string, { url: string; kind: string }>>({});
@@ -369,6 +371,10 @@ export default function DoctorCaseDetailPage() {
 
   async function handleCompleteCase(e: React.FormEvent) {
     e.preventDefault();
+    if (!confirmClose) {
+      setConfirmClose(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -590,9 +596,38 @@ export default function DoctorCaseDetailPage() {
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left 2 columns: Chat + Appointments + Closure + Referrals */}
-                <div className="lg:col-span-2 space-y-6">
+                {/* Left 2 columns: Tabbed workflows (Chat / Appointments / Closure / Referrals) */}
+                <div className="lg:col-span-2 space-y-5">
+                  <div
+                    className="tp-glass p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+                    role="tablist"
+                    aria-label="Outils de consultation"
+                  >
+                    {[
+                      { id: 'chat' as const, label: `Chat (${data.messages.length})` },
+                      { id: 'rdv' as const, label: `Rendez-vous (${data.appointments.length})` },
+                      { id: 'cloture' as const, label: 'Clôture & Dossier' },
+                      { id: 'orientation' as const, label: 'Orientation' },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeDocTab === t.id}
+                        onClick={() => setActiveDocTab(t.id)}
+                        className={`min-h-[44px] px-2.5 py-2 rounded-[var(--tp-radius-pill)] text-xs font-bold transition-colors cursor-pointer truncate ${
+                          activeDocTab === t.id
+                            ? 'bg-[var(--tp-cta-primary-bg)] text-[var(--tp-cta-primary-ink)] shadow-sm'
+                            : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-surface-hover)] hover:text-[var(--tp-text-primary)]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Chat */}
+                  {activeDocTab === 'chat' && (
                   <GlassCard className="space-y-4">
                     <div className="flex items-center justify-between">
                       <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)]">
@@ -626,12 +661,12 @@ export default function DoctorCaseDetailPage() {
                               return (
                                 <div
                                   key={m.id}
-                                  className={`p-3.5 rounded-[var(--tp-radius-inner)] text-sm ${
+                                  className={`p-3.5 rounded-2xl text-sm shadow-xs ${
                                     isSys
-                                      ? 'tp-glass-subtle text-[var(--tp-text-secondary)] text-xs text-center'
+                                      ? 'bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-secondary)] text-xs text-center'
                                       : isDoc
-                                      ? 'bg-[var(--tp-accent-primary)] text-[var(--tp-text-primary)] ml-6 border border-[var(--tp-glass-border-active)]'
-                                      : 'tp-glass-subtle text-[var(--tp-text-primary)] mr-6'
+                                      ? 'bg-[#053320]/10 text-[var(--tp-text-primary)] ml-6 border border-[#053320]/15 rounded-br-sm'
+                                      : 'bg-white text-[var(--tp-text-primary)] mr-6 border border-[var(--tp-glass-border)] rounded-bl-sm'
                                   }`}
                                 >
                                   {!isSys && (
@@ -709,9 +744,10 @@ export default function DoctorCaseDetailPage() {
                       </>
                     )}
                   </GlassCard>
+                  )}
 
                   {/* Appointments negotiation */}
-                  {c.paymentUnlocked && (
+                  {activeDocTab === 'rdv' && c.paymentUnlocked && (
                     <GlassCard className="space-y-4">
                       <h2 className="font-display font-bold text-lg text-[var(--tp-text-primary)] flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
@@ -805,7 +841,7 @@ export default function DoctorCaseDetailPage() {
                   )}
 
                   {/* Mandatory Closure Form */}
-                  {c.paymentUnlocked && !isClosed && (
+                  {activeDocTab === 'cloture' && c.paymentUnlocked && !isClosed && (
                     <GlassCard variant="elevated">
                       <form onSubmit={handleCompleteCase} className="space-y-4">
                         <div className="flex items-start gap-2.5">
@@ -830,6 +866,7 @@ export default function DoctorCaseDetailPage() {
                             </label>
                             <textarea
                               required
+                              minLength={15}
                               rows={3}
                               value={entrySummary}
                               onChange={(e) => setEntrySummary(e.target.value)}
@@ -843,6 +880,7 @@ export default function DoctorCaseDetailPage() {
                             </label>
                             <textarea
                               required
+                              minLength={10}
                               rows={2}
                               value={recommendations}
                               onChange={(e) => setRecommendations(e.target.value)}
@@ -856,6 +894,7 @@ export default function DoctorCaseDetailPage() {
                             </label>
                             <textarea
                               required
+                              minLength={15}
                               rows={3}
                               value={clinicalSummary}
                               onChange={(e) => setClinicalSummary(e.target.value)}
@@ -913,6 +952,27 @@ export default function DoctorCaseDetailPage() {
                           </div>
                         </div>
 
+                        {confirmClose && (
+                          <div className="tp-badge-warning p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              Confirmez-vous la clôture définitive de ce dossier ? Le chat passera en lecture seule.
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <GlassButton type="submit" disabled={busy} variant="primary" size="sm">
+                                {busy ? 'Clôture...' : 'Confirmer la clôture'}
+                              </GlassButton>
+                              <GlassButton
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setConfirmClose(false)}
+                              >
+                                Annuler
+                              </GlassButton>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="flex flex-wrap gap-3">
                           <GlassButton
                             type="button"
@@ -923,16 +983,18 @@ export default function DoctorCaseDetailPage() {
                           >
                             {busy ? 'Enregistrement...' : 'Enregistrer la mise à jour du dossier'}
                           </GlassButton>
-                          <GlassButton type="submit" disabled={busy} variant="primary" size="md">
-                            {busy ? 'Enregistrement...' : 'Enregistrer le dossier et clôturer'}
-                          </GlassButton>
+                          {!confirmClose && (
+                            <GlassButton type="submit" disabled={busy} variant="primary" size="md">
+                              {busy ? 'Enregistrement...' : 'Enregistrer le dossier et clôturer'}
+                            </GlassButton>
+                          )}
                         </div>
                       </form>
                     </GlassCard>
                   )}
 
                   {/* Handoff Transfer / Referral */}
-                  {c.paymentUnlocked && !isClosed && (
+                  {activeDocTab === 'orientation' && c.paymentUnlocked && !isClosed && (
                     <GlassCard>
                       <form onSubmit={handleCreateReferral} className="space-y-4">
                         <div className="flex items-start gap-2.5">

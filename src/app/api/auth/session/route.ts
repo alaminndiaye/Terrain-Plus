@@ -1,6 +1,6 @@
 import { getAppConfig, validateStudentInstitutionEmail } from '@/lib/config';
 import { getAuthContext } from '@/lib/auth/session';
-import { jsonError, jsonOk } from '@/lib/http/errors';
+import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -60,10 +60,10 @@ export async function POST(req: Request) {
       try {
         originHost = new URL(origin).host;
       } catch {
-        return jsonError(new Error('Origine invalide.'));
+        return jsonError(new AppError(403, 'INVALID_ORIGIN', 'Origine invalide.'));
       }
       if (originHost !== host.split(',')[0].trim()) {
-        return jsonError(new Error('Origine non autorisée.'));
+        return jsonError(new AppError(403, 'FORBIDDEN_ORIGIN', 'Origine non autorisée.'));
       }
     }
     const supabase = await createSupabaseServerClient();

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth/session';
+import { consumeRateLimit, requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { assertCanAccessCase } from '@/lib/security/caseAccess';
@@ -18,6 +18,7 @@ export async function POST(
   try {
     const auth = await requireRole('athlete');
     const { id: caseId } = await context.params;
+    await consumeRateLimit(`unlock_chat:${auth.user.id}:${caseId}`, 5, 900);
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
 
     if (!caseRow.payment_unlocked) {

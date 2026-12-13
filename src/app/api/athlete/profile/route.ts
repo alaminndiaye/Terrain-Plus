@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { validateStudentInstitutionEmail } from '@/lib/config';
 import { requireRole } from '@/lib/auth/session';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
-import { decryptText, encryptText } from '@/lib/security/crypto';
+import { encryptText, safeDecryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const updateSchema = z.object({
@@ -64,9 +64,9 @@ export async function GET() {
             medicalGoal: ap.medical_goal,
             followupFrequency: ap.followup_frequency,
             allergiesConditions: ap.allergies_conditions_enc
-              ? decryptText(ap.allergies_conditions_enc)
+              ? safeDecryptText(ap.allergies_conditions_enc)
               : '',
-            priorInjuries: ap.prior_injuries_enc ? decryptText(ap.prior_injuries_enc) : '',
+            priorInjuries: ap.prior_injuries_enc ? safeDecryptText(ap.prior_injuries_enc) : '',
           }
         : null,
     });

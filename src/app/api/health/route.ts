@@ -3,6 +3,8 @@ import { getAppConfig } from '@/lib/config';
 import { jsonOk } from '@/lib/http/errors';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const config = getAppConfig();
   const hasSupabaseUrl = Boolean(config.supabaseUrl);
@@ -57,16 +59,20 @@ export async function GET() {
   return jsonOk({
     ok: true,
     service: 'terrain-plus',
-    databaseMode,
+    databaseMode: config.isProduction ? undefined : databaseMode,
     databaseConnected,
-    databaseError,
+    databaseError: config.isProduction ? null : databaseError,
     specialtiesCount,
-    hasSupabaseUrl,
-    hasAnonKey,
-    hasServiceKey,
-    emailAdapter: config.emailAdapter,
-    smsAdapter: config.smsAdapter,
-    paymentAdapter: config.paymentAdapter,
-    demoMode: config.demoMode,
+    ...(config.isProduction
+      ? {}
+      : {
+          hasSupabaseUrl,
+          hasAnonKey,
+          hasServiceKey,
+          emailAdapter: config.emailAdapter,
+          smsAdapter: config.smsAdapter,
+          paymentAdapter: config.paymentAdapter,
+          demoMode: config.demoMode,
+        }),
   });
 }

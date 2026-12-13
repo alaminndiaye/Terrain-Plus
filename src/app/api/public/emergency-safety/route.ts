@@ -22,6 +22,6 @@ export async function GET() {
       },
     ],
     disclaimer:
-      'Projet en conception — maquettes illustratives. Cette interface ne pose aucun diagnostic et ne constitue pas un service de régulation d’urgence médicale.',
+      'Terrain+ ne pose aucun diagnostic automatique et ne constitue pas un service de régulation d’urgence médicale.',
   });
 }

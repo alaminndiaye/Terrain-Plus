@@ -33,6 +33,19 @@ export const createPool = () => {
   return global._postgresPool;
 };
 
-const pool = createPool();
+let cachedDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
-export const db = drizzle(pool, { schema });
+export function getDb() {
+  if (!cachedDb) {
+    cachedDb = drizzle(createPool(), { schema });
+  }
+  return cachedDb;
+}
+
+export const db = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+  get(_target, prop, receiver) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, receiver);
+    return typeof value === 'function' ? value.bind(instance) : value;
+  },
+});

@@ -67,7 +67,7 @@ export function SuccessBanner({ message, onDismiss }: SuccessBannerProps) {
         <button
           type="button"
           onClick={onDismiss}
-          className="text-xs font-semibold underline cursor-pointer shrink-0 min-h-[36px] px-2"
+          className="text-xs font-semibold underline cursor-pointer shrink-0 min-h-[44px] px-2.5 inline-flex items-center"
         >
           Fermer
         </button>

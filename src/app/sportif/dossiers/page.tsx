@@ -9,6 +9,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr } from '@/lib/apiClient';
+import { formatCaseStatus } from '@/lib/formatters';
 
 interface CaseRow {
   id: string;
@@ -81,7 +82,10 @@ export default function AthleteCasesListPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <strong className="font-display text-base text-[var(--tp-text-primary)]">{c.doctorName}</strong>
-                    <span className="text-xs font-semibold text-[var(--tp-accent-cyan)]">{c.status}</span>
+                    <span className="text-xs font-semibold text-[var(--tp-accent-cyan)]">{formatCaseStatus(c.status)}</span>
+                    <span className="tp-badge-subtle text-[11px] font-medium px-2 py-0.5">
+                      {c.mode === 'physical' ? 'Cabinet' : 'Visio / Chat'}
+                    </span>
                   </div>
                   <p className="text-xs text-[var(--tp-text-secondary)] mt-1 font-mono tabular-nums">
                     {c.doctorSpecialty} · {c.reference} · {formatDateTimeFr(c.createdAt)}

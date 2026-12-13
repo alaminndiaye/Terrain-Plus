@@ -17,9 +17,7 @@ export function LegalFooter({
   isAuthenticated = false,
   className = '',
 }: LegalFooterProps) {
-  if (!isAuthenticated) {
-    return null;
-  }
+  void isAuthenticated;
 
   if (compact) {
     return (

@@ -134,7 +134,7 @@ function DirectoryContent() {
 
       <GlassCard padding="md" className="space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-          <div className="sm:col-span-2 lg:col-span-5 flex items-center tp-glass-subtle px-3.5 gap-2.5 min-h-[44px]">
+          <div className="sm:col-span-2 lg:col-span-5 flex items-center tp-glass-subtle px-3.5 gap-2.5 min-h-[44px] focus-within:ring-2 focus-within:ring-[var(--tp-accent-cyan)]">
             <Search className="w-4 h-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
             <input
               type="search"
@@ -142,7 +142,7 @@ function DirectoryContent() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Nom, spécialité, établissement..."
-              className="w-full text-sm bg-transparent border-none focus:shadow-none text-[var(--tp-text-primary)] py-2"
+              className="w-full text-sm bg-transparent border-none focus:shadow-none focus:outline-none text-[var(--tp-text-primary)] py-2"
             />
           </div>
 

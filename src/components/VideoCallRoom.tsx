@@ -121,7 +121,7 @@ export function VideoCallRoom({ caseId, userId, peerName, onClose }: VideoCallRo
                 setStatusText(`${peerName} a quitté la visio.`);
               }
             } catch {
-              // Ignore transient negotiation race
+              setStatusText('Négociation WebRTC en cours… vérifiez votre connexion si cela persiste.');
             }
           })
           .subscribe((subStatus) => {
@@ -191,8 +191,15 @@ export function VideoCallRoom({ caseId, userId, peerName, onClose }: VideoCallRo
       </div>
 
       {errorMsg && (
-        <div className="tp-badge-danger p-3 text-sm">
-          {errorMsg}
+        <div className="tp-badge-danger p-3 text-sm flex flex-wrap items-center justify-between gap-2">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="text-xs font-bold underline min-h-[44px] px-2 cursor-pointer"
+          >
+            Réessayer
+          </button>
         </div>
       )}
 

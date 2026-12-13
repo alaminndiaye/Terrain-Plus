@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { sendNeutralNotification } from '@/lib/adapters/notifications';
-import { requireRole } from '@/lib/auth/session';
+import { requireVerifiedDoctor } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { assertCanAccessCase } from '@/lib/security/caseAccess';
@@ -36,7 +36,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireRole('doctor');
+    const auth = await requireVerifiedDoctor();
     const { id: caseId } = await context.params;
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
 

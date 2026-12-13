@@ -8,12 +8,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
-  Check,
   CheckCircle2,
   Eye,
   EyeOff,
   GraduationCap,
-  Info,
   KeyRound,
   Lock,
   LogIn,
@@ -25,7 +23,6 @@ import {
   Upload,
   UserPlus,
 } from 'lucide-react';
-import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
@@ -78,6 +75,14 @@ function AuthPageContent() {
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
   const [otpTargetEmail, setOtpTargetEmail] = useState<string | null>(null);
+  const [resendingOtp, setResendingOtp] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [otpCooldown]);
 
   // Password visibility toggles
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -516,6 +521,8 @@ function AuthPageContent() {
   }
 
   async function handleResendOtp() {
+    if (resendingOtp || otpCooldown > 0) return;
+    setResendingOtp(true);
     setFeedback(null);
     try {
       const res = await apiFetch<{ sandboxOtpCode?: string; otpTargetEmail?: string }>('/api/auth/resend-otp', {
@@ -524,9 +531,12 @@ function AuthPageContent() {
       });
       if (res.sandboxOtpCode) setSandboxOtpHint(res.sandboxOtpCode);
       if (res.otpTargetEmail) setOtpTargetEmail(res.otpTargetEmail);
+      setOtpCooldown(60);
       setFeedback({ type: 'ok', msg: 'Un nouveau code OTP vient d’être envoyé par e-mail.' });
     } catch (err) {
       setFeedback({ type: 'err', msg: err instanceof Error ? err.message : 'Impossible de renvoyer le code.' });
+    } finally {
+      setResendingOtp(false);
     }
   }
 
@@ -569,120 +579,51 @@ function AuthPageContent() {
           Passer au formulaire
         </a>
 
-        {/* Clean Top Navigation Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/#presentation" className="inline-flex items-center min-h-[44px] shrink-0" aria-label="Terrain+ Dossier de présentation">
-            <BrandLockup size="sm" />
-          </Link>
-
-          <nav aria-label="Navigation de la page de démonstration" className="flex items-center gap-2 sm:gap-3">
+        {/* Stitch Centered Auth Layout */}
+        <div className="w-full max-w-md mx-auto flex flex-col gap-5 my-auto">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <Link
-              href="/#presentation"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tp-text-secondary)] hover:text-[var(--tp-accent-cyan)] min-h-[44px] px-2.5 transition-colors whitespace-nowrap"
+              href="/"
+              className="inline-flex items-center gap-1.5 font-semibold text-on-surface-variant hover:text-primary-container min-h-[44px]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span>Dossier de présentation</span>
+              <span>Accueil</span>
             </Link>
             <Link
               href="/urgence"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tp-status-danger-bg)] border border-[var(--tp-status-danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--tp-status-danger-text)] hover:opacity-90 transition-opacity min-h-[44px] whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full bg-error-container/60 px-3 py-1.5 font-semibold text-on-error-container hover:opacity-90 min-h-[36px]"
             >
               <PhoneCall className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span>Consignes d’urgence</span>
+              <span>Urgences</span>
             </Link>
-          </nav>
-        </header>
+          </div>
 
-        {/* Statut unifié du projet */}
-        <div
-          role="note"
-          className="rounded-[14px] border border-[var(--tp-status-warning-border)] bg-[var(--tp-surface-base)] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <p className="inline-flex items-center gap-2 font-semibold text-[var(--tp-text-primary)]">
-            <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0" strokeWidth={1.75} />
-            <span>Projet en conception — maquettes illustratives</span>
-          </p>
-          <p className="text-[var(--tp-text-secondary)]">
-            Accès réservé à la démonstration du prototype. Aucun service médical ouvert au public.
-          </p>
-        </div>
-
-        {/* Balanced Split Layout: Showcase Left + Structured Auth Card Right */}
-        <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Desktop Brand Showcase Panel */}
-          <aside className="hidden lg:flex lg:col-span-5 lg:sticky lg:top-8 flex-col overflow-hidden rounded-[var(--tp-radius-card-lg)] border border-[var(--tp-glass-border)] bg-[#041A10] text-[#FAF7F0] shadow-[var(--tp-shadow-surface)]">
-            <div className="relative h-56 overflow-hidden">
-              <img
-                src={sportsDoctorImg.src}
-                alt="Illustration d’un échange entre un sportif et un professionnel de santé"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="absolute inset-0 tp-hero-scrim" aria-hidden="true" />
-              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                <span className="rounded-[10px] bg-[#041A10]/88 border border-[#FAF7F0]/20 px-3 py-1.5 text-[11px] font-mono font-bold text-[#F59B0A]">
-                  Espace de démonstration
-                </span>
-                <span className="text-[11px] font-mono font-semibold text-[#FAF7F0] bg-[#041A10]/85 border border-[#FAF7F0]/15 rounded-[10px] px-2.5 py-1">
-                  En conception · Sénégal
-                </span>
-              </div>
-            </div>
-
-            <div className="p-6 space-y-5">
-              <div className="space-y-2">
-                <h2 className="font-display text-xl font-extrabold leading-snug text-[#FAF7F0]">
-                  Prototype d’accès sportif et praticien.
-                </h2>
-                <p className="text-xs text-[#DCE7DF] leading-relaxed">
-                  Cet écran illustre le futur parcours d’authentification étudié pour les sportifs majeurs et les professionnels de santé, encore en conception.
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 text-xs text-[#DCE7DF]">
-                <li className="flex items-start gap-2.5">
-                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Piste explorée : préparer un rendez-vous et retrouver les étapes convenues avec un soignant</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Principe de conception : partage uniquement sur sélection manuelle et consentement explicite</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="h-4 w-4 text-[#F59B0A] shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>Aucune tarification, aucun partenariat ni validation clinique confirmée à ce stade</span>
-                </li>
-              </ul>
-
-              <div className="pt-4 border-t border-[#FAF7F0]/15 flex items-center justify-between gap-3 text-xs">
-                <Link
-                  href="/prevention"
-                  className="font-semibold text-[#F59B0A] hover:underline inline-flex items-center gap-1 min-h-[44px]"
-                >
-                  <span>Fiches prévention (maquette)</span>
-                </Link>
-                <span className="text-[#B6C9BE] font-mono">Mode démo</span>
-              </div>
-            </div>
-          </aside>
+          <header className="flex flex-col items-center justify-center gap-2 text-center">
+            <BrandLockup size="lg" subtitle="Santé sportive & télémédecine au Sénégal" />
+          </header>
 
           {/* Main Auth Card */}
-          <div id="auth-card" tabIndex={-1} className="lg:col-span-7 w-full">
-            <GlassCard variant="default" padding="lg" className="w-full space-y-5">
-              {/* Mobile summary strip */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--tp-divider)] lg:hidden">
-                <span className="text-xs font-semibold text-[var(--tp-text-secondary)]">
-                  Accès démonstration · Projet en conception
-                </span>
-                <span className="font-mono text-[11px] font-bold text-[var(--tp-accent-cyan)]">Maquette</span>
-              </div>
-
+          <div id="auth-card" tabIndex={-1} className="w-full">
+            <GlassCard variant="default" padding="lg" className="w-full space-y-5 bg-surface-container-lowest rounded-2xl border border-outline-variant/50 shadow-sm">
               {/* Segmented tab switcher between Connexion and Inscription */}
               {(view === 'login' || view === 'register') && (
                 <div
                   role="tablist"
                   aria-label="Choix connexion ou inscription"
-                  className="grid grid-cols-2 gap-1.5 p-1 rounded-[var(--tp-radius-inner)] bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)]"
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setFeedback(null);
+                      setSandboxOtpHint(null);
+                      if (view === 'login') {
+                        setRegisterStep(1);
+                        setView('register');
+                      } else {
+                        setView('login');
+                      }
+                    }
+                  }}
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-surface-container-low border border-outline-variant/40"
                 >
                   <button
                     type="button"
@@ -690,6 +631,7 @@ function AuthPageContent() {
                     aria-selected={view === 'login'}
                     onClick={() => {
                       setFeedback(null);
+                      setSandboxOtpHint(null);
                       setView('login');
                     }}
                     className={`min-h-[44px] px-3 py-2 rounded-[var(--tp-radius-button)] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
@@ -707,6 +649,7 @@ function AuthPageContent() {
                     aria-selected={view === 'register'}
                     onClick={() => {
                       setFeedback(null);
+                      setSandboxOtpHint(null);
                       setRegisterStep(1);
                       setView('register');
                     }}
@@ -914,45 +857,51 @@ function AuthPageContent() {
                             <p className="text-xs font-bold uppercase tracking-wider text-[var(--tp-text-muted)]">
                               1. Type de compte
                             </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div role="radiogroup" aria-label="Type de compte" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <button
                             type="button"
+                            role="radio"
+                            aria-checked={accountChoice === 'athlete_standard'}
                             onClick={() => setAccountChoice('athlete_standard')}
-                            className={`min-h-[60px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            className={`min-h-[68px] p-3.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                               accountChoice === 'athlete_standard'
-                                ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
-                                : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                                ? 'bg-[#F59B0A]/12 text-[#053320] border-2 border-[#F59B0A] shadow-sm'
+                                : 'bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                             }`}
                           >
-                            <UserPlus className="w-4 h-4" strokeWidth={1.75} />
+                            <UserPlus className="w-4 h-4 text-[#053320]" strokeWidth={1.75} />
                             <span>Sportif</span>
                             <span className="text-[11px] font-normal opacity-80">Suivi 18+</span>
                           </button>
 
                           <button
                             type="button"
+                            role="radio"
+                            aria-checked={accountChoice === 'athlete_student'}
                             onClick={() => setAccountChoice('athlete_student')}
-                            className={`min-h-[60px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            className={`min-h-[68px] p-3.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                               accountChoice === 'athlete_student'
-                                ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
-                                : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                                ? 'bg-[#F59B0A]/12 text-[#053320] border-2 border-[#F59B0A] shadow-sm'
+                                : 'bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                             }`}
                           >
-                            <GraduationCap className="w-4 h-4" strokeWidth={1.75} />
+                            <GraduationCap className="w-4 h-4 text-[#9A4506]" strokeWidth={1.75} />
                             <span>Étudiant</span>
                             <span className="text-[11px] font-normal opacity-80">E-mail univ.</span>
                           </button>
 
                           <button
                             type="button"
+                            role="radio"
+                            aria-checked={accountChoice === 'doctor'}
                             onClick={() => setAccountChoice('doctor')}
-                            className={`min-h-[60px] p-3 rounded-[var(--tp-radius-inner)] text-xs font-bold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                            className={`min-h-[68px] p-3.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                               accountChoice === 'doctor'
-                                ? 'bg-[var(--tp-accent-primary-soft)] text-[var(--tp-accent-cyan)] border border-[var(--tp-glass-border-active)]'
-                                : 'tp-glass-subtle text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
+                                ? 'bg-[#F59B0A]/12 text-[#053320] border-2 border-[#F59B0A] shadow-sm'
+                                : 'bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border-subtle)] text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)]'
                             }`}
                           >
-                            <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
+                            <ShieldCheck className="w-4 h-4 text-[#053320]" strokeWidth={1.75} />
                             <span>Médecin ONMSN</span>
                             <span className="text-[11px] font-normal opacity-80">Praticien</span>
                           </button>
@@ -1498,6 +1447,8 @@ function AuthPageContent() {
                       <input
                         type="text"
                         inputMode="numeric"
+                        autoComplete="one-time-code"
+                        aria-label="Code de vérification OTP à 6 chiffres"
                         maxLength={6}
                         required
                         value={otpCode}
@@ -1514,8 +1465,19 @@ function AuthPageContent() {
                       >
                         Valider le code OTP
                       </GlassButton>
-                      <GlassButton type="button" onClick={handleResendOtp} fullWidth variant="ghost" size="sm">
-                        Renvoyer un code par e-mail
+                      <GlassButton
+                        type="button"
+                        onClick={handleResendOtp}
+                        disabled={resendingOtp || otpCooldown > 0}
+                        fullWidth
+                        variant="ghost"
+                        size="sm"
+                      >
+                        {resendingOtp
+                          ? 'Envoi en cours...'
+                          : otpCooldown > 0
+                          ? `Renvoyer un code (${otpCooldown}s)`
+                          : 'Renvoyer un code par e-mail'}
                       </GlassButton>
                     </form>
                   </motion.div>

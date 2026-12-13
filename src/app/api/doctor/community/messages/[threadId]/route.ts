@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { requireVerifiedDoctor } from '@/lib/auth/session';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
-import { decryptText, encryptText } from '@/lib/security/crypto';
+import { encryptText, safeDecryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const msgSchema = z.object({
@@ -38,7 +38,7 @@ export async function GET(
       messages: (msgs || []).map((m) => ({
         id: m.id,
         senderId: m.sender_id,
-        body: decryptText(m.body_enc),
+        body: safeDecryptText(m.body_enc),
         createdAt: m.created_at,
       })),
     });

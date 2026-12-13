@@ -14,11 +14,9 @@ import {
   Sparkles,
   Stethoscope,
 } from 'lucide-react';
-import heroBasketImg from '@/assets/images/senegal_basketball_1796087661277.jpg';
 import { AppShell } from '@/components/AppShell';
 import { GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
-import { MediaShowcaseCard } from '@/components/ui/MediaShowcaseCard';
 import { MetricBubble } from '@/components/ui/MetricBubble';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
@@ -114,6 +112,28 @@ export default function AthleteDashboardPage() {
           </div>
         ) : (
           <>
+            {cases.find((c) => !c.paymentUnlocked) && (() => {
+              const unpaid = cases.find((c) => !c.paymentUnlocked)!;
+              return (
+                <GlassCard
+                  padding="sm"
+                  className="flex flex-wrap items-center justify-between gap-3 border-secondary-container bg-secondary-container/20 rounded-2xl"
+                >
+                  <div className="space-y-0.5 text-xs">
+                    <p className="font-bold text-on-secondary-container">
+                      Action prioritaire · Consultation en attente de règlement
+                    </p>
+                    <p className="text-on-surface font-medium">
+                      {unpaid.doctorName} ({unpaid.doctorSpecialty}) · Dossier {unpaid.reference}
+                    </p>
+                  </div>
+                  <GlassLinkButton href={`/sportif/paiement/${unpaid.id}`} variant="primary" size="sm">
+                    Régler {isStudent ? '5 000 FCFA' : '10 000 FCFA'}
+                  </GlassLinkButton>
+                </GlassCard>
+              );
+            })()}
+
             {isStudent && (
               <GlassCard
                 padding="sm"
@@ -134,7 +154,7 @@ export default function AthleteDashboardPage() {
                 </div>
                 <Link
                   href="/sportif/profil"
-                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 min-h-[36px]"
+                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 min-h-[44px] px-1"
                 >
                   <span>Gérer mon statut</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -142,41 +162,46 @@ export default function AthleteDashboardPage() {
               </GlassCard>
             )}
 
-            {/* Screen 5 Featured Hero Media Card */}
-            <MediaShowcaseCard
-              imageUrl={heroBasketImg.src}
-              imageAlt="Basketteur sénégalais à l’entraînement"
-              badge="Suivi & Bilan sportif"
-              title="Prêt pour votre suivi de la semaine ?"
-              subtitle={
-                nextFollowup
-                  ? `Prochain bilan médical recommandé le ${formatDateFr(nextFollowup)}.`
-                  : 'Choisissez un praticien vérifié ONMSN pour consulter son profil et planifier un échange.'
-              }
-              metaItems={[
-                {
-                  icon: <CalendarClock className="h-3.5 w-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
-                  text: nextFollowup ? formatDateFr(nextFollowup) : 'Aucun bilan prévu',
-                },
-                {
-                  icon: <Stethoscope className="h-3.5 w-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />,
-                  text: 'Visio ou Cabinet',
-                },
-              ]}
-              aspectClass="min-h-[240px] sm:min-h-[270px]"
-              footerSlot={
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <GlassLinkButton href="/medecins" variant="secondary" size="md">
-                    <Stethoscope className="w-4 h-4" strokeWidth={1.75} />
-                    <span>Voir les médecins</span>
-                  </GlassLinkButton>
-                  <GlassLinkButton href="/plan" variant="ghost" size="md">
-                    <ClipboardCheck className="w-4 h-4" strokeWidth={1.75} />
-                    <span>Proposer un plan</span>
-                  </GlassLinkButton>
-                </div>
-              }
-            />
+            {/* Stitch Deep Pine Hero Card */}
+            <section
+              aria-label="Suivi de la semaine"
+              className="rounded-[var(--tp-radius-card-lg)] bg-[#053320] text-[#FAF7F0] p-6 sm:p-7 shadow-[0_16px_36px_-18px_rgba(5,51,32,0.45)] space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F59B0A] text-[#053320] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+                  Suivi &amp; Bilan sportif
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF7F0]/10 border border-[#FAF7F0]/15 px-3 py-1 text-xs font-medium text-[#EFEAE0]">
+                  <CalendarClock className="h-3.5 w-3.5 text-[#F59B0A] shrink-0" strokeWidth={1.75} />
+                  <span>{nextFollowup ? formatDateFr(nextFollowup) : 'Aucun bilan prévu'}</span>
+                </span>
+              </div>
+
+              <div className="space-y-1.5 max-w-xl">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FAF7F0]">
+                  Prêt pour votre suivi de la semaine ?
+                </h2>
+                <p className="text-sm text-[#DCE7DF] leading-relaxed">
+                  {nextFollowup
+                    ? `Prochain bilan médical recommandé le ${formatDateFr(nextFollowup)}.`
+                    : 'Choisissez un praticien vérifié ONMSN pour consulter son profil et planifier un échange en visio ou au cabinet.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <GlassLinkButton href="/medecins" variant="secondary" size="md">
+                  <Stethoscope className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Voir les médecins</span>
+                </GlassLinkButton>
+                <Link
+                  href="/plan"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#FAF7F0]/25 bg-[#FAF7F0]/10 hover:bg-[#FAF7F0]/18 px-5 py-2.5 text-sm font-semibold text-[#FAF7F0] min-h-[44px] transition-colors"
+                >
+                  <ClipboardCheck className="w-4 h-4 text-[#F59B0A]" strokeWidth={1.75} />
+                  <span>Proposer un plan</span>
+                </Link>
+              </div>
+            </section>
 
             {/* Screen 5 3-column Daily Activity Metrics with highlighted solid Amber-Gold center card */}
             <section aria-label="Activités récentes" className="space-y-3">
@@ -186,7 +211,7 @@ export default function AthleteDashboardPage() {
                 </h2>
                 <Link
                   href="/sportif/suivi"
-                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 min-h-[44px] px-1"
                 >
                   <span>Voir le rapport</span>
                   <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />

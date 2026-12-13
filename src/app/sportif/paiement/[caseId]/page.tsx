@@ -53,6 +53,7 @@ export default function AthletePaymentPage() {
   const { caseId } = useParams<{ caseId: string }>();
   const [caseInfo, setCaseInfo] = useState<CasePaymentInfo | null>(null);
   const [channel, setChannel] = useState<'wave_sandbox' | 'orange_money_sandbox' | 'card_sandbox'>('wave_sandbox');
+  const [submitting, setSubmitting] = useState(false);
   const [pendingPay, setPendingPay] = useState<PaymentRecord | null>(null);
   const [checkoutPaymentLink, setCheckoutPaymentLink] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null);
@@ -102,6 +103,8 @@ export default function AthletePaymentPage() {
       : null;
 
   async function initCheckout() {
+    if (submitting) return;
+    setSubmitting(true);
     setError(null);
     try {
       const res = await apiFetch<{ payment: PaymentRecord; paymentLink?: string | null }>('/api/payments/checkout', {
@@ -112,11 +115,14 @@ export default function AthletePaymentPage() {
       setCheckoutPaymentLink(res.paymentLink ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Échec de l’initialisation du paiement.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function simulateOutcome(outcome: 'succeeded' | 'failed') {
-    if (!pendingPay) return;
+    if (!pendingPay || submitting) return;
+    setSubmitting(true);
     setError(null);
     try {
       await apiFetch(`/api/payments/${pendingPay.id}/simulate-webhook`, {
@@ -133,14 +139,23 @@ export default function AthletePaymentPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la confirmation.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleCopyCode() {
-    if (!receipt?.chatAccessCode || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(receipt.chatAccessCode).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (!receipt?.chatAccessCode || typeof navigator === 'undefined' || !navigator.clipboard) {
+      setError('Copie automatique indisponible sur ce navigateur. Sélectionnez le code manuellement.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(receipt.chatAccessCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Impossible de copier dans le presse-papiers. Sélectionnez le code manuellement.');
+    }
   }
 
   return (
@@ -181,7 +196,7 @@ export default function AthletePaymentPage() {
                     <button
                       type="button"
                       onClick={handleCopyCode}
-                      className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[32px] px-2"
+                      className="text-xs font-semibold text-[var(--tp-accent-cyan)] hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[44px] px-2.5"
                     >
                       {copied ? (
                         <>
@@ -296,8 +311,8 @@ export default function AthletePaymentPage() {
               </div>
 
               {!pendingPay ? (
-                <GlassButton type="button" onClick={initCheckout} variant="primary" fullWidth size="lg">
-                  Régler {formatFcfa(expectedAmount)}
+                <GlassButton type="button" onClick={initCheckout} disabled={submitting} variant="primary" fullWidth size="lg">
+                  {submitting ? 'Initialisation...' : `Régler ${formatFcfa(expectedAmount)}`}
                 </GlassButton>
               ) : (
                 <GlassCard variant="subtle" padding="sm" className="space-y-3 border-[var(--tp-status-warning-border)]">
@@ -319,15 +334,21 @@ export default function AthletePaymentPage() {
                     <GlassButton
                       type="button"
                       onClick={() => simulateOutcome('succeeded')}
+                      disabled={submitting}
                       variant={activePaymentLink ? 'secondary' : 'primary'}
                       size="sm"
                       className="flex-1"
                     >
-                      {activePaymentLink ? 'J’ai payé, confirmer et obtenir le code' : 'Confirmer le paiement'}
+                      {submitting
+                        ? 'Validation...'
+                        : activePaymentLink
+                        ? 'J’ai payé, confirmer et obtenir le code'
+                        : 'Confirmer le paiement'}
                     </GlassButton>
                     <GlassButton
                       type="button"
                       onClick={() => simulateOutcome('failed')}
+                      disabled={submitting}
                       variant="danger"
                       size="sm"
                     >

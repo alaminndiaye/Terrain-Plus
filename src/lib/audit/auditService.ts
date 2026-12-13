@@ -10,7 +10,7 @@ export async function recordAudit(params: {
   metadata?: Record<string, unknown>;
 }) {
   const admin = getSupabaseAdmin();
-  await admin.from('audit_logs').insert({
+  const { error } = await admin.from('audit_logs').insert({
     actor_id: params.actorId ?? null,
     actor_role: params.actorRole,
     action: params.action,
@@ -19,4 +19,7 @@ export async function recordAudit(params: {
     reason: params.reason ?? null,
     metadata_json: params.metadata ?? {},
   });
+  if (error) {
+    console.error('[audit] Failed to persist audit log:', error.message);
+  }
 }

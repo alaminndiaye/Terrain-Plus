@@ -15,6 +15,13 @@ export async function GET(
     if (!caseRow.payment_unlocked) {
       throw new AppError(403, 'PAYMENT_REQUIRED', 'Dossier non réglé.');
     }
+    if (auth.user.role === 'athlete' && caseRow.chat_access_code_enc && !caseRow.chat_code_verified) {
+      throw new AppError(
+        403,
+        'CHAT_CODE_REQUIRED',
+        'Saisissez votre code à 6 chiffres pour accéder aux pièces jointes de ce dossier.'
+      );
+    }
 
     const admin = getSupabaseAdmin();
     const { data: att } = await admin

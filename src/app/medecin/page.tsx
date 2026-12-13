@@ -23,6 +23,7 @@ import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorBanner, SkeletonCard } from '@/components/ui/StateFeedback';
 import { apiFetch, formatDateTimeFr, formatFcfa } from '@/lib/apiClient';
+import { formatBodyPartLabel } from '@/lib/formatters';
 import type { VerificationStatus } from '@/lib/types';
 
 interface DashboardData {
@@ -339,7 +340,7 @@ export default function DoctorDashboardPage() {
                       };
                       const metaParts = [
                         c.sport_context,
-                        c.body_part ? `Zone : ${c.body_part}` : null,
+                        c.body_part ? `Zone : ${formatBodyPartLabel(c.body_part)}` : null,
                         c.share_training_trends ? 'Journal partagé' : null,
                       ].filter(Boolean);
 

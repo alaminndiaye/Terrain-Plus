@@ -112,8 +112,9 @@ export async function POST(req: Request) {
       return jsonOk({ received: true, ignored: true, event: eventName });
     }
 
+    const bodyHash = crypto.createHash('sha256').update(rawBody).digest('hex').slice(0, 12);
     const eventId = String(
-      data.id || payload.id || data.transaction_id || `saspay_${timestampHeader}`
+      data.id || payload.id || data.transaction_id || `saspay_${timestampHeader}_${bodyHash}`
     ).trim();
     const admin = getSupabaseAdmin();
 
@@ -171,12 +172,17 @@ export async function POST(req: Request) {
 
         const rawAmount = Number(data.amount ?? data.gross_amount ?? 0);
         const list = (pendingRows || []) as Array<Record<string, unknown>>;
-        paymentRecord =
-          (Number.isFinite(rawAmount) && rawAmount > 0
-            ? list.find((p) => Number(p.gross_amount_fcfa) === rawAmount)
-            : undefined) ??
-          list[0] ??
-          null;
+        const exactAmountMatches =
+          Number.isFinite(rawAmount) && rawAmount > 0
+            ? list.filter((p) => Number(p.gross_amount_fcfa) === rawAmount)
+            : [];
+        if (exactAmountMatches.length === 1) {
+          paymentRecord = exactAmountMatches[0];
+        } else if (list.length === 1 && (!Number.isFinite(rawAmount) || rawAmount <= 0)) {
+          paymentRecord = list[0];
+        } else {
+          paymentRecord = null;
+        }
       }
     }
 

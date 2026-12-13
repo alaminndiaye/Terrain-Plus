@@ -81,6 +81,15 @@ export default function DoctorAgendaPage() {
 
   async function handlePublishSlots(e: React.FormEvent) {
     e.preventDefault();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (date < todayIso) {
+      setError('La date doit être aujourd’hui ou ultérieure.');
+      return;
+    }
+    if (endTime <= startTime) {
+      setError('L’heure de fin doit être postérieure à l’heure de début.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setNotice(null);
@@ -98,15 +107,23 @@ export default function DoctorAgendaPage() {
     }
   }
 
+  const [deletingSlotId, setDeletingSlotId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   async function handleDeleteSlot(id: string) {
+    if (deletingSlotId) return;
+    setDeletingSlotId(id);
     setError(null);
     setNotice(null);
     try {
       await apiFetch(`/api/doctor/slots?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setConfirmDeleteId(null);
       setNotice('Créneau retiré de votre agenda.');
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Suppression impossible.');
+    } finally {
+      setDeletingSlotId(null);
     }
   }
 
@@ -135,6 +152,7 @@ export default function DoctorAgendaPage() {
                 <input
                   type="date"
                   required
+                  min={new Date().toISOString().slice(0, 10)}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   className="w-full min-h-[44px] px-3 py-2 text-sm"
@@ -245,15 +263,35 @@ export default function DoctorAgendaPage() {
                           {SLOT_STATUS_LABELS[s.status] || s.status}
                         </span>
                         {s.status === 'available' && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSlot(s.id)}
-                            title="Supprimer ce créneau"
-                            aria-label="Supprimer ce créneau"
-                            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[var(--tp-status-danger-text)] hover:bg-[var(--tp-status-danger-bg)] transition cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                          </button>
+                          confirmDeleteId === s.id ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={deletingSlotId === s.id}
+                                onClick={() => handleDeleteSlot(s.id)}
+                                className="min-h-[44px] px-3 rounded-full bg-[var(--tp-status-danger-solid)] text-[#FAF7F0] text-xs font-bold cursor-pointer disabled:opacity-60"
+                              >
+                                {deletingSlotId === s.id ? '...' : 'Confirmer'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="min-h-[44px] px-2.5 rounded-full tp-glass-subtle text-xs font-semibold cursor-pointer"
+                              >
+                                Annuler
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(s.id)}
+                              title="Supprimer ce créneau"
+                              aria-label="Supprimer ce créneau"
+                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full text-[var(--tp-status-danger-text)] hover:bg-[var(--tp-status-danger-bg)] transition cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                            </button>
+                          )
                         )}
                       </div>
                     </div>

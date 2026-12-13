@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth/session';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { evaluatePreventionSignals } from '@/lib/prevention/alerts';
-import { decryptText, encryptText } from '@/lib/security/crypto';
+import { encryptText, safeDecryptText } from '@/lib/security/crypto';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import type { TrainingLog } from '@/lib/types';
 
@@ -38,7 +38,7 @@ function formatLogRow(row: Record<string, unknown>): TrainingLog {
     discomfort_level: Number(row.discomfort_level),
     body_part: row.body_part ? String(row.body_part) : null,
     performance_stats_json: (row.performance_stats_json as Record<string, string | number>) || {},
-    notes: row.notes_enc ? decryptText(String(row.notes_enc)) : '',
+    notes: row.notes_enc ? safeDecryptText(String(row.notes_enc)) : '',
     created_at: String(row.created_at),
   };
 }

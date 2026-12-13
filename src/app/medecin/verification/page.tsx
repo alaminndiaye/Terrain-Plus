@@ -150,6 +150,11 @@ export default function DoctorVerificationPage() {
   async function handleUploadEvidence(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      setError('Le justificatif dépasse la limite autorisée de 5 Mo.');
+      e.target.value = '';
+      return;
+    }
     setUploading(true);
     setError(null);
     setNotice(null);
@@ -189,7 +194,9 @@ export default function DoctorVerificationPage() {
     evidenceCount > 0,
     Boolean(publicName.trim()),
     Boolean(orderNumber.trim()),
-    Boolean(facilityName.trim() && city.trim()),
+    Boolean(specialtyId),
+    Boolean(facilityName.trim() && city.trim() && facilityAddress.trim()),
+    Boolean(bio.trim()),
   ];
   const completionPct = Math.round((profileChecks.filter(Boolean).length / profileChecks.length) * 100);
 

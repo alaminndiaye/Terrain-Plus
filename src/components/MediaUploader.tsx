@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Paperclip, Upload } from 'lucide-react';
+import { Loader2, Paperclip } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
+import { MAX_IMAGE_OR_DOC_BYTES, MAX_VIDEO_BYTES } from '@/lib/config';
 
 interface MediaUploaderProps {
   caseId: string;
@@ -27,6 +28,17 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
       : file.type === 'application/pdf'
       ? 'document'
       : 'image';
+
+    const maxBytes = mediaKind === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_OR_DOC_BYTES;
+    if (file.size <= 0 || file.size > maxBytes) {
+      onError(
+        mediaKind === 'video'
+          ? 'La vidéo dépasse la limite autorisée de 25 Mo.'
+          : 'Le fichier dépasse la limite autorisée de 10 Mo.'
+      );
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
 
     const categoryLabel =
       docCategory === 'ordonnance'
@@ -116,11 +128,11 @@ export function MediaUploader({ caseId, disabled, onUploaded, onError }: MediaUp
         className="tp-btn-ghost px-3.5 py-2.5 min-h-[44px] text-sm font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
       >
         {uploading ? (
-          <Upload className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
+          <Loader2 className="w-4 h-4 text-[var(--tp-accent-cyan)] animate-spin" strokeWidth={1.75} />
         ) : (
           <Paperclip className="w-4 h-4 text-[var(--tp-accent-cyan)]" strokeWidth={1.75} />
         )}
-        <span className="hidden sm:inline">{uploading ? 'Envoi...' : 'Joindre'}</span>
+        <span className={uploading ? 'inline' : 'hidden sm:inline'}>{uploading ? 'Envoi...' : 'Joindre'}</span>
       </button>
     </div>
   );

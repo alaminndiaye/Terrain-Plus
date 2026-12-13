@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth/session';
+import { requireVerifiedDoctor } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { assertCanAccessCase } from '@/lib/security/caseAccess';
@@ -31,7 +31,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireRole('doctor');
+    const auth = await requireVerifiedDoctor();
     const { id: caseId } = await context.params;
     const { caseRow } = await assertCanAccessCase(auth, caseId, { allowExceptionalAdmin: false });
     if (!caseRow.payment_unlocked) {
@@ -50,13 +50,24 @@ export async function POST(
 
       const { data: step } = await admin
         .from('return_to_sport_steps')
-        .select('*, return_to_sport_plans!inner(id, athlete_id, doctor_id)')
+        .select('*, return_to_sport_plans!inner(id, athlete_id, doctor_id, case_id)')
         .eq('id', parsed.data.stepId)
         .single();
 
-      const plan = step?.return_to_sport_plans as { id?: string; athlete_id?: string; doctor_id?: string } | undefined;
-      if (!step || plan?.athlete_id !== caseRow.athlete_id) {
-        throw new AppError(404, 'STEP_NOT_FOUND', 'Étape introuvable.');
+      const plan = step?.return_to_sport_plans as
+        | { id?: string; athlete_id?: string; doctor_id?: string; case_id?: string }
+        | undefined;
+      if (
+        !step ||
+        plan?.athlete_id !== caseRow.athlete_id ||
+        plan?.doctor_id !== auth.user.id ||
+        plan?.case_id !== caseId
+      ) {
+        throw new AppError(
+          403,
+          'FORBIDDEN_PLAN_STEP',
+          'Étape introuvable ou rattachée à un autre suivi médical.'
+        );
       }
 
       const nowIso = new Date().toISOString();

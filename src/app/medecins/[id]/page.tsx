@@ -6,7 +6,7 @@ import { Briefcase, GraduationCap, Lock, Mail, MapPin, Phone, ShieldCheck, Star,
 import sportsDoctorImg from '@/assets/images/senegal_sports_doctor_1796087661919.jpg';
 import { AppShell } from '@/components/AppShell';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
-import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
+import { GlassButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { MediaShowcaseCard } from '@/components/ui/MediaShowcaseCard';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -72,6 +72,11 @@ export default function DoctorDetailPage() {
       }
       const docRes = await apiFetch<{ doctor: DoctorDetail }>(`/api/public/doctors/${id}`);
       setDoctor(docRes.doctor);
+      if (!docRes.doctor.supportsVideo && docRes.doctor.supportsPhysical) {
+        setMode('physical');
+      } else {
+        setMode('video');
+      }
       setSessionUser(sessRes.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Praticien introuvable.');
@@ -311,16 +316,7 @@ export default function DoctorDetailPage() {
 
               {error && <ErrorBanner message={error} />}
 
-              {!sessionUser ? (
-                <div className="space-y-2.5">
-                  <GlassLinkButton href="/auth?tab=register" variant="primary" fullWidth>
-                    Créer un compte pour consulter
-                  </GlassLinkButton>
-                  <GlassLinkButton href="/auth?tab=login" variant="ghost" fullWidth>
-                    Se connecter
-                  </GlassLinkButton>
-                </div>
-              ) : sessionUser.role !== 'athlete' ? (
+              {sessionUser && sessionUser.role !== 'athlete' ? (
                 <p className="text-xs text-[var(--tp-text-muted)]">Connecté avec un compte {sessionUser.role}.</p>
               ) : (
                 <form onSubmit={handleStartConsultation} className="space-y-3.5">
@@ -359,10 +355,14 @@ export default function DoctorDetailPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5">
+                    <label
+                      htmlFor="consult-reason"
+                      className="block text-xs font-semibold text-[var(--tp-text-secondary)] mb-1.5"
+                    >
                       Motif de votre demande *
                     </label>
                     <textarea
+                      id="consult-reason"
                       required
                       minLength={10}
                       rows={4}

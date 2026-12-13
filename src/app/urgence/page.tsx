@@ -36,7 +36,7 @@ const FALLBACK_EMERGENCY: EmergencyData = {
     { label: 'Sapeurs-Pompiers (référence nationale)', value: '18', provisional: false },
   ],
   disclaimer:
-    'Projet en conception — maquettes illustratives. Terrain+ n’est pas un service de régulation d’urgence médicale.',
+    'Terrain+ n’est pas un service de régulation d’urgence médicale. En cas d’urgence vitale, contactez directement le 18 ou les secours locaux.',
 };
 
 export default function EmergencySafetyPage() {
@@ -65,10 +65,10 @@ export default function EmergencySafetyPage() {
     <AppShell>
       <div className="max-w-3xl mx-auto space-y-6">
         <PageHeader
-          eyebrow="Projet en conception · Sécurité terrain"
+          eyebrow="Sécurité terrain · Urgences"
           title={data.title}
-          subtitle="Page d’information illustrative. En cas d’urgence réelle, contactez directement les secours officiels de votre localité."
-          backHref="/#presentation"
+          subtitle="En cas d’urgence médicale ou de traumatisme grave, contactez directement les secours officiels de votre localité."
+          backHref="/"
         />
 
         <div
@@ -77,8 +77,8 @@ export default function EmergencySafetyPage() {
         >
           <Info className="h-4 w-4 text-[var(--tp-accent-cyan)] shrink-0 mt-0.5" strokeWidth={1.75} />
           <span>
-            <strong className="text-[var(--tp-text-primary)]">Projet en conception — maquettes illustratives :</strong>{' '}
-            les numéros locaux non encore validés par zone sont signalés comme informations provisoires avant déploiement.
+            <strong className="text-[var(--tp-text-primary)]">Information d’orientation :</strong>{' '}
+            les numéros locaux non encore confirmés par zone sont signalés comme informations provisoires.
           </span>
         </div>
 
@@ -110,16 +110,21 @@ export default function EmergencySafetyPage() {
                         </span>
                       )}
                     </div>
-                    <span
-                      className={`font-mono font-extrabold tabular-nums inline-flex items-center gap-2 ${
-                        isProvisional
-                          ? 'text-sm text-[var(--tp-text-primary)]'
-                          : 'text-2xl text-[var(--tp-accent-cyan)]'
-                      }`}
-                    >
-                      <PhoneCall className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                      <span>{isProvisional ? 'Numéro local à vérifier avant déploiement' : c.value}</span>
-                    </span>
+                    {isProvisional ? (
+                      <span className="font-mono font-extrabold tabular-nums inline-flex items-center gap-2 text-sm text-[var(--tp-text-primary)]">
+                        <PhoneCall className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                        <span>Numéro local à vérifier avant déploiement</span>
+                      </span>
+                    ) : (
+                      <a
+                        href={`tel:${c.value.replace(/\s+/g, '')}`}
+                        aria-label={`Appeler ${c.label} au ${c.value}`}
+                        className="font-mono font-extrabold tabular-nums inline-flex items-center gap-2 text-2xl text-[var(--tp-accent-cyan)] hover:underline min-h-[44px]"
+                      >
+                        <PhoneCall className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                        <span>{c.value}</span>
+                      </a>
+                    )}
                   </div>
                 );
               })}
@@ -136,11 +141,11 @@ export default function EmergencySafetyPage() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <GlassLinkButton href="/#presentation" variant="primary" size="md">
-                Voir le dossier de présentation
+              <GlassLinkButton href="/" variant="primary" size="md">
+                Retour à l’accueil
               </GlassLinkButton>
-              <GlassLinkButton href="/presentation" variant="ghost" size="md">
-                Retour à l’introduction
+              <GlassLinkButton href="/medecins" variant="ghost" size="md">
+                Voir les médecins
               </GlassLinkButton>
             </div>
           </GlassCard>

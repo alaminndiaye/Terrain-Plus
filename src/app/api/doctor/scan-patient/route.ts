@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireRole } from '@/lib/auth/session';
+import { consumeRateLimit, requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { decryptText } from '@/lib/security/crypto';
@@ -22,6 +22,7 @@ function safeDecrypt(value: unknown): string {
 export async function POST(req: Request) {
   try {
     const auth = await requireRole('doctor');
+    await consumeRateLimit(`scan_patient:${auth.user.id}`, 30, 300);
     const admin = getSupabaseAdmin();
 
     const { data: docProf } = await admin
