@@ -18,6 +18,7 @@ import { getCachedSession } from '@/lib/sessionCache';
 interface DoctorDetail {
   id: string;
   publicName: string;
+  avatarUrl?: string | null;
   specialtyName: string;
   otherSpecialties?: string[];
   orderNumber?: string;
@@ -155,7 +156,7 @@ export default function DoctorDetailPage() {
           />
 
           <MediaShowcaseCard
-            imageUrl={sportsDoctorImg.src}
+            imageUrl={doctor.avatarUrl || sportsDoctorImg.src}
             imageAlt={`${doctor.publicName} · ${doctor.specialtyName}`}
             badge={doctor.specialtyName}
             topRightSlot={

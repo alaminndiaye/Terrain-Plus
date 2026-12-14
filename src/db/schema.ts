@@ -206,6 +206,7 @@ export const doctorProfiles = pgTable('doctor_profiles', {
   specialty_id: uuid('specialty_id').references(() => specialties.id),
   order_number: text('order_number').notNull().default(''),
   public_name: text('public_name').notNull(),
+  avatar_url: text('avatar_url'),
   other_specialties_json: jsonb('other_specialties_json').$type<string[]>().notNull().default([]),
   city: text('city').notNull().default('Dakar'),
   facility_name: text('facility_name').notNull().default(''),

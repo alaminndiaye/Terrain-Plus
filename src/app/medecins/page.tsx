@@ -23,6 +23,7 @@ interface Specialty {
 interface Doctor {
   id: string;
   publicName: string;
+  avatarUrl?: string | null;
   specialtyName: string;
   specialtySlug: string;
   city: string;
@@ -242,7 +243,7 @@ function DirectoryContent() {
           {filteredDoctors.map((doc, idx) => (
             <MediaShowcaseCard
               key={doc.id}
-              imageUrl={getDoctorCover(doc.specialtySlug || '', idx)}
+              imageUrl={doc.avatarUrl || getDoctorCover(doc.specialtySlug || '', idx)}
               imageAlt={`${doc.publicName} · ${doc.specialtyName}`}
               badge={doc.specialtyName}
               topRightSlot={

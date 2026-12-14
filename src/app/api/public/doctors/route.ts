@@ -1,6 +1,7 @@
 import { requireVerifiedPhoneAuth } from '@/lib/auth/session';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { jsonError, jsonOk } from '@/lib/http/errors';
+import { resolveDoctorAvatarUrl } from '@/lib/supabase/doctorAvatar';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export async function GET(req: Request) {
@@ -32,11 +33,7 @@ export async function GET(req: Request) {
     const [{ data: docs }, { data: specialties }, { data: slots }, { data: reviews }] = await Promise.all([
       admin
         .from('doctor_profiles')
-        .select(`
-          user_id, specialty_id, public_name, other_specialties_json, city, facility_name,
-          languages_json, years_experience, career_summary, bio, supports_video, supports_physical,
-          consultation_fee_fcfa, verification_status, verified_at, profiles!doctor_profiles_user_id_fkey!inner(status)
-        `)
+        .select('*, profiles!doctor_profiles_user_id_fkey!inner(status)')
         .eq('verification_status', 'verified')
         .eq('profiles.status', 'active')
         .order('public_name', { ascending: true }),
@@ -101,6 +98,7 @@ export async function GET(req: Request) {
       doctors.push({
         id: row.user_id,
         publicName: row.public_name,
+        avatarUrl: resolveDoctorAvatarUrl(row.avatar_url, row.public_name),
         specialtyId: row.specialty_id,
         specialtySlug: specSlug,
         specialtyName: specName,

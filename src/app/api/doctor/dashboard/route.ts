@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth/session';
 import { recordAudit } from '@/lib/audit/auditService';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
 import { normalizePhone } from '@/lib/security/crypto';
+import { resolveDoctorAvatarUrl } from '@/lib/supabase/doctorAvatar';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 const applicationSchema = z.object({
@@ -76,6 +77,7 @@ export async function GET() {
       profile: {
         userId: auth.user.id,
         publicName: profile?.public_name || `Dr. ${auth.user.full_name}`,
+        avatarUrl: resolveDoctorAvatarUrl(profile?.avatar_url, profile?.public_name),
         specialtyId: profile?.specialty_id || null,
         specialtyName: (profile?.specialties as { name?: string } | null)?.name || '',
         orderNumber: profile?.order_number || '',

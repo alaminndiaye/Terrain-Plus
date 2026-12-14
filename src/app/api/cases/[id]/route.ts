@@ -35,7 +35,7 @@ export async function GET(
     ] = await Promise.all([
       admin
         .from('doctor_profiles')
-        .select('user_id, public_name, city, facility_name, facility_address, years_experience, career_summary, bio, specialties(name), profiles!doctor_profiles_user_id_fkey(phone, email, address)')
+        .select('user_id, public_name, avatar_url, city, facility_name, facility_address, years_experience, career_summary, bio, specialties(name), profiles!doctor_profiles_user_id_fkey(phone, email, address)')
         .eq('user_id', String(caseRow.doctor_id))
         .single(),
       admin.from('profiles').select('id, full_name, city, birth_date').eq('id', String(caseRow.athlete_id)).single(),
@@ -231,6 +231,7 @@ export async function GET(
         doctor: {
           id: doctor?.user_id,
           publicName: doctor?.public_name || 'Médecin Terrain+',
+          avatarUrl: doctor?.avatar_url || null,
           specialtyName: docSpec?.name || 'Médecine du sport',
           city: doctor?.city || '',
           facilityName: doctor?.facility_name || '',

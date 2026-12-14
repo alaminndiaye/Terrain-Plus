@@ -2,6 +2,7 @@ import { validateStudentInstitutionEmail } from '@/lib/config';
 import { requireVerifiedPhoneAuth } from '@/lib/auth/session';
 import { getConsultationBreakdown } from '@/lib/adapters/payment';
 import { AppError, jsonError, jsonOk } from '@/lib/http/errors';
+import { resolveDoctorAvatarUrl } from '@/lib/supabase/doctorAvatar';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 
 export async function GET(
@@ -99,6 +100,7 @@ export async function GET(
       doctor: {
         id: doc.user_id,
         publicName: doc.public_name,
+        avatarUrl: resolveDoctorAvatarUrl(doc.avatar_url, doc.public_name),
         specialtyId: doc.specialty_id,
         specialtyName: spec?.name || 'Médecine du sport',
         otherSpecialties: doc.other_specialties_json || [],

@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Lock, MapPin, QrCode, ShieldCheck, UserCheck } from 'lucide-react';
+import { Briefcase, Camera, Lock, MapPin, QrCode, ShieldCheck, UserCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { OnmsnSeal } from '@/components/ui/BrandSignatures';
+import { DoctorAvatar } from '@/components/ui/DoctorAvatar';
 import { GlassButton, GlassLinkButton } from '@/components/ui/GlassButton';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -26,6 +27,7 @@ interface DoctorProfileResp {
   profile: {
     userId?: string;
     publicName: string;
+    avatarUrl?: string | null;
     specialtyId: string | null;
     specialtyName: string;
     otherSpecialties: string[];
@@ -49,6 +51,8 @@ interface DoctorProfileResp {
 export default function DoctorProfilePage() {
   const [data, setData] = useState<DoctorProfileResp | null>(null);
   const [publicName, setPublicName] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [specialtyId, setSpecialtyId] = useState('');
   const [otherSpecialtiesText, setOtherSpecialtiesText] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
@@ -85,6 +89,7 @@ export default function DoctorProfilePage() {
       const res = await apiFetch<DoctorProfileResp>('/api/doctor/dashboard');
       setData(res);
       setPublicName(res.profile.publicName || '');
+      setAvatarUrl(res.profile.avatarUrl || null);
       setSpecialtyId(res.profile.specialtyId || '');
       setOtherSpecialtiesText((res.profile.otherSpecialties || []).join(', '));
       setOrderNumber(res.profile.orderNumber || '');
@@ -114,6 +119,35 @@ export default function DoctorProfilePage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      setError('La photo de profil dépasse la limite autorisée de 5 Mo.');
+      e.target.value = '';
+      return;
+    }
+    setUploadingAvatar(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/doctor/avatar', { method: 'POST', body: formData });
+      const payload = (await res.json().catch(() => ({}))) as { avatarUrl?: string; error?: { message?: string } };
+      if (!res.ok) {
+        throw new Error(payload.error?.message || 'Impossible de mettre à jour la photo de profil.');
+      }
+      if (payload.avatarUrl) setAvatarUrl(payload.avatarUrl);
+      setNotice('Photo de profil professionnelle mise à jour.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de l’envoi de la photo.');
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -228,6 +262,32 @@ export default function DoctorProfilePage() {
                 }
               />
             )}
+
+            {/* Photo de profil professionnelle */}
+            <GlassCard className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <DoctorAvatar src={avatarUrl} name={publicName || 'Médecin Terrain+'} size="xl" />
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-base text-[var(--tp-text-primary)]">
+                    Photo de profil professionnelle
+                  </h2>
+                  <p className="text-xs text-[var(--tp-text-secondary)] max-w-md">
+                    Affichée sur l’annuaire et votre fiche médecin. Format JPEG, PNG ou WebP (5 Mo max).
+                  </p>
+                </div>
+              </div>
+              <label className="tp-btn-secondary px-4 py-2.5 text-xs font-bold min-h-[44px] inline-flex items-center gap-2 cursor-pointer">
+                <Camera className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>{uploadingAvatar ? 'Envoi...' : avatarUrl ? 'Changer la photo' : 'Ajouter une photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={uploadingAvatar}
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </label>
+            </GlassCard>
 
             {/* Section 1: Carrière & Parcours sportif */}
             <GlassCard className="space-y-4">
