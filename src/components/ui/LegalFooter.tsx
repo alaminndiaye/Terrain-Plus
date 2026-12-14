@@ -27,7 +27,7 @@ export function LegalFooter({
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <span className="font-semibold text-[var(--tp-text-secondary)]">
-            Mentions légales · Terrain+ Sénégal (18+) · terrainplus.sn
+            Terrain Plus Sénégal · Hackathon CUBE 2026
           </span>
           <Link
             href="/urgence"
@@ -37,7 +37,7 @@ export function LegalFooter({
           </Link>
         </div>
         <p className="leading-relaxed">
-          Éditeur : Terrain+ · Dakar, Sénégal · contact@terrainplus.sn · Données de santé chiffrées (Loi n° 2008-12 / CDP Sénégal). Mise en relation avec des médecins inscrits à l’Ordre National des Médecins du Sénégal (ONMSN), sans diagnostic automatisé ni avis d’aptitude en ligne.
+          Éditeur : Terrain Plus · Thiès &amp; Dakar, Sénégal · contact@terrainplus.sn · Données de santé protégées (Loi n° 2008-12 / CDP Sénégal). Aucun diagnostic automatique ni avis d’aptitude en ligne.
         </p>
       </footer>
     );
@@ -46,30 +46,42 @@ export function LegalFooter({
   return (
     <footer
       aria-label="Mentions légales"
-      className={`border-t border-[var(--tp-divider)] bg-[var(--tp-surface-subtle)] py-6 px-4 sm:px-6 ${className}`}
+      className={`border-t border-[var(--tp-divider)] bg-[var(--tp-surface-elevated)] py-6 px-4 sm:px-6 ${className}`}
     >
       <div className="max-w-6xl mx-auto space-y-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--tp-text-secondary)]">
           <div className="flex flex-wrap items-center gap-3">
             <BrandLockup size="sm" />
-            <span>Consultations sportives (18+) · Praticiens vérifiés à l’Ordre National des Médecins du Sénégal (ONMSN)</span>
+            <span>Praticiens vérifiés ONMSN · Suivi sportif Sénégal</span>
           </div>
-          <span className="font-mono text-[var(--tp-accent-cyan)] font-semibold">terrainplus.sn</span>
+          <span className="font-mono text-[#053320] font-semibold">terrainplus.sn</span>
         </div>
 
         {showNavLinks && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--tp-divider)] pt-3 text-xs">
             <div className="flex flex-wrap gap-5">
-              <Link href="/presentation" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+              <Link href="/" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
                 Accueil
               </Link>
               {isAuthenticated && (
                 <Link href="/medecins" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
-                  Médecins vérifiés
+                  Professionnels
                 </Link>
               )}
+              <Link href="/organisation" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+                Organisation
+              </Link>
+              <Link href="/parametres" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+                Paramètres
+              </Link>
               <Link href="/prevention" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
                 Prévention
+              </Link>
+              <Link href="/mentions-legales" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+                Mentions légales
+              </Link>
+              <Link href="/confidentialite" className="text-[var(--tp-text-secondary)] hover:text-[var(--tp-text-primary)] transition-colors">
+                Confidentialité
               </Link>
               <Link href="/urgence" className="text-[var(--tp-status-danger-text)] hover:underline font-semibold">
                 Urgences 1515 / 18
@@ -80,10 +92,10 @@ export function LegalFooter({
 
         <div className="border-t border-[var(--tp-divider)] pt-3 text-[11px] text-[var(--tp-text-muted)] space-y-1 leading-relaxed">
           <p>
-            <strong className="text-[var(--tp-text-secondary)]">Mentions légales :</strong> Terrain+ Sénégal · Plateforme de suivi sportif et de mise en relation médicale (Dakar, Sénégal · contact@terrainplus.sn).
+            <strong className="text-[var(--tp-text-secondary)]">Terrain Plus :</strong> Ndeye Amy Kambaye et Mouhamadou Alamine Ndiaye — Université Iba Der Thiam de Thiès (contact@terrainplus.sn).
           </p>
           <p>
-            Protection des données personnelles et de santé : hébergement et chiffrement conformes à la loi sénégalaise n° 2008-12 (CDP). Aucune donnée médicale n’est partagée sans consentement explicite. Terrain+ ne fournit ni diagnostic automatisé ni certificat d’aptitude en ligne ; en cas d’urgence vitale, appelez le 1515 ou le 18.
+            Protection des données de santé : partage sur consentement explicite uniquement. Aucun diagnostic automatique ; en cas d’urgence vitale, appelez le 1515 ou le 18.
           </p>
         </div>
       </div>

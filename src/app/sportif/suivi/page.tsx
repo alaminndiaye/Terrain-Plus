@@ -208,16 +208,27 @@ export default function AthleteSuiviPreventionPage() {
     <AppShell requireAuthRole="athlete">
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Votre rapport · Journal privé"
+          eyebrow="Parcours du sportif · Journal privé"
           title="Suivi & prévention"
           subtitle="Enregistrez vos séances, observez votre charge hebdomadaire et suivez votre retour après blessure."
           backHref="/sportif"
           rightSlot={
-            <GlassLinkButton href="/medecins" variant="primary" size="md">
-              Consulter un médecin
+            <GlassLinkButton href="/medecins" variant="secondary" size="md">
+              Consulter un professionnel
             </GlassLinkButton>
           }
         />
+
+        {/* 4.3 Avertissement médical explicite */}
+        <div
+          role="alert"
+          className="rounded-[var(--tp-radius-inner)] bg-[var(--tp-status-warning-bg)] border border-[var(--tp-status-warning-border)] text-[var(--tp-status-warning-text)] px-4 py-3.5 flex items-start gap-3 text-xs sm:text-sm"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
+          <p className="leading-relaxed">
+            <strong>Cadre médical clair :</strong> cet outil organise votre suivi personnel mais n’établit aucun diagnostic automatique et ne délivre jamais d’autorisation de reprise sans validation d’un professionnel de santé.
+          </p>
+        </div>
 
         {loadError && <ErrorBanner message={loadError} onRetry={loadAll} />}
         {actionError && <ErrorBanner message={actionError} />}
@@ -306,7 +317,7 @@ export default function AthleteSuiviPreventionPage() {
               {chartData.length >= 2 && activeTab !== 'trends' && <SmoothTrendChart data={chartData} />}
             </GlassCard>
 
-            <div className="tp-glass p-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Sections du suivi">
+            <div className="bg-[var(--tp-surface-subtle)] border border-[var(--tp-glass-border)] rounded-[var(--tp-radius-card)] p-1.5 flex flex-wrap gap-1.5" role="tablist" aria-label="Sections du suivi">
               {[
                 ['journal', 'Journal'],
                 ['trends', `Courbes (${signals.length})`],
@@ -320,10 +331,10 @@ export default function AthleteSuiviPreventionPage() {
                   role="tab"
                   aria-selected={activeTab === k}
                   onClick={() => setActiveTab(k as typeof activeTab)}
-                  className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[44px] px-4 py-2 rounded-[var(--tp-radius-inner)] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     activeTab === k
-                      ? 'bg-[var(--tp-accent-gold)] text-[var(--tp-accent-cyan-ink)] font-bold'
-                      : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-surface-hover)] hover:text-[var(--tp-text-primary)]'
+                      ? 'bg-[#053320] text-white font-semibold'
+                      : 'text-[var(--tp-text-secondary)] hover:bg-[var(--tp-surface-base)] hover:text-[var(--tp-text-primary)]'
                   }`}
                 >
                   {lbl}
@@ -671,53 +682,71 @@ export default function AthleteSuiviPreventionPage() {
                           {plan.disclaimer}
                         </GlassCard>
 
-                        <div className="space-y-2">
-                          {plan.steps.map((s) => (
-                            <GlassCard
-                              key={s.id}
-                              variant="subtle"
-                              padding="sm"
-                              className="flex flex-wrap items-start justify-between gap-3"
-                            >
-                              <div>
-                                <p className="text-sm font-semibold text-[var(--tp-text-primary)]">
-                                  Étape {s.stepOrder} · {s.label}
-                                </p>
-                                {s.criteria && <p className="text-xs text-[var(--tp-text-secondary)]">{s.criteria}</p>}
-                                <div className="flex flex-wrap gap-3 mt-1.5 text-[11px]">
-                                  <span
-                                    className={`inline-flex items-center gap-1 ${
-                                      s.athleteDoneAt
-                                        ? 'text-[var(--tp-status-success-text)] font-semibold'
-                                        : 'text-[var(--tp-text-muted)]'
-                                    }`}
+                        <ol className="space-y-2.5">
+                          {plan.steps.map((s) => {
+                            const validated = Boolean(s.doctorValidatedAt);
+                            const athleteDone = Boolean(s.athleteDoneAt);
+                            return (
+                              <li key={s.id}>
+                                <GlassCard
+                                  variant="subtle"
+                                  padding="sm"
+                                  className="flex flex-wrap items-start justify-between gap-3"
+                                >
+                                  <div className="flex items-start gap-3">
+                                    <span
+                                      className={`mt-0.5 h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold tabular-nums shrink-0 ${
+                                        validated
+                                          ? 'bg-[#053320] text-white'
+                                          : athleteDone
+                                          ? 'bg-[#A23F00] text-white'
+                                          : 'bg-[var(--tp-surface-hover)] text-[var(--tp-text-secondary)] border border-[var(--tp-glass-border)]'
+                                      }`}
+                                    >
+                                      {validated ? <Check className="h-3.5 w-3.5" strokeWidth={2.2} /> : s.stepOrder}
+                                    </span>
+                                    <div>
+                                      <p className="text-sm font-semibold text-[var(--tp-text-primary)]">
+                                        Étape {s.stepOrder} · {s.label}
+                                      </p>
+                                      {s.criteria && <p className="text-xs text-[var(--tp-text-secondary)] mt-0.5">{s.criteria}</p>}
+                                      <div className="flex flex-wrap gap-3 mt-1.5 text-[11px]">
+                                        <span
+                                          className={`inline-flex items-center gap-1 ${
+                                            athleteDone
+                                              ? 'text-[var(--tp-status-success-text)] font-semibold'
+                                              : 'text-[var(--tp-text-muted)]'
+                                          }`}
+                                        >
+                                          {athleteDone && <Check className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                                          {athleteDone ? 'Effectuée par vous' : 'Non cochée'}
+                                        </span>
+                                        <span
+                                          className={`inline-flex items-center gap-1 ${
+                                            validated
+                                              ? 'text-[#053320] font-bold'
+                                              : 'text-[var(--tp-status-warning-text)]'
+                                          }`}
+                                        >
+                                          {validated && <Check className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                                          {validated ? 'Validée par le médecin' : 'En attente de validation'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <GlassButton
+                                    type="button"
+                                    variant={athleteDone ? 'secondary' : 'ghost'}
+                                    size="sm"
+                                    onClick={() => toggleStep(s.id, !athleteDone)}
                                   >
-                                    {s.athleteDoneAt && <Check className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                                    {s.athleteDoneAt ? 'Effectuée par vous' : 'Non cochée'}
-                                  </span>
-                                  <span
-                                    className={`inline-flex items-center gap-1 ${
-                                      s.doctorValidatedAt
-                                        ? 'text-[var(--tp-accent-cyan)] font-bold'
-                                        : 'text-[var(--tp-status-warning-text)]'
-                                    }`}
-                                  >
-                                    {s.doctorValidatedAt && <Check className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                                    {s.doctorValidatedAt ? 'Validée par le médecin' : 'En attente de validation'}
-                                  </span>
-                                </div>
-                              </div>
-                              <GlassButton
-                                type="button"
-                                variant={s.athleteDoneAt ? 'secondary' : 'ghost'}
-                                size="sm"
-                                onClick={() => toggleStep(s.id, !s.athleteDoneAt)}
-                              >
-                                {s.athleteDoneAt ? 'Effectuée' : 'Marquer effectuée'}
-                              </GlassButton>
-                            </GlassCard>
-                          ))}
-                        </div>
+                                    {athleteDone ? 'Effectuée' : 'Marquer effectuée'}
+                                  </GlassButton>
+                                </GlassCard>
+                              </li>
+                            );
+                          })}
+                        </ol>
                       </GlassCard>
                     );
                   })

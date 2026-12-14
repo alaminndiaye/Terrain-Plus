@@ -3,101 +3,110 @@
   --font-landing-display: var(--font-jakarta), system-ui, sans-serif;
   --font-landing-sans: var(--font-dm-sans), system-ui, sans-serif;
 
-  /* Terrain+ Brand Palette (from terrain-logo & terrain-mark): Warm Ivory (#F7F3EA), Deep Pine (#053320), Amber Gold (#F59B0A), Warm Sand (#EFEAE0) */
+  /* Terrain Plus — Stitch Unified Design System
+   * Primary: Deep Pine (#053320) / #0B3824
+   * Secondary Action Accent: Terracotta (#A23F00)
+   * Tertiary / Info: Teal (#006A63)
+   * Canvas: Warm Ivory (#F7F3EA) & Surface (#FDF9F0)
+   */
   --tp-bg-night: #f7f3ea;
-  --tp-bg-mid: #faf7f0;
+  --tp-bg-mid: #fdf9f0;
   --tp-bg-electric: #ffffff;
   --tp-bg-canvas: #f7f3ea;
 
   --tp-surface-base: #ffffff;
-  --tp-surface-elevated: #fffdf8;
-  --tp-surface-subtle: #efeae0;
-  --tp-surface-hover: #e7e0d0;
+  --tp-surface-elevated: #fdf9f0;
+  --tp-surface-subtle: #f1eee5;
+  --tp-surface-hover: #e6e2d9;
 
   --tp-glass-bg: #ffffff;
-  --tp-glass-bg-elevated: rgba(255, 255, 255, 0.92);
-  --tp-glass-bg-subtle: #efeae0;
-  --tp-glass-bg-hover: #e7e0d0;
-  --tp-glass-bg-strong: rgba(255, 255, 255, 0.94);
+  --tp-glass-bg-elevated: rgba(253, 249, 240, 0.96);
+  --tp-glass-bg-subtle: #f1eee5;
+  --tp-glass-bg-hover: #e6e2d9;
+  --tp-glass-bg-strong: rgba(253, 249, 240, 0.96);
   --tp-glass-bg-fallback: #ffffff;
-  --tp-glass-elevated-fallback: #fffdf8;
-  --tp-glass-blur: blur(14px);
-  --tp-glass-blur-sm: blur(10px);
-  --tp-glass-blur-lg: blur(16px);
+  --tp-glass-elevated-fallback: #fdf9f0;
+  --tp-glass-blur: blur(12px);
+  --tp-glass-blur-sm: blur(8px);
+  --tp-glass-blur-lg: blur(14px);
 
-  --tp-glass-border: rgba(5, 51, 32, 0.11);
-  --tp-glass-border-subtle: rgba(5, 51, 32, 0.08);
-  --tp-glass-border-active: rgba(217, 119, 6, 0.55);
-  --tp-divider: rgba(5, 51, 32, 0.1);
+  --tp-glass-border: #c1c8c1;
+  --tp-glass-border-subtle: rgba(5, 51, 32, 0.12);
+  --tp-glass-border-active: rgba(162, 63, 0, 0.55);
+  --tp-divider: #c1c8c1;
 
-  /* Couleurs du logo Terrain+ */
-  --tp-accent-gold: #f59b0a;
+  /* Brand & Action Accents */
+  --tp-accent-gold: #a23f00;
   --tp-accent-forest: #053320;
-  --tp-accent-forest-bright: #059669;
-  --tp-accent-primary: #fef3c7;
-  --tp-accent-primary-hover: #fde68a;
-  --tp-accent-primary-soft: rgba(245, 155, 10, 0.15);
-  --tp-accent-cyan: #9a4506;
-  --tp-accent-cyan-soft: rgba(245, 155, 10, 0.15);
-  --tp-accent-cyan-ink: #053320;
-  --tp-accent-sky: #059669;
+  --tp-accent-forest-container: #0b3824;
+  --tp-accent-forest-bright: #006a63;
+  --tp-accent-primary: #ebf3eb;
+  --tp-accent-primary-hover: #dcebd9;
+  --tp-accent-primary-soft: #ebf3eb;
+  --tp-accent-cyan: #a23f00;
+  --tp-accent-cyan-soft: #ffede7;
+  --tp-accent-cyan-ink: #ffffff;
+  --tp-accent-sky: #006a63;
 
   --tp-cta-primary-bg: #053320;
-  --tp-cta-primary-hover: #0a4a30;
-  --tp-cta-primary-ink: #faf7f0;
+  --tp-cta-primary-hover: #0b3824;
+  --tp-cta-primary-ink: #ffffff;
 
   --tp-text-primary: #053320;
-  --tp-text-secondary: #2b503e;
-  --tp-text-muted: #527062;
+  --tp-text-secondary: #414943;
+  --tp-text-muted: #5d665f;
 
-  --tp-on-media-primary: #faf7f0;
-  --tp-on-media-secondary: #dce7df;
+  --tp-on-media-primary: #fdf9f0;
+  --tp-on-media-secondary: #bfedd0;
 
-  --tp-status-success-bg: rgba(5, 150, 105, 0.11);
-  --tp-status-success-border: rgba(5, 150, 105, 0.32);
-  --tp-status-success-text: #047857;
-  --tp-status-warning-bg: rgba(217, 119, 6, 0.12);
-  --tp-status-warning-border: rgba(217, 119, 6, 0.36);
-  --tp-status-warning-text: #9a4506;
-  --tp-status-danger-bg: rgba(220, 38, 38, 0.1);
-  --tp-status-danger-border: rgba(220, 38, 38, 0.32);
-  --tp-status-danger-text: #b91c1c;
-  --tp-status-danger-solid: #dc2626;
-  --tp-status-danger-solid-hover: #b91c1c;
+  --tp-status-success-bg: #dcfce7;
+  --tp-status-success-border: rgba(20, 83, 45, 0.28);
+  --tp-status-success-text: #14532d;
+  --tp-status-warning-bg: #ffdbca;
+  --tp-status-warning-border: rgba(155, 69, 0, 0.28);
+  --tp-status-warning-text: #9b4500;
+  --tp-status-danger-bg: #ffdad6;
+  --tp-status-danger-border: rgba(186, 26, 26, 0.28);
+  --tp-status-danger-text: #ba1a1a;
+  --tp-status-danger-solid: #ba1a1a;
+  --tp-status-danger-solid-hover: #93000a;
+  --tp-status-info-bg: #ccfaf4;
+  --tp-status-info-border: rgba(0, 106, 99, 0.28);
+  --tp-status-info-text: #00504a;
 
   --tp-input-bg: #ffffff;
   --tp-input-solid: #ffffff;
-  --tp-input-border: rgba(5, 51, 32, 0.18);
-  --tp-input-placeholder: #6b8578;
+  --tp-input-border: #c1c8c1;
+  --tp-input-placeholder: #717973;
 
-  --tp-radius-card: 20px;
-  --tp-radius-card-lg: 24px;
-  --tp-radius-inner: 12px;
+  --tp-radius-card: 16px;
+  --tp-radius-card-lg: 20px;
+  --tp-radius-inner: 10px;
   --tp-radius-pill: 999px;
   --tp-radius-button: 999px;
 
-  --tp-shadow-surface: 0 8px 24px -14px rgba(5, 51, 32, 0.14);
+  --tp-shadow-surface: 0 2px 10px -4px rgba(5, 51, 32, 0.08);
   --tp-shadow-halo: var(--tp-shadow-surface);
   --tp-shadow-halo-cyan: var(--tp-shadow-surface);
-  --tp-shadow-pill: 0 12px 30px -10px rgba(5, 51, 32, 0.2);
-  --tp-shadow-cta: 0 4px 14px -4px rgba(5, 51, 32, 0.22);
+  --tp-shadow-pill: 0 10px 26px -10px rgba(5, 51, 32, 0.2);
+  --tp-shadow-cta: 0 2px 10px -3px rgba(5, 51, 32, 0.18);
 
   --tp-scrim-hero: linear-gradient(
     180deg,
-    rgba(4, 26, 16, 0.2) 0%,
-    rgba(4, 26, 16, 0.66) 54%,
-    rgba(4, 26, 16, 0.94) 100%
+    rgba(5, 51, 32, 0.22) 0%,
+    rgba(5, 51, 32, 0.68) 54%,
+    rgba(5, 51, 32, 0.94) 100%
   );
   --tp-scrim-media: linear-gradient(
     180deg,
-    rgba(4, 26, 16, 0.12) 0%,
-    rgba(4, 26, 16, 0.5) 50%,
-    rgba(4, 26, 16, 0.92) 100%
+    rgba(5, 51, 32, 0.14) 0%,
+    rgba(5, 51, 32, 0.52) 50%,
+    rgba(5, 51, 32, 0.92) 100%
   );
 
-  --tp-focus-ring: 0 0 0 2px var(--tp-bg-night), 0 0 0 4px var(--tp-accent-gold);
-  --tp-transition: 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  --tp-transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --tp-focus-ring: 0 0 0 2px var(--tp-bg-night), 0 0 0 4px var(--tp-accent-cyan);
+  --tp-transition: 180ms cubic-bezier(0.2, 0, 0, 1);
+  --tp-transition-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {

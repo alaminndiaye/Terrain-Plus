@@ -32,21 +32,23 @@ export function BrandLockup({
       ? 'text-base'
       : 'text-lg';
 
-  const titleColor = tone === 'on-dark' ? 'text-[#FAF7F0]' : 'text-[var(--tp-text-primary)]';
-  const subtitleColor = tone === 'on-dark' ? 'text-[#DCE7DF]' : 'text-[var(--tp-text-secondary)]';
+  const titleColor = tone === 'on-dark' ? 'text-[#FDF9F0]' : 'text-[var(--tp-text-primary)]';
+  const subtitleColor = tone === 'on-dark' ? 'text-[#BFEDD0]' : 'text-[var(--tp-text-secondary)]';
+
+  const logoSrc = tone === 'on-dark' ? '/brand/terrain-mark-light.png' : '/brand/terrain-mark.png';
 
   return (
     <span className="inline-flex items-center gap-2.5 sm:gap-3 shrink-0">
       <img
-        src="/brand/terrain-mark.png"
-        alt="Terrain+"
+        src={logoSrc}
+        alt="Terrain Plus"
         referrerPolicy="no-referrer"
-        className={`${imgSize} rounded-[var(--tp-radius-inner)] object-cover border border-[var(--tp-glass-border-active)] shadow-[var(--tp-shadow-cta)] shrink-0`}
+        className={`${imgSize} rounded-[var(--tp-radius-inner)] object-cover border border-[var(--tp-glass-border)] shadow-[var(--tp-shadow-cta)] shrink-0`}
       />
       {showText && (
         <span className="flex flex-col leading-none">
-          <span className={`font-display font-extrabold tracking-tight ${titleColor} ${textSize}`}>
-            Terrain<span className="text-[var(--tp-accent-gold)]">+</span>
+          <span className={`font-display font-bold tracking-tight ${titleColor} ${textSize}`}>
+            Terrain Plus
           </span>
           {subtitle && (
             <span className={`mt-1 text-[11px] font-medium ${subtitleColor}`}>
