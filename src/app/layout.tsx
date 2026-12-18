@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { MotionProvider } from '@/components/MotionProvider';
 import './globals.css';
 
 const plusJakarta = localFont({
@@ -24,18 +25,18 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Terrain+ | Sport, santé médicale et performance au Sénégal',
+  title: 'Terrain+ | Santé sportive au Sénégal — CUBE 2026',
   description:
-    'Plateforme de mise en relation sportifs (18+) et médecins du sport vérifiés au Sénégal : suivi médical régulier, visio, dossiers chiffrés et prévention.',
+    'Terrain+ (CUBE 2026 · Défi 2 : Sport, santé et performance) — Se soigner et reprendre le sport, sans repartir de zéro. Ndeye Amy Kambaye · Mouhamadou Al Amin Ndiaye, Université Iba Der Thiam de Thiès.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.svg',
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    title: 'Terrain+ | Sport, santé médicale et performance au Sénégal',
+    title: 'Terrain+ | Santé sportive au Sénégal — CUBE 2026',
     description:
-      'Suivi médical sportif sécurisé, téléconsultation et réseau de médecins vérifiés au Sénégal.',
+      'Une plateforme de mise en relation entre les sportifs et les médecins du sport — Université Iba Der Thiam de Thiès.',
     type: 'website',
     locale: 'fr_SN',
   },
@@ -55,7 +56,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}>
       <body className={`${dmSans.className} min-h-screen antialiased tp-ambient`}>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

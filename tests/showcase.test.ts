@@ -4,41 +4,24 @@ import { describe, expect, it } from 'vitest';
 import PresentationPage from '@/app/presentation/page';
 import { PlatformShowcaseView } from '@/components/showcase/PlatformShowcaseView';
 import {
-  BUSINESS_MODEL_SECTION_COPY,
-  COMPETITION_SECTION_COPY,
-  CONCLUSION_COPY,
-  IMPACT_DIMENSIONS,
-  IMPACT_SECTION_COPY,
-  JURY_IDENTITY,
-  MARKET_SECTION_COPY,
-  NEEDS_SECTION_COPY,
-  PROBLEM_SECTION_COPY,
-  PROTOTYPE_SECTION_COPY,
-  ROADMAP_12_MONTHS,
-  SOLUTION_SECTION_COPY,
-  TEAM_SECTION_COPY,
+  SLIDE_10_NEEDS,
+  SLIDE_11_NEXT,
+  SLIDE_1_HERO,
+  SLIDE_2_PROBLEM,
+  SLIDE_3_SOLUTION,
+  SLIDE_4_MARKET,
+  SLIDE_5_BUSINESS_MODEL,
+  SLIDE_6_PROTOTYPE,
+  SLIDE_7_INNOVATION,
+  SLIDE_8_IMPACT,
+  SLIDE_9_TEAM,
 } from '@/lib/presentationShowcaseData';
 
-describe('Terrain Plus — Dossier en 10 parties avec logo et accès plateforme', () => {
+describe('Terrain+ — Pitch officiel CUBE 2026 (11 diapositives) & bouton plateforme', () => {
   const showcaseHtml = renderToStaticMarkup(React.createElement(PlatformShowcaseView));
   const presentationHtml = renderToStaticMarkup(React.createElement(PresentationPage));
 
-  it('includes mandatory identity, team, roles, institution, challenge, logos, and platform access CTA', () => {
-    expect(showcaseHtml).toContain(JURY_IDENTITY.projectName);
-    expect(showcaseHtml).toContain(JURY_IDENTITY.tagline);
-    expect(showcaseHtml).toContain('Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye');
-    expect(showcaseHtml).toContain('Communication et marketing');
-    expect(showcaseHtml).toContain('Développeur web junior');
-    expect(showcaseHtml).toContain('Université Iba Der Thiam');
-    expect(showcaseHtml).toContain('Défis 2 — Sport, santé et performance');
-    expect(showcaseHtml).toContain('Cheikh');
-    expect(showcaseHtml).toContain('/brand/terrain-logo.png');
-    expect(showcaseHtml).toContain('/brand/terrain-mark.png');
-    expect(showcaseHtml).toContain('href="/auth"');
-    expect(showcaseHtml).toContain('Ouvrir la plateforme');
-  });
-
-  it('renders all 10 required sections in order (without PAIN/TAP/BASE/SIMPLE) and sequential headings', () => {
+  it('reproduces all 11 pitch slides in exact order with direct /auth platform CTA', () => {
     const orderedIds = [
       'titre',
       'probleme',
@@ -60,40 +43,64 @@ describe('Terrain Plus — Dossier en 10 parties avec logo et accès plateforme'
       lastPos = pos;
     }
 
-    expect(showcaseHtml).toContain(PROBLEM_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(SOLUTION_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(MARKET_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(BUSINESS_MODEL_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(PROTOTYPE_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(COMPETITION_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(IMPACT_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(TEAM_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(NEEDS_SECTION_COPY.title);
-    expect(showcaseHtml).toContain(CONCLUSION_COPY.title);
+    expect(showcaseHtml).toContain(SLIDE_1_HERO.eyebrow);
+    expect(showcaseHtml).toContain(SLIDE_1_HERO.subtitle);
+    expect(showcaseHtml).toContain(SLIDE_1_HERO.tagline);
+    expect(showcaseHtml).toContain(SLIDE_1_HERO.authors);
+    expect(showcaseHtml).toContain(SLIDE_1_HERO.institution);
 
-    for (const dim of IMPACT_DIMENSIONS) {
-      expect(showcaseHtml).toContain(dim.dimension);
-    }
-    for (const step of ROADMAP_12_MONTHS) {
-      expect(showcaseHtml).toContain(step.horizon);
-    }
+    expect(showcaseHtml).toContain(SLIDE_2_PROBLEM.ageCalloutValue);
+    expect(showcaseHtml).toContain(SLIDE_2_PROBLEM.riskTitle);
+    expect(showcaseHtml).toContain('BMC Musculoskeletal Disorders, 2023');
 
-    expect(showcaseHtml).toContain(SOLUTION_SECTION_COPY.medicalGuard);
-    expect(showcaseHtml).toContain(MARKET_SECTION_COPY.marketSizingNotice);
-    expect(showcaseHtml).toContain(BUSINESS_MODEL_SECTION_COPY.noPricingNotice);
-    expect(showcaseHtml).toContain(TEAM_SECTION_COPY.rolesNotice);
+    expect(showcaseHtml).toContain(SLIDE_3_SOLUTION.title);
+    expect(showcaseHtml).toContain('/images/pitch/solution-flow.jpg');
 
+    expect(showcaseHtml).toContain(SLIDE_4_MARKET.titleHighlight);
+    expect(showcaseHtml).toContain('350 à 560 millions');
+    expect(showcaseHtml).toContain('17,5 à 28 millions');
+
+    expect(showcaseHtml).toContain(SLIDE_5_BUSINESS_MODEL.cards[1].title);
+    expect(showcaseHtml).toContain(SLIDE_5_BUSINESS_MODEL.profitability.detail);
+
+    expect(showcaseHtml).toContain(SLIDE_6_PROTOTYPE.titleHighlight);
+    expect(showcaseHtml).toContain('Kiné A');
+    expect(showcaseHtml).toContain('Reprise : étape 2 sur 4');
+
+    expect(showcaseHtml).toContain(SLIDE_7_INNOVATION.titleHighlight);
+    expect(showcaseHtml).toContain('11 solutions étudiées');
+    expect(showcaseHtml).toContain('Terrain+ · basket, Sénégal');
+
+    expect(showcaseHtml).toContain(SLIDE_8_IMPACT.titleHighlight);
+    expect(showcaseHtml).toContain('60 %');
+    expect(showcaseHtml).toContain('30 000 000 FCFA par an');
+
+    expect(showcaseHtml).toContain(SLIDE_9_TEAM.members[0].fullName);
+    expect(showcaseHtml).toContain(SLIDE_9_TEAM.members[0].role);
+    expect(showcaseHtml).toContain(SLIDE_9_TEAM.members[1].fullName);
+    expect(showcaseHtml).toContain(SLIDE_9_TEAM.members[1].role);
+    expect(showcaseHtml).toContain('Dr Macodou Ndiaye');
+    expect(showcaseHtml).toContain('Ibrahima Khalil Bâ');
+
+    expect(showcaseHtml).toContain(SLIDE_10_NEEDS.titleHighlight);
+    expect(showcaseHtml).toContain('6 000 000 · 40 %');
+
+    expect(showcaseHtml).toContain(SLIDE_11_NEXT.thanksBadge);
+    expect(showcaseHtml).toContain('/images/pitch/qr-code.jpg');
+
+    expect(showcaseHtml).toContain('href="/auth"');
+    expect(showcaseHtml).toContain('Ouvrir la plateforme');
+  });
+
+  it('keeps clean sequential heading hierarchy, valid alt text on all images, and zero opacity:0', () => {
     const headingLevels = Array.from(showcaseHtml.matchAll(/<h([1-6])\b/g)).map((m) => Number(m[1]));
     expect(headingLevels.filter((lvl) => lvl === 1)).toHaveLength(1);
     expect(headingLevels[0]).toBe(1);
     for (let i = 1; i < headingLevels.length; i += 1) {
       expect(headingLevels[i] - headingLevels[i - 1]).toBeLessThanOrEqual(1);
     }
-  });
 
-  it('never leaves SSR sections hidden at opacity:0, uses no forms, and sets alt attributes on all images', () => {
     expect(showcaseHtml).not.toMatch(/opacity:\s*0(?![.\d])/i);
-    expect(showcaseHtml).not.toContain('<form');
 
     const imgTags = showcaseHtml.match(/<img\b[^>]*>/g) || [];
     expect(imgTags.length).toBeGreaterThanOrEqual(6);
@@ -102,13 +109,9 @@ describe('Terrain Plus — Dossier en 10 parties avec logo et accès plateforme'
     }
   });
 
-  it('keeps /presentation aligned with the Terrain Plus 10-section dossier in slide-deck format', () => {
-    expect(presentationHtml).toContain(JURY_IDENTITY.projectName);
+  it('keeps /presentation in sync with the adapted CUBE 2026 pitch', () => {
+    expect(presentationHtml).toContain(SLIDE_1_HERO.tagline);
     expect(presentationHtml).toContain('Ouvrir la plateforme');
-    expect(presentationHtml).toContain('data-presentation-mode="slides"');
-    expect(presentationHtml).toContain('Diapositive 01 / 11 · Titre');
-    expect(presentationHtml).toContain('Suivant · Problème');
-    expect(presentationHtml).toContain('Précédent');
-    expect(presentationHtml).toContain('06</span>Maquette');
+    expect(presentationHtml).toContain(SLIDE_11_NEXT.thanksBadge);
   });
 });

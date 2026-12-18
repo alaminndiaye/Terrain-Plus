@@ -6,6 +6,410 @@ export type EpistemicStatus =
   | 'Prototype'
   | 'Démonstration de concept';
 
+/* ============================================================================
+   DONNÉES EXACTES DU PITCH CUBE 2026 (11 DIAPOSITIVES)
+   ============================================================================ */
+
+export const PITCH_FOOTER_META = 'Terrain+ · CUBE 2026 · Défi 2';
+
+export const SLIDE_1_HERO = {
+  eyebrow: 'CUBE 2026 · DÉFI 2 : SPORT, SANTÉ ET PERFORMANCE',
+  brandPrefix: 'Terrain',
+  brandPlus: '+',
+  subtitle: 'SANTÉ SPORTIVE AU SÉNÉGAL',
+  tagline: 'Se soigner et reprendre le sport, sans repartir de zéro.',
+  authors: 'Ndeye Amy Kambaye · Mouhamadou Al Amin Ndiaye',
+  institution: 'Université Iba Der Thiam de Thiès',
+} as const;
+
+export const SLIDE_2_PROBLEM = {
+  slideNumber: '2',
+  eyebrow: 'LE PROBLÈME',
+  titleStart: 'LE SPORTIF BLESSÉ',
+  titleHighlight: 'ne trouve pas son médecin',
+  ageCalloutLead: 'Au Sénégal les sportifs âgés de',
+  ageCalloutValue: '18 – 25 ans',
+  difficultyText: 'Qui se blessent ont du mal à trouver un médecin spécialisé en médecine du sport',
+  riskTitle: 'Suivi interrompu',
+  riskSubtitle: 'un risque pour la suite de la carrière',
+  sourceNote:
+    'Source de l’étude : BMC Musculoskeletal Disorders, 2023 (six sports, données de 2021). Tarifs : relevé de l’équipe.',
+} as const;
+
+export const SLIDE_3_SOLUTION = {
+  slideNumber: '3',
+  eyebrow: 'LA SOLUTION ET SON CADRE DE CONFIANCE',
+  title: 'Une plateforme de mise en relation entre les sportifs et les médecins du sport',
+  frameTitle: 'UN CADRE DE CONFIANCE, FAISABLE DÈS LE LANCEMENT',
+  pillars: [
+    {
+      id: 'verified',
+      text: 'Soignants vérifiés : identité, diplôme, autorisation',
+    },
+    {
+      id: 'signed',
+      text: 'Documents signés par le professionnel',
+    },
+    {
+      id: 'consent',
+      text: 'Accord du sportif, et des parents pour les mineurs',
+    },
+    {
+      id: 'cdp',
+      text: 'Aucun diagnostic automatique, démarches CDP',
+    },
+  ],
+} as const;
+
+export interface PitchMarketRow {
+  id: string;
+  level: string;
+  players: string;
+  appointmentsPerYear: string;
+  spendFcfaPerYear: string;
+  highlighted?: boolean;
+}
+
+export const SLIDE_4_MARKET = {
+  slideNumber: '4',
+  eyebrow: 'TAILLE DU MARCHÉ & CIBLES',
+  titleStart: 'LE BASKETBALL,',
+  titleHighlight: 'NOTRE PREMIER TERRAIN',
+  lead: 'Une première estimation, à vérifier lors du Benchmarking.',
+  columns: {
+    level: 'Niveau',
+    players: 'Joueurs',
+    appointments: 'Rendez-vous par an',
+    spend: 'Dépenses de consultation (FCFA par an)',
+  },
+  rows: [
+    {
+      id: 'senegal',
+      level: 'Basket au Sénégal',
+      players: '10 000',
+      appointmentsPerYear: '14 000',
+      spendFcfaPerYear: '350 à 560 millions',
+    },
+    {
+      id: 'thies-dakar',
+      level: 'Zone de départ : Thiès et Dakar',
+      players: '4 000',
+      appointmentsPerYear: '5 600',
+      spendFcfaPerYear: '140 à 224 millions',
+    },
+    {
+      id: 'objectif-an1',
+      level: 'Objectif de la 1re année',
+      players: '500',
+      appointmentsPerYear: '700',
+      spendFcfaPerYear: '17,5 à 28 millions',
+      highlighted: true,
+    },
+  ] as PitchMarketRow[],
+  disclaimerBox:
+    'Ces dépenses ne sont pas le revenu de la plateforme : elles mesurent le besoin de soins des joueurs.',
+  bottomSummary:
+    'Près de 70 % ont besoin de soins ; 2 séances par an ; 25 000 à 40 000 FCFA la séance. Le basket est un terrain de départ, d’autres sports suivront après validation.',
+  bottomSource: '(Source : BMC Musculoskeletal Disorders)',
+} as const;
+
+export interface PitchRevenueCard {
+  id: string;
+  title: string;
+  subtitle: string;
+  highlighted?: boolean;
+}
+
+export const SLIDE_5_BUSINESS_MODEL = {
+  slideNumber: '5',
+  eyebrow: 'MODÈLE ÉCONOMIQUE',
+  title: 'COMMENT LA PLATEFORME GAGNE',
+  cards: [
+    {
+      id: 'free',
+      title: 'Gratuit',
+      subtitle: 'Inscription et recherche',
+    },
+    {
+      id: 'subscription',
+      title: '7 000 FCFA',
+      subtitle: 'Par mois pour les médecins',
+    },
+    {
+      id: 'licence',
+      title: 'Licence',
+      subtitle: 'Par année pour les CLUBS',
+      highlighted: true,
+    },
+  ] as PitchRevenueCard[],
+  profitability: {
+    label: 'RENTABILITÉ',
+    detail: 'Environ 200 consultations par mois, vers la fin d’année',
+  },
+  tracksToTest: {
+    label: 'RELAIS À TESTER',
+    detail: 'Abonnement Pro pour soignants, licence pour clubs et académies',
+  },
+} as const;
+
+export const SLIDE_6_PROTOTYPE = {
+  slideNumber: '6',
+  eyebrow: 'PROTOTYPE ET TEST TERRAIN',
+  titleStart: 'LE PARCOURS',
+  titleHighlight: 'D’AWA',
+  lead: 'Joueuse fictive, une douleur à la cheville après un match.',
+  steps: [
+    { number: 1, label: 'Elle trouve un kiné vérifié' },
+    { number: 2, label: 'Elle réserve un créneau' },
+    { number: 3, label: 'Elle suit sa reprise' },
+  ],
+  footnote: 'Maquette illustrative, données fictives.',
+  screen1: {
+    header: '1 · TROUVER',
+    searchQuery: 'Kiné · Thiès',
+    practitioners: [
+      {
+        id: 'kine-a',
+        name: 'Kiné A',
+        specialty: 'Kinésithérapeute',
+        badge: 'Vérifié · Samedi 10 h',
+      },
+      {
+        id: 'dr-b',
+        name: 'Dr B',
+        specialty: 'Médecin du sport',
+        badge: 'Vérifié',
+      },
+    ],
+    cta: 'Voir les créneaux',
+  },
+  screen2: {
+    header: '2 · RÉSERVER',
+    practitionerName: 'Kiné A',
+    modes: ['Sur place', 'À distance'] as const,
+    slots: ['Samedi · 10 h', 'Samedi · 11 h', 'Samedi · 12 h'] as const,
+    defaultSlot: 'Samedi · 11 h',
+    cta: 'Confirmer',
+  },
+  screen3: {
+    header: '3 · SUIVRE',
+    progressTitle: 'Reprise : étape 2 sur 4',
+    items: [
+      { id: 'folder', label: 'Dossier partagé avec Kiné A' },
+      { id: 'next', label: 'Prochaine séance : samedi' },
+    ],
+    cta: 'Voir la suite',
+  },
+} as const;
+
+export interface PitchBenchmarkRow {
+  id: string;
+  solution: string;
+  findClinician: 'Oui' | 'Non';
+  patientRecord: 'Oui' | 'Non';
+  recoveryFollowUp: 'Oui' | 'Non';
+  builtForSport: 'Oui' | 'Non';
+  highlighted?: boolean;
+}
+
+export const SLIDE_7_INNOVATION = {
+  slideNumber: '7',
+  eyebrow: 'INNOVATION ET DIFFÉRENCE',
+  titleStart: 'ILS COUVRENT UNE PARTIE,',
+  titleHighlight: 'NOUS RELIONS TOUT',
+  lead: '11 solutions étudiées : aucune ne relie sport, soin et reprise pour le basket au Sénégal.',
+  columns: {
+    solution: 'Solution',
+    findClinician: 'Trouver un soignant',
+    patientRecord: 'Dossier patient',
+    recoveryFollowUp: 'Suivi de reprise',
+    builtForSport: 'Pensé pour le sport',
+  },
+  rows: [
+    {
+      id: 'general-health',
+      solution: 'Santé générale · Céytu, Fadjou, Eyone',
+      findClinician: 'Oui',
+      patientRecord: 'Oui',
+      recoveryFollowUp: 'Non',
+      builtForSport: 'Non',
+    },
+    {
+      id: 'performance',
+      solution: 'Performance · AthleteMonitoring',
+      findClinician: 'Non',
+      patientRecord: 'Oui',
+      recoveryFollowUp: 'Oui',
+      builtForSport: 'Oui',
+    },
+    {
+      id: 'rehab',
+      solution: 'Rééducation · Physitrack',
+      findClinician: 'Non',
+      patientRecord: 'Non',
+      recoveryFollowUp: 'Oui',
+      builtForSport: 'Non',
+    },
+    {
+      id: 'terrain-plus',
+      solution: 'Terrain+ · basket, Sénégal',
+      findClinician: 'Oui',
+      patientRecord: 'Oui',
+      recoveryFollowUp: 'Oui',
+      builtForSport: 'Oui',
+      highlighted: true,
+    },
+  ] as PitchBenchmarkRow[],
+  advantageBox:
+    'Notre avantage à construire : un réseau local de soignants vérifiés, la confiance et la qualité du suivi.',
+  sourceNote:
+    'Benchmark documentaire de 11 solutions (dont Yes RDV, SenSanté, MaSanté24, DabaDoc, Figure 1), d’après leurs informations publiques au 8 Décembre 2026.',
+} as const;
+
+export const SLIDE_8_IMPACT = {
+  slideNumber: '8',
+  eyebrow: 'IMPACT, MIXITÉ ET ÉQUIPE',
+  titleStart: 'NOS OBJECTIFS',
+  titleHighlight: 'DE LA 1re ANNÉE',
+  lead: 'Mesurables dès le premier jour, avec 40 % de joueuses pour la mixité.',
+  kpis: [
+    {
+      id: 'athletes',
+      value: '500',
+      label: 'Sportifs, dont 40 % de femmes',
+      highlighted: false,
+    },
+    {
+      id: 'clinicians',
+      value: '30',
+      label: 'médecins et kinés référencés',
+      highlighted: false,
+    },
+    {
+      id: 'completion',
+      value: '60 %',
+      label: 'des suivis menés jusqu’au bout',
+      highlighted: true,
+    },
+  ],
+  economicHeadingStart: 'L’IMPACT',
+  economicHeadingHighlight: 'ÉCONOMIQUE & SOCIAL',
+  economicLine1: '2 500 000 FCFA par mois. 700 consultations, soit 30 000 000 FCFA par an.',
+  economicLine2: 'Tarifs à tester ; prix à valider avec l’Ordre National des Médecins du Sport (ONMS).',
+} as const;
+
+export const SLIDE_9_TEAM = {
+  slideNumber: '9',
+  eyebrow: 'ÉQUIPE ET FEUILLE DE ROUTE',
+  title: 'L’ÉQUIPE',
+  members: [
+    {
+      id: 'mouhamadou-alamin',
+      fullName: 'Mouhamadou Al Amin Ndiaye',
+      role: 'Développeur web junior et community manager',
+      photoSrc: '/images/pitch/mouhamadou-alamin.jpg',
+      photoAlt: 'Portrait de Mouhamadou Al Amin Ndiaye',
+    },
+    {
+      id: 'ndeye-amy',
+      fullName: 'Ndeye Amy Kambaye',
+      role: 'Communication et gestion de projet',
+      photoSrc: '/images/pitch/ndeye-amy.jpg',
+      photoAlt: 'Portrait de Ndeye Amy Kambaye',
+    },
+  ],
+  advisorsLine:
+    'Aide : Dr Macodou Ndiaye (Kinésithérapeute — Médecin du sport) / Ibrahima Khalil Bâ (Médecin Interne)',
+  roadmapTitle: 'FEUILLE DE ROUTE SUR 12 MOIS',
+  roadmapSteps: [
+    {
+      id: 'm1-3',
+      period: 'Mois 1 à 3',
+      action: 'Écouter',
+      detail: 'Entretiens joueurs, clubs, soignants',
+    },
+    {
+      id: 'm4-6',
+      period: 'Mois 4 à 6',
+      action: 'Créer',
+      detail: 'Version minimale : trouver et réserver',
+    },
+    {
+      id: 'm7-8',
+      period: 'Mois 7 à 8',
+      action: 'Valider',
+      detail: 'Avis ONMS et CDP',
+    },
+    {
+      id: 'm9-12',
+      period: 'Mois 9 à 12',
+      action: 'Tester',
+      detail: 'Pilote à Thiès et Dakar',
+    },
+  ],
+} as const;
+
+export const SLIDE_10_NEEDS = {
+  slideNumber: '10',
+  eyebrow: 'CE DONT NOUS AVONS BESOIN',
+  titleStart: 'NOTRE BESOIN :',
+  titleHighlight: '15 000 000 FCFA',
+  lead: 'Budget estimatif sur 12 mois.',
+  highlightLabel: 'Besoin De Financement',
+  highlightValue: '15 M',
+  budgetItems: [
+    {
+      id: 'dev',
+      label: 'Développement de l’application',
+      amountLabel: '6 000 000 · 40 %',
+      percent: 40,
+      barWidthPercent: 100,
+    },
+    {
+      id: 'marketing',
+      label: 'Marketing et communication',
+      amountLabel: '3 000 000 · 20 %',
+      percent: 20,
+      barWidthPercent: 50,
+    },
+    {
+      id: 'legal',
+      label: 'Validation juridique et protection des données',
+      amountLabel: '2 400 000 · 16 %',
+      percent: 16,
+      barWidthPercent: 40,
+    },
+    {
+      id: 'field',
+      label: 'Test sur le terrain et vérification des soignants',
+      amountLabel: '2 100 000 · 14 %',
+      percent: 14,
+      barWidthPercent: 35,
+    },
+    {
+      id: 'contingency',
+      label: 'Imprévus',
+      amountLabel: '1 500 000 · 10 %',
+      percent: 10,
+      barWidthPercent: 25,
+    },
+  ],
+  bottomSummary: '2 500 000 FCFA par mois. 700 consultations, soit 30 000 000 FCFA par an.',
+} as const;
+
+export const SLIDE_11_NEXT = {
+  eyebrow: 'PROCHAINE ÉTAPE',
+  titleLine1: 'Ensemble rendons fluide la relation',
+  titleLine2: 'Santé - Sport',
+  thanksBadge: 'MERCI ! JËRËJËF !',
+  brandFooter: 'TERRAIN - PLUS',
+  authors: 'Ndeye Amy Kambaye · Mouhamadou Al Amin Ndiaye',
+} as const;
+
+/* ============================================================================
+   EXPORTS DE COMPATIBILITÉ POUR MODALES & SOUS-COMPOSANTS EXISTANTS
+   ============================================================================ */
+
 export interface JuryIdentity {
   projectName: string;
   tagline: string;
@@ -18,506 +422,15 @@ export interface JuryIdentity {
 }
 
 export const JURY_IDENTITY: JuryIdentity = {
-  projectName: 'Terrain Plus',
-  tagline: 'Le sport continue. Le parcours de santé aussi.',
-  contextBadge: 'Projet en conception · Sénégal · Basketball prioritaire',
-  binome: 'Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye',
-  institution: 'Université Iba Der Thiam',
-  challenge: 'Défis 2 — Sport, santé et performance',
-  introParagraph:
-    'Un futur espace pour aider les sportifs au Sénégal — d’abord au basketball — à garder leurs documents et consignes au même endroit.',
-  statusBanner:
-    'Projet en conception — les écrans présentés sont des maquettes illustratives. Aucun service n’est lancé.',
+  projectName: 'Terrain+',
+  tagline: SLIDE_1_HERO.tagline,
+  contextBadge: SLIDE_1_HERO.eyebrow,
+  binome: SLIDE_1_HERO.authors,
+  institution: SLIDE_1_HERO.institution,
+  challenge: 'CUBE 2026 · Défi 2 : Sport, santé et performance',
+  introParagraph: SLIDE_3_SOLUTION.title,
+  statusBanner: 'Maquette illustrative, données fictives.',
 };
-
-export interface ProblemPoint {
-  index: string;
-  status: EpistemicStatus;
-  title: string;
-  description: string;
-}
-
-export const PROBLEM_SECTION_COPY = {
-  eyebrow: '02 · Problème étudié',
-  title: 'Entre deux étapes du suivi, les repères peuvent se perdre.',
-  lead: 'Quatre hypothèses de terrain observées autour de la pratique sportive, à vérifier au Sénégal.',
-  hypothesisNotice:
-    'Hypothèses à valider sur le terrain : entretiens exploratoires, observation, questionnaire anonymisé et tests de maquette.',
-  validationTitle: 'Comment valider ce besoin ?',
-  validationIntro: 'Démarche prévue avant toute conclusion chiffrée :',
-} as const;
-
-export const PROBLEM_POINTS: ProblemPoint[] = [
-  {
-    index: '01',
-    status: 'Hypothèse',
-    title: 'Documents dispersés',
-    description: 'Ordonnances papier, photos d’examens et notes restent éparpillées.',
-  },
-  {
-    index: '02',
-    status: 'Hypothèse',
-    title: 'Consignes oubliées',
-    description: 'Difficile de retrouver les recommandations entre deux entraînements.',
-  },
-  {
-    index: '03',
-    status: 'Hypothèse',
-    title: 'Parcours réexpliqué',
-    description: 'Chronologie souvent reconstruite de mémoire face à un nouvel avis.',
-  },
-  {
-    index: '04',
-    status: 'Hypothèse',
-    title: 'Repères flous',
-    description: 'Hésitation sur les pièces utiles ou le professionnel à solliciter.',
-  },
-];
-
-export interface ValidationMethodItem {
-  id: string;
-  title: string;
-  detail: string;
-}
-
-export const PROBLEM_VALIDATION_METHODS: ValidationMethodItem[] = [
-  {
-    id: 'entretiens',
-    title: 'Entretiens',
-    detail: 'Joueurs, encadrants et soignants.',
-  },
-  {
-    id: 'observation',
-    title: 'Observation',
-    detail: 'Circulation réelle des pièces.',
-  },
-  {
-    id: 'questionnaire',
-    title: 'Questionnaire',
-    detail: 'Fréquence des difficultés vécues.',
-  },
-  {
-    id: 'tests-maquette',
-    title: 'Tests maquette',
-    detail: 'Utilité perçue et prise en main.',
-  },
-];
-
-export const SOLUTION_SECTION_COPY = {
-  eyebrow: '03 · Solution envisagée',
-  title: 'Relier les étapes, sous le contrôle du sportif.',
-  lead: 'Avant et après ses rendez-vous, le sportif garderait la main sur ses repères et ses partages.',
-  differentiationTitle: 'Angle différenciant recherché',
-  differentiationBody:
-    'Autonomie du sportif, lisibilité du fil de suivi et accord explicite avant tout envoi.',
-  mockupTag: 'Exemple de parcours — maquette',
-  medicalGuard:
-    'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
-} as const;
-
-export interface JurySolutionFeature {
-  id: string;
-  index: string;
-  shortLabel: string;
-  title: string;
-  conditionalDescription: string;
-  mockupPreviewTitle: string;
-  mockupItems: string[];
-}
-
-export const JURY_SOLUTION_FEATURES: JurySolutionFeature[] = [
-  {
-    id: 'etapes',
-    index: '01',
-    shortLabel: 'Étapes du suivi',
-    title: 'Retrouver ses étapes convenues',
-    conditionalDescription:
-      'Chronologie claire des rendez-vous et consignes de prudence entre deux séances.',
-    mockupPreviewTitle: 'Exemple de parcours — maquette',
-    mockupItems: [
-      'Jalons classés dans le temps',
-      'Zéro décision de reprise sportive',
-    ],
-  },
-  {
-    id: 'documents',
-    index: '02',
-    shortLabel: 'Documents',
-    title: 'Organiser ses pièces utiles',
-    conditionalDescription:
-      'Regrouper comptes rendus, ordonnances et notes avant de consulter.',
-    mockupPreviewTitle: 'Exemple de parcours — maquette',
-    mockupItems: [
-      'Classement personnel simple',
-      'Rien diffusé sans votre action',
-    ],
-  },
-  {
-    id: 'professionnel',
-    index: '03',
-    shortLabel: 'Professionnel',
-    title: 'Préparer le contact (si validé)',
-    conditionalDescription:
-      'Consulter les repères pratiques d’un professionnel, sous réserve de faisabilité.',
-    mockupPreviewTitle: 'Exemple de parcours — maquette',
-    mockupItems: [
-      'Aucun annuaire actif à ce stade',
-      'Validation juridique requise',
-    ],
-  },
-  {
-    id: 'consentement',
-    index: '04',
-    shortLabel: 'Partage choisi',
-    title: 'Consentir pièce par pièce',
-    conditionalDescription:
-      'Sélectionner manuellement ce qui est montré et cocher un accord explicite.',
-    mockupPreviewTitle: 'Exemple de parcours — maquette',
-    mockupItems: [
-      'Choix manuel obligatoire',
-      'Aucun partage automatique',
-    ],
-  },
-];
-
-export const MARKET_SECTION_COPY = {
-  eyebrow: '04 · Marché et cibles',
-  title: 'Commencer par un terrain d’usage précis.',
-  lead: 'Démarrage étudié sur le basketball au Sénégal avant tout élargissement.',
-  marketSizingTitle: 'Dimensionnement du marché',
-  marketSizingNotice:
-    'Taille de marché : estimation à construire après validation des cibles et des données disponibles.',
-  marketSizingDetail:
-    'Aucun TAM/SAM/SOM fiable n’est encore publié sans recensement sourcé.',
-} as const;
-
-export interface MarketTargetCard {
-  id: string;
-  status: EpistemicStatus;
-  category: string;
-  title: string;
-  description: string;
-}
-
-export const MARKET_TARGETS: MarketTargetCard[] = [
-  {
-    id: 'athletes',
-    status: 'À valider',
-    category: 'Usagers prioritaires',
-    title: 'Sportifs majeurs (basketball)',
-    description: 'Pratiquants amateurs, universitaires ou en club au Sénégal.',
-  },
-  {
-    id: 'clinicians',
-    status: 'À valider',
-    category: 'Interlocuteurs santé',
-    title: 'Professionnels de santé',
-    description: 'Médecins et kinésithérapeutes impliqués dans le suivi sportif.',
-  },
-  {
-    id: 'orgs',
-    status: 'À valider',
-    category: 'Relais collectifs',
-    title: 'Clubs et universités',
-    description: 'Structures pouvant faciliter les tests ou porter un accès collectif.',
-  },
-  {
-    id: 'geo',
-    status: 'Confirmé',
-    category: 'Périmètre initial',
-    title: 'Sénégal en priorité',
-    description: 'Ancrage local prioritaire avant toute extension géographique.',
-  },
-];
-
-export interface MarketActorRole {
-  id: string;
-  role: string;
-  definition: string;
-}
-
-export const MARKET_ACTOR_ROLES: MarketActorRole[] = [
-  {
-    id: 'users',
-    role: 'Utilisateurs',
-    definition: 'Sportifs et praticiens qui manipulent l’outil.',
-  },
-  {
-    id: 'beneficiaries',
-    role: 'Bénéficiaires',
-    definition: 'Sportifs mieux organisés et échanges mieux préparés.',
-  },
-  {
-    id: 'payers',
-    role: 'Payeurs potentiels',
-    definition: 'Clubs, universités ou partenaires — encore à déterminer.',
-  },
-];
-
-export const BUSINESS_MODEL_SECTION_COPY = {
-  eyebrow: '05 · Modèle économique',
-  title: 'Un modèle à valider sur le terrain.',
-  lead: 'Hypothèses ouvertes, sans offre commerciale arrêtée à ce stade.',
-  tracksTitle: 'Pistes à étudier',
-  costsTitle: 'Postes de coûts identifiés',
-  validationQuestionsTitle: '3 questions clés à trancher',
-  noPricingNotice:
-    'Les sources de revenus, les coûts détaillés et les prix restent à tester. Aucune offre commerciale n’est fixée à ce stade.',
-} as const;
-
-export interface BusinessModelTrack {
-  id: string;
-  status: EpistemicStatus;
-  title: string;
-  detail: string;
-}
-
-export const BUSINESS_MODEL_TRACKS: BusinessModelTrack[] = [
-  {
-    id: 'free-or-affordable',
-    status: 'Hypothèse',
-    title: 'Accès gratuit ou abordable pour les sportifs',
-    detail: 'Éviter que le coût bloque les amateurs et étudiants.',
-  },
-  {
-    id: 'orgs-offer',
-    status: 'À valider',
-    title: 'Offre clubs, fédérations ou universités',
-    detail: 'Piste collective à tester auprès des structures.',
-  },
-  {
-    id: 'partnerships',
-    status: 'À valider',
-    title: 'Partenariats et appuis non confirmés',
-    detail: 'Programmes sport-santé ou mécénat à étudier.',
-  },
-];
-
-export const BUSINESS_MODEL_COSTS: string[] = [
-  'Conception & développement',
-  'Hébergement & maintenance',
-  'Sécurité & données',
-  'Accompagnement usagers',
-  'Contenus validés',
-  'Opérations terrain',
-];
-
-export const BUSINESS_MODEL_VALIDATION_QUESTIONS: string[] = [
-  'Qui pourrait payer ?',
-  'Quel niveau de service serait utile ?',
-  'Quel prix serait acceptable ?',
-];
-
-export const PROTOTYPE_SECTION_COPY = {
-  eyebrow: '06 · Prototype et démonstration',
-  title: 'Tester le parcours en 4 gestes clés.',
-  lead: 'Maquette interactive sans inscription autour de Cheikh (personnage fictif, zéro donnée réelle).',
-} as const;
-
-export interface PrototypeArtifact {
-  id: string;
-  stateLabel: 'Maquette' | 'Prototype' | 'Démonstration de concept';
-  title: string;
-  description: string;
-  href?: string;
-  ctaLabel?: string;
-}
-
-export const PROTOTYPE_ARTIFACTS: PrototypeArtifact[] = [
-  {
-    id: 'demo-parcours',
-    stateLabel: 'Démonstration de concept',
-    title: 'Parcours interactif en 4 étapes',
-    description: 'Sélection manuelle et accord explicite avant partage.',
-  },
-  {
-    id: 'maquette-urgence',
-    stateLabel: 'Maquette',
-    title: 'Repères d’urgence',
-    description: 'Séparation stricte avec le recours médical immédiat.',
-    href: '/urgence',
-    ctaLabel: 'Maquette Urgences',
-  },
-  {
-    id: 'maquette-prevention',
-    stateLabel: 'Maquette',
-    title: 'Fiches prévention',
-    description: 'Repères simples autour de la pratique.',
-    href: '/prevention',
-    ctaLabel: 'Maquette Prévention',
-  },
-];
-
-export interface PrototypeWalkthroughStep {
-  stepNumber: number;
-  id: 'etape' | 'selection' | 'verification' | 'consentement';
-  title: string;
-  summary: string;
-}
-
-export const PROTOTYPE_WALKTHROUGH_STEPS: PrototypeWalkthroughStep[] = [
-  {
-    stepNumber: 1,
-    id: 'etape',
-    title: 'Voir son rappel',
-    summary: 'Cheikh vérifie sa prochaine étape avant l’entraînement.',
-  },
-  {
-    stepNumber: 2,
-    id: 'selection',
-    title: 'Choisir ses pièces',
-    summary: 'Il coche seulement ce qu’il veut montrer.',
-  },
-  {
-    stepNumber: 3,
-    id: 'verification',
-    title: 'Relire son choix',
-    summary: 'Les autres pièces restent privées.',
-  },
-  {
-    stepNumber: 4,
-    id: 'consentement',
-    title: 'Donner son accord',
-    summary: 'Rien n’est partagé sans son clic volontaire.',
-  },
-];
-
-export interface DemoDocumentItem {
-  id: string;
-  title: string;
-  category: string;
-  note: string;
-}
-
-export const PROTOTYPE_DEMO_DOCUMENTS: DemoDocumentItem[] = [
-  {
-    id: 'doc-step',
-    title: 'Rappel de séance (exemple fictif)',
-    category: 'Repère',
-    note: 'Questions pour le prochain rendez-vous.',
-  },
-  {
-    id: 'doc-notes',
-    title: 'Consignes notées (exemple fictif)',
-    category: 'Précautions',
-    note: 'Conseils à relire entre deux séances.',
-  },
-  {
-    id: 'doc-archive',
-    title: 'Ancien document personnel (exemple fictif)',
-    category: 'Privé par défaut',
-    note: 'Reste caché si Cheikh ne le coche pas.',
-  },
-];
-
-export const COMPETITION_SECTION_COPY = {
-  eyebrow: '07 · Concurrence et avantage',
-  title: 'Comparer les usages actuels.',
-  lead: 'Lecture neutre des pratiques existantes sur quatre critères concrets.',
-  pendingNotice:
-    'Analyse concurrentielle en cours — l’avantage de Terrain Plus reste à valider.',
-} as const;
-
-export interface CompetitionCategoryRow {
-  id: string;
-  category: string;
-  continuity: string;
-  organization: string;
-  shareControl: string;
-  contextFit: string;
-}
-
-export const COMPETITION_CATEGORIES: CompetitionCategoryRow[] = [
-  {
-    id: 'paper-notes',
-    category: 'Papier & carnets',
-    continuity: 'Risque de perte ou d’oubli',
-    organization: 'Feuilles dispersées',
-    shareControl: 'En main propre',
-    contextFit: 'Universel, hors ligne',
-  },
-  {
-    id: 'messaging-phone',
-    category: 'Messagerie téléphone',
-    continuity: 'Noyé dans le fil de discussion',
-    organization: 'Peu structurée',
-    shareControl: 'Envoi rapide, peu ciblé',
-    contextFit: 'Usage quotidien massif',
-  },
-  {
-    id: 'sport-apps',
-    category: 'Apps de suivi sportif',
-    continuity: 'Centrées performance',
-    organization: 'Peu adaptées à la santé',
-    shareControl: 'Variable selon éditeur',
-    contextFit: 'Souvent hors contexte local',
-  },
-  {
-    id: 'booking-tools',
-    category: 'Outils de RDV (si existants)',
-    continuity: 'Centrés sur une structure',
-    organization: 'Agenda établissement',
-    shareControl: 'Logique institutionnelle',
-    contextFit: 'Adoption locale à documenter',
-  },
-];
-
-export const IMPACT_SECTION_COPY = {
-  eyebrow: '08 · Impact visé',
-  title: 'Objectifs à tester sur le terrain.',
-  lead: 'Effets visés à évaluer lors des futurs tests — aucun résultat mesuré à ce stade.',
-  notice: 'Impact visé — indicateurs et résultats à définir avec les personnes concernées.',
-} as const;
-
-export interface ImpactDimensionCard {
-  id: string;
-  dimension: string;
-  objective: string;
-  exampleIndicator: string;
-}
-
-export const IMPACT_DIMENSIONS: ImpactDimensionCard[] = [
-  {
-    id: 'social',
-    dimension: 'Social',
-    objective: 'Rendre les échanges entre sportifs et soignants plus fluides.',
-    exampleIndicator: 'Test : clarté perçue du parcours.',
-  },
-  {
-    id: 'sportif',
-    dimension: 'Sportif',
-    objective: 'Mieux relire les consignes sans encourager de reprise hâtive.',
-    exampleIndicator: 'Test : facilité à retrouver une étape.',
-  },
-  {
-    id: 'economique',
-    dimension: 'Économique',
-    objective: 'Limiter les répétitions d’examens ou pertes de pièces.',
-    exampleIndicator: 'Test : gain de préparation ressenti.',
-  },
-  {
-    id: 'inclusion',
-    dimension: 'Inclusion',
-    objective: 'Rester lisible sur des téléphones et connexions modestes.',
-    exampleIndicator: 'Test : profils variés interrogés.',
-  },
-  {
-    id: 'genre',
-    dimension: 'Genre',
-    objective: 'Intégrer pleinement les attentes des sportives et des sportifs.',
-    exampleIndicator: 'Test : parité des retours recueillis.',
-  },
-];
-
-export const TEAM_SECTION_COPY = {
-  eyebrow: '09 · Équipe et feuille de route (12 mois)',
-  title: 'Avancer par paliers, en validant chaque hypothèse.',
-  rolesNotice:
-    'Ndeye Amy Kambaye (Communication et marketing) · Mouhamadou Al Amin Ndiaye (Développeur web junior).',
-  roadmapLabel: 'Prévision indicative sur 12 mois — aucun test ou accord déjà réalisé',
-  roadmapDisclaimer:
-    'Calendrier prévisionnel dépendant des moyens réunis et des retours terrain.',
-} as const;
 
 export interface TeamMember {
   id: string;
@@ -528,229 +441,108 @@ export interface TeamMember {
 
 export const TEAM_MEMBERS: TeamMember[] = [
   {
-    id: 'ndeye-amy',
-    fullName: 'Ndeye Amy Kambaye',
-    institution: 'Université Iba Der Thiam',
-    roleNotice: 'Communication et marketing',
-  },
-  {
     id: 'mouhamadou-alamin',
     fullName: 'Mouhamadou Al Amin Ndiaye',
-    institution: 'Université Iba Der Thiam',
-    roleNotice: 'Développeur web junior',
+    institution: 'Université Iba Der Thiam de Thiès',
+    roleNotice: 'Développeur web junior et community manager',
+  },
+  {
+    id: 'ndeye-amy',
+    fullName: 'Ndeye Amy Kambaye',
+    institution: 'Université Iba Der Thiam de Thiès',
+    roleNotice: 'Communication et gestion de projet',
   },
 ];
 
-export interface RoadmapStep {
-  id: string;
-  horizon: string;
-  description: string;
-}
+export const TEAM_SECTION_COPY = {
+  eyebrow: SLIDE_9_TEAM.eyebrow,
+  title: SLIDE_9_TEAM.title,
+  rolesNotice: SLIDE_9_TEAM.advisorsLine,
+  roadmapLabel: SLIDE_9_TEAM.roadmapTitle,
+  roadmapDisclaimer: '',
+} as const;
 
-export const ROADMAP_12_MONTHS: RoadmapStep[] = [
-  {
-    id: 'm1-2',
-    horizon: 'Mois 1–2',
-    description: 'Écouter joueurs et soignants',
-  },
-  {
-    id: 'm3-4',
-    horizon: 'Mois 3–4',
-    description: 'Préciser le besoin',
-  },
-  {
-    id: 'm5-6',
-    horizon: 'Mois 5–6',
-    description: 'Améliorer la maquette',
-  },
-  {
-    id: 'm7-8',
-    horizon: 'Mois 7–8',
-    description: 'Tester sur le terrain',
-  },
-  {
-    id: 'm9-10',
-    horizon: 'Mois 9–10',
-    description: 'Valider coûts et sécurité',
-  },
-  {
-    id: 'm11-12',
-    horizon: 'Mois 11–12',
-    description: 'Lancer un pilote éventuel',
-  },
+export const ROADMAP_12_MONTHS = SLIDE_9_TEAM.roadmapSteps.map((step) => ({
+  id: step.id,
+  horizon: step.period,
+  description: `${step.action} — ${step.detail}`,
+}));
+
+export const PROBLEM_SECTION_COPY = {
+  eyebrow: SLIDE_2_PROBLEM.eyebrow,
+  title: `${SLIDE_2_PROBLEM.titleStart} ${SLIDE_2_PROBLEM.titleHighlight}`,
+  lead: `${SLIDE_2_PROBLEM.ageCalloutLead} ${SLIDE_2_PROBLEM.ageCalloutValue}`,
+} as const;
+
+export const SOLUTION_SECTION_COPY = {
+  eyebrow: SLIDE_3_SOLUTION.eyebrow,
+  title: SLIDE_3_SOLUTION.title,
+  medicalGuard: 'Aucun diagnostic automatique, démarches CDP',
+} as const;
+
+export const MARKET_SECTION_COPY = {
+  eyebrow: SLIDE_4_MARKET.eyebrow,
+  title: `${SLIDE_4_MARKET.titleStart} ${SLIDE_4_MARKET.titleHighlight}`,
+  lead: SLIDE_4_MARKET.lead,
+  marketSizingNotice: SLIDE_4_MARKET.disclaimerBox,
+} as const;
+
+export const BUSINESS_MODEL_SECTION_COPY = {
+  eyebrow: SLIDE_5_BUSINESS_MODEL.eyebrow,
+  title: SLIDE_5_BUSINESS_MODEL.title,
+  lead: SLIDE_5_BUSINESS_MODEL.profitability.detail,
+  tracksTitle: SLIDE_5_BUSINESS_MODEL.tracksToTest.label,
+  costsTitle: SLIDE_10_NEEDS.eyebrow,
+  validationQuestionsTitle: SLIDE_5_BUSINESS_MODEL.profitability.label,
+  noPricingNotice: SLIDE_8_IMPACT.economicLine2,
+} as const;
+
+export const BUSINESS_MODEL_TRACKS = SLIDE_5_BUSINESS_MODEL.cards.map((card) => ({
+  id: card.id,
+  status: card.highlighted ? 'CLUBS' : 'Terrain+',
+  title: card.title,
+  detail: card.subtitle,
+}));
+
+export const BUSINESS_MODEL_COSTS = SLIDE_10_NEEDS.budgetItems.map(
+  (item) => `${item.label} (${item.amountLabel})`
+);
+
+export const BUSINESS_MODEL_VALIDATION_QUESTIONS: string[] = [
+  SLIDE_5_BUSINESS_MODEL.profitability.detail,
+  SLIDE_5_BUSINESS_MODEL.tracksToTest.detail,
 ];
+
+export const PROTOTYPE_SECTION_COPY = {
+  eyebrow: SLIDE_6_PROTOTYPE.eyebrow,
+  title: `${SLIDE_6_PROTOTYPE.titleStart} ${SLIDE_6_PROTOTYPE.titleHighlight}`,
+  lead: SLIDE_6_PROTOTYPE.lead,
+} as const;
+
+export const COMPETITION_SECTION_COPY = {
+  eyebrow: SLIDE_7_INNOVATION.eyebrow,
+  title: `${SLIDE_7_INNOVATION.titleStart} ${SLIDE_7_INNOVATION.titleHighlight}`,
+  lead: SLIDE_7_INNOVATION.lead,
+} as const;
+
+export const IMPACT_SECTION_COPY = {
+  eyebrow: SLIDE_8_IMPACT.eyebrow,
+  title: `${SLIDE_8_IMPACT.titleStart} ${SLIDE_8_IMPACT.titleHighlight}`,
+  lead: SLIDE_8_IMPACT.lead,
+} as const;
 
 export const NEEDS_SECTION_COPY = {
-  eyebrow: '10 · Besoins recherchés',
-  title: 'Les appuis recherchés pour avancer.',
-  lead: 'Pistes à confirmer par le binôme — aucun montant ni partenaire présenté comme acquis.',
-  contactNotice:
-    'Coordonnées directes à compléter par Ndeye Amy Kambaye et Mouhamadou Al Amin Ndiaye — aucun formulaire fictif.',
+  eyebrow: SLIDE_10_NEEDS.eyebrow,
+  title: `${SLIDE_10_NEEDS.titleStart} ${SLIDE_10_NEEDS.titleHighlight}`,
+  lead: SLIDE_10_NEEDS.lead,
 } as const;
-
-export const PROJECT_NEEDS: string[] = [
-  'Mentorat produit et entrepreneuriat',
-  'Expertise sport et santé',
-  'Mise en relation terrain (sportifs & soignants)',
-  'Conseils protection des données et cadre légal',
-  'Partenaires pilotes potentiels',
-  'Soutien financier pour les tests terrain',
-];
 
 export const CONCLUSION_COPY = {
-  eyebrow: 'Conclusion',
-  title: 'Le sport continue. Le parcours de santé aussi.',
-  body: 'Terrain Plus — Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam, Défis 2 — Sport, santé et performance. Projet en conception démarrant par le basketball au Sénégal ; maquettes illustratives uniquement.',
+  eyebrow: SLIDE_11_NEXT.eyebrow,
+  title: `${SLIDE_11_NEXT.titleLine1} ${SLIDE_11_NEXT.titleLine2}`,
+  body: `${SLIDE_11_NEXT.thanksBadge} — ${SLIDE_11_NEXT.authors}`,
 } as const;
 
-export interface FrameworkItem {
-  letter: string;
-  title: string;
-  tag: string;
-  summary: string;
-  points?: string[];
-}
-
-export const PAIN_SECTION = {
-  eyebrow: '01 · PAIN',
-  title: 'Problème, Audience, Impact, Nécessité',
-  lead: 'Le besoin étudié en quatre points simples.',
-  items: [
-    {
-      letter: 'P',
-      title: 'Problème',
-      tag: 'Hypothèse',
-      summary: 'Ordonnances, photos et consignes se perdent entre papier et téléphone.',
-    },
-    {
-      letter: 'A',
-      title: 'Audience',
-      tag: 'À valider',
-      summary: 'D’abord les basketteurs majeurs au Sénégal, leurs soignants, clubs et universités.',
-    },
-    {
-      letter: 'I',
-      title: 'Impact',
-      tag: 'Objectif futur',
-      summary: 'Un suivi plus clair avant et après les rendez-vous (aucun résultat mesuré à ce stade).',
-    },
-    {
-      letter: 'N',
-      title: 'Nécessité',
-      tag: 'À vérifier',
-      summary: 'Confirmer ce besoin sur le terrain par des entretiens et des tests simples.',
-    },
-  ] as FrameworkItem[],
-} as const;
-
-export const TAP_SECTION = {
-  eyebrow: '02 · TAP',
-  title: 'Traiter, Atténuer, Projeter',
-  lead: 'La réponse imaginée et ses limites claires.',
-  items: [
-    {
-      letter: 'T',
-      title: 'Traiter',
-      tag: 'Idée',
-      summary: 'Rassembler étapes, documents et rappels, partagés uniquement si le sportif le décide.',
-    },
-    {
-      letter: 'A',
-      title: 'Atténuer',
-      tag: 'Limite',
-      summary:
-        'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
-    },
-    {
-      letter: 'P',
-      title: 'Projeter',
-      tag: 'Maquette',
-      summary: 'Tester le parcours fictif de Cheikh ci-dessous, en 4 gestes et sans inscription.',
-    },
-  ] as FrameworkItem[],
-} as const;
-
-export const BASE_SECTION = {
-  eyebrow: '03 · BASE',
-  title: 'Big Picture, Audience, Shift, Evidence',
-  lead: 'Où l’on va, ce qui change et ce qu’il reste à prouver.',
-  items: [
-    {
-      letter: 'B',
-      title: 'Big Picture',
-      tag: 'Cap',
-      summary:
-        'Commencer par le basketball au Sénégal. Taille de marché : estimation à construire après validation des cibles et des données disponibles.',
-    },
-    {
-      letter: 'A',
-      title: 'Audience',
-      tag: 'À préciser',
-      summary: 'Face au papier et aux messageries, séparer les usagers de ceux qui pourraient financer.',
-    },
-    {
-      letter: 'S',
-      title: 'Shift',
-      tag: 'Changement',
-      summary: 'Passer de notes éparpillées à un suivi simple, choisi par le sportif.',
-    },
-    {
-      letter: 'E',
-      title: 'Evidence',
-      tag: 'Transparence',
-      summary: 'Zéro chiffre ni test clinique avancé ici : tout reste à prouver sur le terrain.',
-    },
-  ] as FrameworkItem[],
-} as const;
-
-export const SIMPLE_SECTION = {
-  eyebrow: '04 · SIMPLE',
-  title: 'Stratégie, Implémentation, Moyens, Personne, Logistiques, Expansion',
-  lead: 'Comment avancer étape par étape.',
-  items: [
-    {
-      letter: 'S',
-      title: 'Stratégie',
-      tag: 'Modèle ouvert',
-      summary:
-        'Rester accessible aux sportifs et tester l’intérêt des clubs. Les sources de revenus, les coûts détaillés et les prix restent à tester. Aucune offre commerciale n’est fixée à ce stade.',
-    },
-    {
-      letter: 'I',
-      title: 'Implémentation',
-      tag: '12 mois',
-      summary: 'Avancer par petites étapes sur 12 mois, avant tout lancement :',
-    },
-    {
-      letter: 'M',
-      title: 'Moyens',
-      tag: 'Appuis',
-      summary: 'Conseils produit et santé, contacts terrain et aide pour financer les premiers tests.',
-    },
-    {
-      letter: 'P',
-      title: 'Personne',
-      tag: 'Équipe',
-      summary:
-        'Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam.',
-    },
-    {
-      letter: 'L',
-      title: 'Logistiques',
-      tag: 'Terrain',
-      summary: 'Pensé pour des téléphones simples et connexions modestes ; coûts à chiffrer avant lancement.',
-    },
-    {
-      letter: 'E',
-      title: 'Expansion',
-      tag: 'Plus tard',
-      summary: 'Valider d’abord le basketball au Sénégal avant d’élargir à d’autres sports.',
-    },
-  ] as FrameworkItem[],
-} as const;
-
-
-/* Legacy compatibility exports kept type-safe for VisionStorySection / VisionPredictionCharts / PitchSlideshowModal */
 export interface VisionFragmentItem {
   id: 'documents' | 'echanges' | 'suivi';
   label: string;
@@ -758,33 +550,32 @@ export interface VisionFragmentItem {
 }
 
 export const VISION_FRAGMENTS: VisionFragmentItem[] = [
-  { id: 'documents', label: 'Documents', sublabel: 'Pièces dispersées ou regroupées' },
-  { id: 'echanges', label: 'Échanges', sublabel: 'Préparation des rendez-vous' },
-  { id: 'suivi', label: 'Étapes du suivi', sublabel: 'Consignes relues entre deux séances' },
+  { id: 'documents', label: 'Documents', sublabel: 'Documents signés par le professionnel' },
+  { id: 'echanges', label: 'Mise en relation', sublabel: 'Soignants vérifiés' },
+  { id: 'suivi', label: 'Suivi de reprise', sublabel: 'Parcours continu' },
 ];
 
 export const VISION_SECTION_COPY = {
-  eyebrow: '03 · PARCOURS VISUEL ILLUSTRATIF',
-  title: 'Relier les étapes, sous le contrôle du sportif.',
-  lead: 'Exemple visuel autour de Cheikh (personnage fictif, basketball au Sénégal) : passer de repères séparés à une organisation plus lisible.',
-  illustrationCaption: 'Exemple de parcours — maquette (personnage fictif Cheikh)',
-  stage1Title: 'Des repères parfois séparés',
-  stage1Body: 'Entre téléphone, papier et notes personnelles, les informations utiles peuvent se disperser.',
-  stage2Title: 'Un fil de suivi organisé',
-  stage2Body: 'Le sportif pourrait retrouver ses repères et préparer ce qu’il montre avant chaque échange.',
-  stage3Title: 'Consentement explicite avant partage',
-  stage3MockupBadge: 'Exemple de parcours — maquette',
-  stage3Label: 'Le sportif choisit lui-même les pièces qu’il partage.',
-  stage3GuardNote:
-    'Terrain Plus ne remplace pas les soignants, ne pose pas de diagnostic et ne décide pas d’une reprise sportive.',
-  finalTitle: 'Un appui d’organisation au service du dialogue',
-  finalBody: 'Conçu pour compléter la relation avec les soignants, jamais pour les remplacer.',
+  eyebrow: SLIDE_3_SOLUTION.eyebrow,
+  title: SLIDE_3_SOLUTION.title,
+  lead: SLIDE_1_HERO.tagline,
+  illustrationCaption: SLIDE_6_PROTOTYPE.footnote,
+  stage1Title: SLIDE_2_PROBLEM.riskTitle,
+  stage1Body: SLIDE_2_PROBLEM.difficultyText,
+  stage2Title: SLIDE_3_SOLUTION.frameTitle,
+  stage2Body: SLIDE_3_SOLUTION.title,
+  stage3Title: 'Accord du sportif, et des parents pour les mineurs',
+  stage3MockupBadge: SLIDE_6_PROTOTYPE.footnote,
+  stage3Label: 'Documents signés par le professionnel',
+  stage3GuardNote: 'Aucun diagnostic automatique, démarches CDP',
+  finalTitle: `${SLIDE_11_NEXT.titleLine1} ${SLIDE_11_NEXT.titleLine2}`,
+  finalBody: SLIDE_1_HERO.tagline,
 } as const;
 
 export const VISION_STATS_COPY = {
-  eyebrow: 'Repères de conception',
-  title: 'Structuration envisagée',
-  disclaimer: 'Aucune donnée médicale réelle ni statistique terrain chiffrée n’est revendiquée à ce stade.',
+  eyebrow: SLIDE_8_IMPACT.eyebrow,
+  title: `${SLIDE_8_IMPACT.titleStart} ${SLIDE_8_IMPACT.titleHighlight}`,
+  disclaimer: SLIDE_8_IMPACT.economicLine2,
 } as const;
 
 export const VISION_STATS_COMPARISONS: Array<{
@@ -816,63 +607,121 @@ export interface PitchSlide {
 export const PITCH_SLIDES: PitchSlide[] = [
   {
     id: 'titre',
-    chapter: '01 · Titre — Terrain Plus',
-    title: 'Le sport continue. Le parcours de santé aussi.',
-    lead: 'Terrain Plus — Ndeye Amy Kambaye (Communication et marketing) et Mouhamadou Al Amin Ndiaye (Développeur web junior), Université Iba Der Thiam, Défis 2 — Sport, santé et performance.',
+    chapter: '01 · Titre — Terrain+',
+    title: SLIDE_1_HERO.tagline,
+    lead: `${SLIDE_1_HERO.authors} (${SLIDE_1_HERO.institution}) — ${SLIDE_1_HERO.eyebrow}`,
     highlights: [
-      { label: 'Contexte', value: 'Sénégal · Basketball comme terrain prioritaire' },
-      { label: 'Statut', value: 'Projet en conception — maquettes illustratives' },
-      { label: 'Service', value: 'Aucun service lancé à ce stade' },
+      { label: 'Thème', value: SLIDE_1_HERO.subtitle },
+      { label: 'Binôme', value: SLIDE_1_HERO.authors },
+      { label: 'Établissement', value: SLIDE_1_HERO.institution },
     ],
-    footnote: 'Dossier de présentation destiné à un jury d’innovation.',
+    footnote: PITCH_FOOTER_META,
   },
   {
     id: 'probleme',
-    chapter: '02 · Problème et besoin identifié',
-    title: 'Entre deux étapes du suivi, les repères peuvent se perdre.',
-    lead: 'Hypothèses de conception à confronter aux entretiens, observations, questionnaires et tests avec des sportifs et professionnels au Sénégal.',
+    chapter: '02 · Le problème',
+    title: `${SLIDE_2_PROBLEM.titleStart} ${SLIDE_2_PROBLEM.titleHighlight}`,
+    lead: `${SLIDE_2_PROBLEM.ageCalloutLead} ${SLIDE_2_PROBLEM.ageCalloutValue} — ${SLIDE_2_PROBLEM.difficultyText}`,
     highlights: [
-      { label: 'Supports', value: 'Documents parfois répartis entre téléphone et papier' },
-      { label: 'Continuité', value: 'Consignes parfois difficiles à retrouver' },
-      { label: 'Méthode', value: 'Besoins à documenter avant toute affirmation' },
+      { label: 'Tranche d’âge', value: SLIDE_2_PROBLEM.ageCalloutValue },
+      { label: 'Constat', value: SLIDE_2_PROBLEM.riskTitle },
+      { label: 'Impact', value: SLIDE_2_PROBLEM.riskSubtitle },
     ],
-    footnote: 'Aucune statistique ni aucun témoignage inventé.',
+    footnote: SLIDE_2_PROBLEM.sourceNote,
   },
   {
-    id: 'solution-demo',
-    chapter: '03 & 06 · Solution & Prototype',
-    title: 'Relier les étapes, sous le contrôle du sportif.',
-    lead: 'Le sportif pourrait retrouver ses étapes, organiser ses documents et donner un consentement explicite pièce par pièce avant tout partage.',
+    id: 'solution',
+    chapter: '03 · La solution et son cadre de confiance',
+    title: SLIDE_3_SOLUTION.title,
+    lead: SLIDE_3_SOLUTION.frameTitle,
     highlights: [
-      { label: 'Maquette', value: 'Démonstration de concept interactive en 4 étapes' },
-      { label: 'Personnage fictif', value: 'Parcours illustré avec Cheikh (zéro donnée réelle)' },
-      { label: 'Garde-fou', value: 'Ne remplace pas les soignants ; zéro diagnostic' },
+      { label: 'Vérification', value: SLIDE_3_SOLUTION.pillars[0].text },
+      { label: 'Accord', value: SLIDE_3_SOLUTION.pillars[2].text },
+      { label: 'Cadre', value: SLIDE_3_SOLUTION.pillars[3].text },
     ],
-    footnote: 'Exemple de parcours — maquette.',
+    footnote: PITCH_FOOTER_META,
   },
   {
-    id: 'marche-modele',
-    chapter: '04, 05 & 07 · Marché, Modèle & Concurrence',
-    title: 'Un périmètre précis et des hypothèses économiques à tester.',
-    lead: 'Distinguer utilisateurs, bénéficiaires et éventuels payeurs, tout en vérifiant les coûts, les prix acceptables et les alternatives existantes.',
+    id: 'marche',
+    chapter: '04 · Taille du marché & cibles',
+    title: `${SLIDE_4_MARKET.titleStart} ${SLIDE_4_MARKET.titleHighlight}`,
+    lead: SLIDE_4_MARKET.lead,
     highlights: [
-      { label: 'Taille de marché', value: 'Estimation à construire après validation des cibles' },
-      { label: 'Offre commerciale', value: 'Aucune offre ni tarification fixée à ce stade' },
-      { label: 'Concurrence', value: 'Analyse concurrentielle en cours' },
+      { label: 'Basket au Sénégal', value: '10 000 joueurs · 14 000 RDV/an · 350 à 560 millions FCFA' },
+      { label: 'Thiès et Dakar', value: '4 000 joueurs · 5 600 RDV/an · 140 à 224 millions FCFA' },
+      { label: 'Objectif 1re année', value: '500 joueurs · 700 RDV/an · 17,5 à 28 millions FCFA' },
     ],
-    footnote: 'Séparation claire entre confirmé, hypothèse et à valider.',
+    footnote: SLIDE_4_MARKET.disclaimerBox,
   },
   {
-    id: 'impact-equipe-besoins',
-    chapter: '08, 09 & 10 · Impact, Équipe & Besoins',
-    title: 'Avancer par étapes sur 12 mois, en validant chaque hypothèse.',
-    lead: 'Impact visé sur 5 dimensions, prévision de travail en 6 paliers (Mois 1–12) et pistes de soutien recherchées.',
+    id: 'modele-economique',
+    chapter: '05 · Modèle économique',
+    title: SLIDE_5_BUSINESS_MODEL.title,
+    lead: SLIDE_5_BUSINESS_MODEL.profitability.detail,
     highlights: [
-      { label: 'Binôme', value: 'Ndeye Amy Kambaye & Mouhamadou Al Amin Ndiaye' },
-      { label: 'Feuille de route', value: 'Prévision de travail sur 12 mois (à ajuster)' },
-      { label: 'Besoins', value: 'Accompagnement, expertise, entretiens et partenaires' },
+      { label: 'Sportifs', value: 'Gratuit — Inscription et recherche' },
+      { label: 'Médecins', value: '7 000 FCFA — Par mois pour les médecins' },
+      { label: 'Clubs', value: 'Licence — Par année pour les CLUBS' },
     ],
-    footnote: 'Merci au jury pour ses retours.',
+    footnote: SLIDE_5_BUSINESS_MODEL.tracksToTest.detail,
+  },
+  {
+    id: 'prototype',
+    chapter: '06 · Prototype et test terrain',
+    title: `${SLIDE_6_PROTOTYPE.titleStart} ${SLIDE_6_PROTOTYPE.titleHighlight}`,
+    lead: SLIDE_6_PROTOTYPE.lead,
+    highlights: [
+      { label: '1 · Trouver', value: SLIDE_6_PROTOTYPE.steps[0].label },
+      { label: '2 · Réserver', value: SLIDE_6_PROTOTYPE.steps[1].label },
+      { label: '3 · Suivre', value: SLIDE_6_PROTOTYPE.steps[2].label },
+    ],
+    footnote: SLIDE_6_PROTOTYPE.footnote,
+  },
+  {
+    id: 'concurrence',
+    chapter: '07 · Innovation et différence',
+    title: `${SLIDE_7_INNOVATION.titleStart} ${SLIDE_7_INNOVATION.titleHighlight}`,
+    lead: SLIDE_7_INNOVATION.lead,
+    highlights: [
+      { label: 'Terrain+ · basket, Sénégal', value: 'Trouver un soignant, dossier patient, suivi de reprise, pensé pour le sport' },
+      { label: 'Avantage', value: SLIDE_7_INNOVATION.advantageBox },
+    ],
+    footnote: SLIDE_7_INNOVATION.sourceNote,
+  },
+  {
+    id: 'impact',
+    chapter: '08 · Impact, mixité et équipe',
+    title: `${SLIDE_8_IMPACT.titleStart} ${SLIDE_8_IMPACT.titleHighlight}`,
+    lead: SLIDE_8_IMPACT.lead,
+    highlights: [
+      { label: '500', value: 'Sportifs, dont 40 % de femmes' },
+      { label: '30', value: 'médecins et kinés référencés' },
+      { label: '60 %', value: 'des suivis menés jusqu’au bout' },
+    ],
+    footnote: SLIDE_8_IMPACT.economicLine1,
+  },
+  {
+    id: 'equipe',
+    chapter: '09 · Équipe et feuille de route',
+    title: SLIDE_9_TEAM.title,
+    lead: SLIDE_9_TEAM.advisorsLine,
+    highlights: [
+      { label: 'Mouhamadou Al Amin Ndiaye', value: 'Développeur web junior et community manager' },
+      { label: 'Ndeye Amy Kambaye', value: 'Communication et gestion de projet' },
+      { label: 'Feuille de route', value: 'Mois 1 à 12 : Écouter → Créer → Valider → Tester' },
+    ],
+    footnote: PITCH_FOOTER_META,
+  },
+  {
+    id: 'besoins',
+    chapter: '10 · Ce dont nous avons besoin',
+    title: `${SLIDE_10_NEEDS.titleStart} ${SLIDE_10_NEEDS.titleHighlight}`,
+    lead: SLIDE_10_NEEDS.lead,
+    highlights: SLIDE_10_NEEDS.budgetItems.map((item) => ({
+      label: item.label,
+      value: item.amountLabel,
+    })),
+    footnote: SLIDE_10_NEEDS.bottomSummary,
   },
 ];
 
@@ -909,19 +758,19 @@ export interface VisionScenario {
   breakevenNote: string;
   horizons: [VisionHorizon, VisionHorizon, VisionHorizon];
 }
-export const SEED_FUNDING_TOTAL_FCFA = 0;
+export const SEED_FUNDING_TOTAL_FCFA = 15000000;
 export const SEED_FUNDING_BREAKDOWN: FundingAllocation[] = [];
 const EMPTY_HORIZON: VisionHorizon = {
   shortYear: 'Phase',
   yearLabel: 'Phase',
-  horizonSub: 'En conception',
-  activeAthletes: 0,
-  verifiedDoctors: 0,
+  horizonSub: 'CUBE 2026',
+  activeAthletes: 500,
+  verifiedDoctors: 30,
   partnerStructures: 0,
-  annualConsultations: 0,
+  annualConsultations: 700,
   consultsPerDoctorMonth: 0,
   medianWaitHours: '-',
-  studentSharePercent: 0,
+  studentSharePercent: 40,
   avgTicketFcfa: 0,
   grossVolumeFcfa: 0,
   platformRevenueFcfa: 0,
@@ -930,29 +779,29 @@ const EMPTY_HORIZON: VisionHorizon = {
 export const VISION_SCENARIOS: Record<VisionScenarioKey, VisionScenario> = {
   prudent: {
     key: 'prudent',
-    label: 'Maquette',
-    subtitle: 'Projet en conception',
-    assumptions: 'Aucun chiffre projeté.',
-    seedFundingNeededFcfa: 0,
-    breakevenNote: 'Projet en conception',
+    label: 'An 1',
+    subtitle: 'CUBE 2026',
+    assumptions: SLIDE_8_IMPACT.economicLine1,
+    seedFundingNeededFcfa: 15000000,
+    breakevenNote: SLIDE_5_BUSINESS_MODEL.profitability.detail,
     horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
   reference: {
     key: 'reference',
-    label: 'Maquette',
-    subtitle: 'Projet en conception',
-    assumptions: 'Aucun chiffre projeté.',
-    seedFundingNeededFcfa: 0,
-    breakevenNote: 'Projet en conception',
+    label: 'An 1',
+    subtitle: 'CUBE 2026',
+    assumptions: SLIDE_8_IMPACT.economicLine1,
+    seedFundingNeededFcfa: 15000000,
+    breakevenNote: SLIDE_5_BUSINESS_MODEL.profitability.detail,
     horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
   ambitieux: {
     key: 'ambitieux',
-    label: 'Maquette',
-    subtitle: 'Projet en conception',
-    assumptions: 'Aucun chiffre projeté.',
-    seedFundingNeededFcfa: 0,
-    breakevenNote: 'Projet en conception',
+    label: 'An 1',
+    subtitle: 'CUBE 2026',
+    assumptions: SLIDE_8_IMPACT.economicLine1,
+    seedFundingNeededFcfa: 15000000,
+    breakevenNote: SLIDE_5_BUSINESS_MODEL.profitability.detail,
     horizons: [EMPTY_HORIZON, EMPTY_HORIZON, EMPTY_HORIZON],
   },
 };
