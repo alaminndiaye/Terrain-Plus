@@ -102,8 +102,13 @@ describe('Terrain Plus — Dossier en 10 parties avec logo et accès plateforme'
     }
   });
 
-  it('keeps /presentation aligned with the Terrain Plus 10-section dossier', () => {
+  it('keeps /presentation aligned with the Terrain Plus 10-section dossier in slide-deck format', () => {
     expect(presentationHtml).toContain(JURY_IDENTITY.projectName);
     expect(presentationHtml).toContain('Ouvrir la plateforme');
+    expect(presentationHtml).toContain('data-presentation-mode="slides"');
+    expect(presentationHtml).toContain('Diapositive 01 / 11 · Titre');
+    expect(presentationHtml).toContain('Suivant · Problème');
+    expect(presentationHtml).toContain('Précédent');
+    expect(presentationHtml).toContain('06</span>Maquette');
   });
 });
